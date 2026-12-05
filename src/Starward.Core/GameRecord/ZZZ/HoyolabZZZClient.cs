@@ -224,6 +224,7 @@ public class HoyolabZZZClient : GameRecordClientBase, IGameRecordClient, IGameRe
         request.Headers.Add(Cookie, role.Cookie);
         request.Headers.Add(Referer, "https://act.hoyolab.com/");
         request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(x_rpc_client_type, "5");
         return await CommonSendAsync<ZZZDailyNote>(request, cancellationToken).ConfigureAwait(false);
     }
 
