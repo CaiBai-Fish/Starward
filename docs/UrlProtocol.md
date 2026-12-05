@@ -1,13 +1,17 @@
 # URL Protocol
 
-Other software even website could use url protocol `starward` to call some features of Starward. The url protocol is registered only when the user enables this feature in setting page.
+Other software or websites can use the `starward://` URL protocol to call some features of Starward-N. The protocol is registered only when the user enables this feature in the settings page.
 
-![URL Protocol](https://user-images.githubusercontent.com/61003590/278273851-7c614cde-d8c4-403b-876e-cecc3570f684.png)
+## Registration
 
+- Registry key: `HKCU\Software\Classes\Starward`
+- The protocol is registered per user and is removed when the feature is disabled.
 
 ## Available features
 
-The parameter `game_biz`  in the following is game region identifier and can be viewed in [GameBiz.cs](https://github.com/Scighost/Starward/blob/main/src/Starward.Core/GameBiz.cs).
+`game_biz` is the game region identifier. The accepted values are defined in [GameBiz.cs](https://github.com/CaiBai-Fish/Starward/blob/main/src/Starward.Core/GameBiz.cs).
+
+> The URL protocol currently supports the miHoYo PC games below only. Third-party games added in Starward-N (Arknights, Arknights: Endfield, Azur Promilia, and Yostar titles) are not available through `starward://startgame` or `starward://playtime` yet.
 
 | game_biz (string) | Description                             |
 | ----------------- | --------------------------------------- |
@@ -19,6 +23,9 @@ The parameter `game_biz`  in the following is game region identifier and can be 
 | hkrpg_bilibili    | Star Rail (Bilibili)                    |
 | bh3_cn            | Honkai 3rd (Mainland China)             |
 | bh3_global        | Honkai 3rd (Global)                     |
+| nap_cn            | Zenless Zone Zero (Mainland China)      |
+| nap_global        | Zenless Zone Zero (Global)              |
+| nap_bilibili      | Zenless Zone Zero (Bilibili)            |
 
 
 ### Start game
@@ -29,9 +36,9 @@ starward://startgame/{game_biz}?install_path={install_path}
 
 **Acceptable query arguments**
 
-|Key|Type|Description|
-|---|---|---|
-|install_path| `string` (Option) | Folder full path of game executable. |
+| Key          | Type               | Description                              |
+| ------------ | ------------------ | ---------------------------------------- |
+| install_path | `string` (Optional) | Folder full path of the game executable. |
 
 
 ### Record playtime
@@ -42,6 +49,8 @@ starward://playtime/{game_biz}?pid={pid}
 
 **Acceptable query arguments**
 
-|Key|Type|Description|
-|---|---|---|
-|pid| `int` (Option) | Game process id. |
+| Key | Type              | Description                     |
+| --- | ----------------- | ------------------------------- |
+| pid | `int` (Optional)  | Game process ID.                |
+
+If `pid` is omitted, Starward-N looks for the game process by its executable name for up to about 30 seconds.
