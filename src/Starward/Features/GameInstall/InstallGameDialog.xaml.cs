@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
@@ -389,17 +389,31 @@ public sealed partial class InstallGameDialog : ContentDialogBase
                 _gameLauncherService.ChangeGameInstallPath(CurrentGameId, installPath);
                 WeakReferenceMessenger.Default.Send(new GameInstallPathChangedMessage());
                 Close();
+                var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
                 _ = Task.Run(async () =>
                 {
                     try
                     {
                         await _gameLauncherService.StartThirdPartyDownloadAsync(CurrentGameId.GameBiz, installPath, CancellationToken.None);
-                        InAppToast.MainWindow?.Success(null, "下载与解压完成");
+                        // 安装开始时目录尚不存在，路径会被写成 null；下载完成后目录已就绪，需重新写入。
+                        dispatcher.TryEnqueue(() =>
+                        {
+                            try
+                            {
+                                _gameLauncherService.ChangeGameInstallPath(CurrentGameId, installPath);
+                                WeakReferenceMessenger.Default.Send(new GameInstallPathChangedMessage());
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Save third-party install path");
+                            }
+                            InAppToast.MainWindow?.Success(null, "下载与解压完成");
+                        });
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Third-party download");
-                        InAppToast.MainWindow?.Error(ex);
+                        dispatcher.TryEnqueue(() => InAppToast.MainWindow?.Error(ex));
                     }
                 });
                 return;
