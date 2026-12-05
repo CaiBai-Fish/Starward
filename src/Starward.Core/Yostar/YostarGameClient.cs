@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -5,7 +6,7 @@ using System.Text.Json;
 namespace Starward.Core.Yostar;
 
 /// <summary>
-/// 明日方舟国际服（Yostar）启动器 API 客户端（占位实现，仅覆盖版本获取）。
+/// 明日方舟国际服（Yostar）启动器 API 客户端。
 /// 请求头 Authorization：{ head: { game_tag, time, version }, sign: md5(head + body + salt) }
 /// </summary>
 public sealed class YostarGameClient
@@ -32,39 +33,69 @@ public sealed class YostarGameClient
 
     private async Task<JsonElement> GetDataAsync(string path, CancellationToken cancellationToken)
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, YostarGameConstants.ApiBaseUrl + path);
-        request.Headers.TryAddWithoutValidation("Authorization", CreateAuthorization());
-        request.Headers.TryAddWithoutValidation("Content-Type", "application/json;charset=UTF-8");
-        using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        JsonElement root = document.RootElement;
-        int code = root.TryGetProperty("code", out JsonElement codeElement) ? codeElement.GetInt32() : -1;
-        if (code != 200)
+        Exception? lastError = null;
+        for (int attempt = 1; attempt <= 3; attempt++)
         {
-            string message = root.TryGetProperty("msg", out JsonElement msgElement) ? msgElement.GetString() ?? "" : "";
-            throw new InvalidDataException($"Yostar launcher API returned {code}: {message}");
+            try
+            {
+                using HttpRequestMessage request = new(HttpMethod.Get, YostarGameConstants.ApiBaseUrl + path)
+                {
+                    Version = HttpVersion.Version11,
+                    VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+                };
+                request.Headers.TryAddWithoutValidation("Authorization", CreateAuthorization());
+                request.Headers.TryAddWithoutValidation("Content-Type", "application/json;charset=UTF-8");
+                using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+                response.EnsureSuccessStatusCode();
+                await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+                JsonElement root = document.RootElement;
+                int code = root.TryGetProperty("code", out JsonElement codeElement) ? codeElement.GetInt32() : -1;
+                if (code != 200)
+                {
+                    string message = root.TryGetProperty("msg", out JsonElement msgElement) ? msgElement.GetString() ?? "" : "";
+                    throw new InvalidDataException($"Yostar launcher API returned {code}: {message}");
+                }
+                if (!root.TryGetProperty("data", out JsonElement data))
+                {
+                    throw new InvalidDataException("Yostar launcher API returned no data.");
+                }
+                return data.Clone();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                if (attempt < 3)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(attempt * 2), cancellationToken);
+                }
+            }
         }
-        if (!root.TryGetProperty("data", out JsonElement data))
-        {
-            throw new InvalidDataException("Yostar launcher API returned no data.");
-        }
-        return data.Clone();
+        throw lastError ?? new InvalidDataException("Failed to request Yostar launcher API.");
     }
 
 
     public async Task<YostarGameConfig> GetGameConfigAsync(CancellationToken cancellationToken = default)
     {
         JsonElement data = await GetDataAsync("/api/launcher/game/config", cancellationToken);
-        return new YostarGameConfig
+        YostarGameConfig config = new()
         {
             LowestVersion = data.TryGetProperty("game_lowest_version", out JsonElement lowest) ? lowest.GetString() ?? "" : "",
             LatestVersion = data.TryGetProperty("game_latest_version", out JsonElement latest) ? latest.GetString() ?? "" : "",
             LatestFilePath = data.TryGetProperty("game_latest_file_path", out JsonElement filePath) ? filePath.GetString() ?? "" : "",
             StartExeName = data.TryGetProperty("game_start_exe_name", out JsonElement exeName) ? exeName.GetString() ?? "" : "",
             DecompressionSize = data.TryGetProperty("decompression_size", out JsonElement decompression) ? decompression.GetString() ?? "" : "",
+            UninstallScript = data.TryGetProperty("game_uninstall_script", out JsonElement uninstall) ? uninstall.GetString() ?? "" : "",
         };
+        if (data.TryGetProperty("game_start_params", out JsonElement parameters) && parameters.ValueKind is JsonValueKind.Array)
+        {
+            config.StartParams.AddRange(parameters.EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x))!);
+        }
+        return config;
     }
 
 
