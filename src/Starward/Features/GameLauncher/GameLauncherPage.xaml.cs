@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
@@ -897,8 +897,20 @@ public sealed partial class GameLauncherPage : PageBase
             }
             else if (IsThirdPartyInstallTask(_gameInstallTask))
             {
-                // 第三方游戏下载暂不支持暂停与恢复，点击按钮时只刷新状态
-                CheckGameVersion();
+                if (_gameInstallTask.State is RunnerState.Running)
+                {
+                    _gameLauncherService.PauseThirdPartyDownload(_gameInstallTask);
+                    _dispatchTimer.Start();
+                }
+                else if (_gameInstallTask.State is RunnerState.Paused or RunnerState.Stop or RunnerState.Error)
+                {
+                    await _gameLauncherService.ResumeThirdPartyDownloadAsync(_gameInstallTask);
+                    _dispatchTimer.Start();
+                }
+                else
+                {
+                    CheckGameVersion();
+                }
             }
             else if (_gameInstallTask.Operation is not GameInstallOperation.Predownload)
             {

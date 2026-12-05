@@ -395,6 +395,11 @@ public sealed partial class InstallGameDialog : ContentDialogBase
                     try
                     {
                         await _gameLauncherService.StartThirdPartyDownloadAsync(CurrentGameId.GameBiz, installPath, CancellationToken.None);
+                        // 暂停时任务保留在队列中，不弹完成提示，由启动页的继续按钮处理。
+                        if (_gameLauncherService.GetThirdPartyInstallTask(CurrentGameId)?.State is RunnerState.Paused)
+                        {
+                            return;
+                        }
                         // 安装开始时目录尚不存在，路径会被写成 null；下载完成后目录已就绪，需重新写入。
                         dispatcher.TryEnqueue(() =>
                         {

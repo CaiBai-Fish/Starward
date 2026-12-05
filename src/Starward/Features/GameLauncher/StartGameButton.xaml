@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <UserControl x:Class="Starward.Features.GameLauncher.StartGameButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -159,6 +159,7 @@
 
         <!--  游戏进程信息 / 下载进度  -->
         <Popup x:Name="Popup_GameInfoOrDownloadProgress"
+               IsHitTestVisible="False"
                DesiredPlacement="Top"
                PlacementTarget="{x:Bind Grid_Root}"
                VerticalOffset="-4">

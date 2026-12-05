@@ -243,6 +243,9 @@ internal partial class GameLauncherService
     private static readonly ConcurrentDictionary<string, GameInstallProgress> _thirdPartyInstallTasks = new();
 
 
+    private static readonly ConcurrentDictionary<string, CancellationTokenSource> _thirdPartyInstallCts = new();
+
+
     /// <summary>
     /// 正在进行的第三方游戏下载任务，供启动页显示进度。
     /// </summary>
@@ -253,14 +256,68 @@ internal partial class GameLauncherService
 
 
     /// <summary>
+    /// 暂停第三方游戏下载。任务保留在字典中，继续时复用同一进度对象。
+    /// </summary>
+    public void PauseThirdPartyDownload(GameInstallProgress task)
+    {
+        _logger.LogInformation("Pause third-party download: {biz}", task.GameId.GameBiz.Value);
+        task.State = RunnerState.Paused;
+        task.Step = RunnerStep.None;
+        task.NetworkDownloadSpeed = 0;
+        task.RemainTimeSeconds = 0;
+        if (_thirdPartyInstallCts.TryGetValue(task.GameId.GameBiz.Value, out CancellationTokenSource? cts))
+        {
+            try
+            {
+                cts.Cancel();
+            }
+            catch { }
+        }
+    }
+
+
+    /// <summary>
+    /// 继续第三方游戏下载。已存在的文件会跳过，未完成的临时文件继续 Range 下载。
+    /// </summary>
+    public async Task ResumeThirdPartyDownloadAsync(GameInstallProgress task)
+    {
+        if (task.InstallPath is null)
+        {
+            return;
+        }
+        WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(task));
+        await StartThirdPartyDownloadAsync(task.GameId.GameBiz, task.InstallPath, CancellationToken.None);
+    }
+
+
+    /// <summary>
     /// 占位：第三方游戏下载更新包并解压（不做校验）。
     /// 鹰角来源为 get_latest_game 返回的 pkg.packs；解压使用 SharpSevenZip（与上游游戏安装一致）。
     /// </summary>
     public async Task StartThirdPartyDownloadAsync(GameBiz gameBiz, string installPath, CancellationToken cancellationToken = default)
     {
+        GameInstallProgress? resumedTask = _thirdPartyInstallTasks.TryGetValue(gameBiz.Value, out GameInstallProgress? paused)
+            && paused.State is RunnerState.Paused ? paused : null;
+        CancellationTokenSource? cts = null;
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn")
+        {
+            cts = resumedTask is not null
+                ? new CancellationTokenSource()
+                : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _thirdPartyInstallCts[gameBiz.Value] = cts;
+            cancellationToken = cts.Token;
+            if (resumedTask is not null)
+            {
+                resumedTask.State = RunnerState.Running;
+                resumedTask.Step = RunnerStep.Pending;
+                resumedTask.ErrorMessage = null;
+                resumedTask.NetworkDownloadSpeed = 0;
+                resumedTask.RemainTimeSeconds = 0;
+            }
+        }
         if (gameBiz.Value is "arknights_global")
         {
-            GameInstallProgress yostarProgress = new()
+            GameInstallProgress yostarProgress = resumedTask ?? new()
             {
                 LauncherConfig = new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
                 GameId = new GameId(gameBiz.Value, gameBiz),
@@ -277,6 +334,14 @@ internal partial class GameLauncherService
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(yostarProgress));
                 await _yostarGameInstallService.DownloadAsync(installPath, yostarProgress, cancellationToken);
             }
+            catch (OperationCanceledException)
+            {
+                yostarProgress.State = RunnerState.Paused;
+                yostarProgress.Step = RunnerStep.None;
+                yostarProgress.NetworkDownloadSpeed = 0;
+                yostarProgress.RemainTimeSeconds = 0;
+                _logger.LogInformation("Third-party download paused: {biz}", gameBiz.Value);
+            }
             catch (Exception ex)
             {
                 yostarProgress.State = RunnerState.Error;
@@ -285,14 +350,21 @@ internal partial class GameLauncherService
             }
             finally
             {
-                _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, yostarProgress));
+                if (yostarProgress.State is not RunnerState.Paused)
+                {
+                    _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, yostarProgress));
+                    if (cts is not null)
+                    {
+                        _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
+                    }
+                }
             }
             return;
         }
 
         if (gameBiz.Value is "azurpromilia_cn")
         {
-            GameInstallProgress manjuuProgress = new()
+            GameInstallProgress manjuuProgress = resumedTask ?? new()
             {
                 LauncherConfig = new LauncherConfig("manjuu-cn", 1, 1, ServerRegion.miHoYo),
                 GameId = new GameId(gameBiz.Value, gameBiz),
@@ -309,6 +381,14 @@ internal partial class GameLauncherService
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(manjuuProgress));
                 await _manjuuGameInstallService.DownloadAsync(installPath, manjuuProgress, cancellationToken);
             }
+            catch (OperationCanceledException)
+            {
+                manjuuProgress.State = RunnerState.Paused;
+                manjuuProgress.Step = RunnerStep.None;
+                manjuuProgress.NetworkDownloadSpeed = 0;
+                manjuuProgress.RemainTimeSeconds = 0;
+                _logger.LogInformation("Third-party download paused: {biz}", gameBiz.Value);
+            }
             catch (Exception ex)
             {
                 manjuuProgress.State = RunnerState.Error;
@@ -317,7 +397,14 @@ internal partial class GameLauncherService
             }
             finally
             {
-                _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, manjuuProgress));
+                if (manjuuProgress.State is not RunnerState.Paused)
+                {
+                    _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, manjuuProgress));
+                    if (cts is not null)
+                    {
+                        _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
+                    }
+                }
             }
             return;
         }
