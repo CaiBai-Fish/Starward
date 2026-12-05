@@ -106,8 +106,11 @@ private const string MetadataBranch = "update-release-metadata";
 private const string ChangelogBranch = "changelog";
 private const string MetadataRawPrefix =
     $"https://raw.githubusercontent.com/{Repository}/{MetadataBranch}/";
-private const string ChangelogRawUrl =
-    $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md";
+private static readonly string[] ChangelogUrls =
+[
+    $"https://raw.githubusercontent.com/{Repository}/{ChangelogBranch}/CHANGELOG.md",
+    $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md",
+];
 ```
 
 客户端读取的四类资源：
@@ -119,14 +122,13 @@ private const string ChangelogRawUrl =
 | `release/version/<ver>` | 指定版本的更新信息（安装器使用） |
 | `changelog/CHANGELOG.md` | 更新日志；失败时回落到内置默认日志 |
 
-### 7.1 当前状态与待处理项
+### 7.1 当前状态
 
-1. **元数据已重置**：`release/latest` 与 `release/latest-preview` 已改为 `0.1.0` + 空 `releases`，更新检查不会误升到上游 0.18.x；待填入 Starward-N 自有构建产物。客户端对 `starward-static.scighost.com` 的包地址仍有兜底，避免误用上游包。
-2. **发布链路未闭环**：现有工作流将新元数据 PR 提交至 `release-metadata`，客户端读取的却是 `update-release-metadata`，两者需统一或增加同步步骤。
-3. **`upload.yml` 为死代码**：触发条件为 `branches: [release-metadata]`，且依赖 fork 中不存在的 OSS secrets；Starward-N 直接走 `raw.githubusercontent.com`，无需该脚本。
-4. **`release/version/` 目录不存在**：指定版本路径会返回 404，安装器捕获 `HttpRequestException` 后回落到最新版，不中断流程。
-5. **更新日志已独立**：`CHANGELOG.md` 不再放在 `update-release-metadata`，改由 `changelog` 分支维护；客户端使用 Markdig 本地渲染 Markdown，不依赖 GitHub Markdown API，避免 403 时退化为纯文本。
-6. **本地工作树已清理**：远端 `update-release-metadata` 为唯一元数据源；本地不再保留长期 worktree，避免与远端分叉。
+1. **元数据已指向自有版本**：`release/latest` 与 `release/latest-preview` 为 0.1.1，`releases` 包含 `x64-setup` 与 `x64-portable` 的真实下载地址、大小与 SHA-256，不再回落到上游包。
+2. **发布链路已走通**：本地执行 `publish.cs compile/pack/manifest`，把 `publish/release` 上传到 `resource.ax-server.top`，再把 `release_info_<版本>.json` 写入 `update-release-metadata` 的 `release/latest`、`latest-preview` 与 `version/<版本>`；不依赖 GitHub Actions 与 OSS。
+3. **`release/version/<版本>` 已提供**：安装器与指定版本更新可读取对应版本的信息。
+4. **更新日志已独立**：`CHANGELOG.md` 由 `changelog` 分支维护，该分支是只含 `CHANGELOG.md` 的孤儿分支；客户端优先请求 GitHub raw，jsdelivr 作为回退。
+5. **发布后核对引导程序**：上传后需确认 `pub_res/Starward.Setup_x64.exe` 的 SHA-256 与 `release_info` 的 `setup.hash` 一致，否则客户端会反复下载引导程序。
 
 ### 7.2 分支归属对照
 
@@ -135,7 +137,7 @@ private const string ChangelogRawUrl =
 | `main` | 主开发 | 基于上游，附加本地改造 |
 | `release-metadata` | 元数据正式分支，写 OSS | 不读取 |
 | `update-release-metadata` | 发布 PR 临时分支，合并后删除 | 常驻元数据分支 |
-| `changelog` | 无 | 独立更新日志分支 |
+| `changelog` | 无 | 孤儿分支，只含 `CHANGELOG.md` |
 | `metadata` | 已删除 | 不使用，可清理 |
 | `static` | 已删除 | 不使用，可清理 |
 | `l10n/main` | 翻译同步 | 随上游合入译文 |
