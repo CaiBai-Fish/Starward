@@ -713,13 +713,13 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
-            if (_gameInstallTask is null)
+            if (_gameLauncherService.GetThirdPartyInstallTask(CurrentGameId) is not null || _gameInstallTask is not null)
             {
-                await new InstallGameDialog { CurrentGameId = CurrentGameId, XamlRoot = this.XamlRoot, }.ShowAsync();
+                await ChangeGameInstallTaskStateAsync();
             }
             else
             {
-                await ChangeGameInstallTaskStateAsync();
+                await new InstallGameDialog { CurrentGameId = CurrentGameId, XamlRoot = this.XamlRoot, }.ShowAsync();
             }
         }
         catch (Exception ex)
@@ -802,13 +802,13 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
-            if (_gameInstallTask is null)
+            if (_gameLauncherService.GetThirdPartyInstallTask(CurrentGameId) is not null || _gameInstallTask is not null)
             {
-                await new InstallGameDialog { CurrentGameId = CurrentGameId, XamlRoot = this.XamlRoot, }.ShowAsync();
+                await ChangeGameInstallTaskStateAsync();
             }
             else
             {
-                await ChangeGameInstallTaskStateAsync();
+                await new InstallGameDialog { CurrentGameId = CurrentGameId, XamlRoot = this.XamlRoot, }.ShowAsync();
             }
         }
         catch (Exception ex)
@@ -891,26 +891,29 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
-            if (_gameInstallTask is null)
+            GameInstallProgress? thirdParty = _gameLauncherService.GetThirdPartyInstallTask(CurrentGameId);
+            if (thirdParty is not null)
             {
-                CheckGameVersion();
-            }
-            else if (IsThirdPartyInstallTask(_gameInstallTask))
-            {
-                if (_gameInstallTask.State is RunnerState.Running)
+                _logger.LogInformation("Third-party download task state: {state}", thirdParty.State);
+                if (thirdParty.State is RunnerState.Running)
                 {
-                    _gameLauncherService.PauseThirdPartyDownload(_gameInstallTask);
+                    _gameLauncherService.PauseThirdPartyDownload(thirdParty);
                     _dispatchTimer.Start();
                 }
-                else if (_gameInstallTask.State is RunnerState.Paused or RunnerState.Stop or RunnerState.Error)
+                else if (thirdParty.State is RunnerState.Paused or RunnerState.Stop or RunnerState.Error)
                 {
-                    await _gameLauncherService.ResumeThirdPartyDownloadAsync(_gameInstallTask);
+                    await _gameLauncherService.ResumeThirdPartyDownloadAsync(thirdParty);
                     _dispatchTimer.Start();
                 }
                 else
                 {
                     CheckGameVersion();
                 }
+                return;
+            }
+            if (_gameInstallTask is null)
+            {
+                CheckGameVersion();
             }
             else if (_gameInstallTask.Operation is not GameInstallOperation.Predownload)
             {
@@ -926,7 +929,6 @@ public sealed partial class GameLauncherPage : PageBase
                 }
                 else
                 {
-                    // GameInstallState.Stop
                     CheckGameVersion();
                 }
             }
