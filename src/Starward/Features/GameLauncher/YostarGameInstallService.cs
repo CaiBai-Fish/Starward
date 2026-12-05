@@ -506,7 +506,7 @@ internal sealed class YostarGameInstallService
     }
 
 
-    private static string CacheFilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward", "Yostar", YostarGameConstants.GameDirectoryName, "latest-cache.json");
+    private static string CacheFilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "Yostar", YostarGameConstants.GameDirectoryName, "latest-cache.json");
 
 
     private static void TrySaveCache(YostarGameConfig config, YostarCdnInfo cdn, YostarManifest manifest)

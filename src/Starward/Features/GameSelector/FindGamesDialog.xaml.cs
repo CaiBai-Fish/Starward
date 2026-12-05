@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
@@ -43,6 +43,60 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     public bool GameInstallPathChanged { get; set; }
 
 
+
+
+    private async Task<List<GameInfo>?> TryGetGameInfosAsync(LauncherConfigModel launcher, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Get game infos failed for launcher {launcher}.", launcher.Id);
+            return null;
+        }
+    }
+
+
+    private async Task<GameConfig?> TryGetGameConfigAsync(GameId gameId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _hoYoPlayService.GetGameConfigAsync(gameId, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Get game config failed for {gameId}.", gameId.GameBiz);
+            return null;
+        }
+    }
+
+
+    private async Task<GameScanInfo?> TryGetGameScanInfoAsync(GameId gameId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _hoYoPlayService.GetGameScanInfoAsync(gameId, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Get game scan info failed for {gameId}.", gameId.GameBiz);
+            return null;
+        }
+    }
 
 
     [RelayCommand]
@@ -112,7 +166,11 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                     continue;
                 }
 
-                List<GameInfo> gameInfos = await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), UnloadCancellationToken);
+                List<GameInfo>? gameInfos = await TryGetGameInfosAsync(launcher, UnloadCancellationToken);
+                if (gameInfos is null)
+                {
+                    continue;
+                }
 
                 // 1) Starward 已记录的安装路径
                 foreach (GameEntry entry in installedEntries.Where(x => x.LauncherId == launcher.Id))
@@ -126,7 +184,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                     {
                         continue;
                     }
-                    GameConfig? config = await _hoYoPlayService.GetGameConfigAsync(info, UnloadCancellationToken);
+                    GameConfig? config = await TryGetGameConfigAsync(info, UnloadCancellationToken);
                     if (config is null)
                     {
                         continue;
@@ -168,7 +226,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                     string? installPath = gameKey?.GetValue("GameInstallPath") as string;
                     if (Directory.Exists(installPath) && gameInfos.FirstOrDefault(x => x.GameBiz == gameBiz) is GameInfo gameInfo)
                     {
-                        GameConfig? gameConfig = await _hoYoPlayService.GetGameConfigAsync(gameInfo, UnloadCancellationToken);
+                        GameConfig? gameConfig = await TryGetGameConfigAsync(gameInfo, UnloadCancellationToken);
                         if (gameConfig is not null)
                         {
                             models.Add(new FindGameModel
@@ -206,7 +264,9 @@ public sealed partial class FindGamesDialog : ContentDialogBase
         {
             Grid_SelectFolder.Visibility = Visibility.Visible;
             TextBlock_NoGameResource.Visibility = Visibility.Visible;
-            TextBlock_NoGameResource.Text = ex.Message;
+            TextBlock_NoGameResource.Text = ex is System.Net.Http.HttpRequestException or System.Security.Authentication.AuthenticationException
+                ? "无法连接官方服务，请检查网络、系统时间与代理设置。"
+                : ex.Message;
             _logger.LogError(ex, "Find game resource.");
         }
         finally
@@ -311,7 +371,11 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                 continue;
             }
 
-            var gameInfos = await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), cancellation);
+            var gameInfos = await TryGetGameInfosAsync(launcher, cancellation);
+            if (gameInfos is null)
+            {
+                continue;
+            }
             foreach (GameInfo gameInfo in gameInfos)
             {
                 if (gameInfo.DisplayStatus is GameInfoDisplayStatus.LAUNCHER_GAME_DISPLAY_STATUS_AVAILABLE)
@@ -321,7 +385,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                         foreach (GameServerConfig server in gameInfo.GameServerConfigs)
                         {
                             GameId gameId = new GameId(server.GameId, gameInfo.GameBiz);
-                            GameConfig? config = await _hoYoPlayService.GetGameConfigAsync(gameId, cancellation);
+                            GameConfig? config = await TryGetGameConfigAsync(gameId, cancellation);
                             if (config is not null)
                             {
                                 FindGameModel model = new()
@@ -329,7 +393,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                                     LauncherConfig = launcher,
                                     GameInfo = gameInfo,
                                     GameConfig = config,
-                                    ScanInfo = await _hoYoPlayService.GetGameScanInfoAsync(gameId, cancellation)
+                                    ScanInfo = await TryGetGameScanInfoAsync(gameId, cancellation)
                                 };
                                 models.Add(model);
                             }
@@ -337,7 +401,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                     }
                     else
                     {
-                        GameConfig? config = await _hoYoPlayService.GetGameConfigAsync(gameInfo, cancellation);
+                        GameConfig? config = await TryGetGameConfigAsync(gameInfo, cancellation);
                         if (config is not null)
                         {
                             FindGameModel model = new()
@@ -345,7 +409,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                                 LauncherConfig = launcher,
                                 GameInfo = gameInfo,
                                 GameConfig = config,
-                                ScanInfo = await _hoYoPlayService.GetGameScanInfoAsync(gameInfo, cancellation)
+                                ScanInfo = await TryGetGameScanInfoAsync(gameInfo, cancellation)
                             };
                             models.Add(model);
                         }
@@ -640,3 +704,4 @@ public class FindGameModelPath
 
     public string SizeText { get; set; }
 }
+

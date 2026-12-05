@@ -50,5 +50,5 @@ jobs:
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: Starward_${{ matrix.configuration }}_${{ matrix.platform }}_${{ steps.sha.outputs.sha }}
+        name: Starward-N_${{ matrix.configuration }}_${{ matrix.platform }}_${{ steps.sha.outputs.sha }}
         path: build/Starward/

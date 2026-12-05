@@ -122,7 +122,7 @@ public static class Program
         string logFile = AppConfig.LogFile;
         if (string.IsNullOrWhiteSpace(logFile))
         {
-            string logFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward", "log");
+            string logFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "log");
             Directory.CreateDirectory(logFolder);
             logFile = Path.Combine(logFolder, $"Starward-N_{DateTime.Now:yyMMdd}.log");
         }

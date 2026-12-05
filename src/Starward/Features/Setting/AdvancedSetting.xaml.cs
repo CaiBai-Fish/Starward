@@ -33,7 +33,7 @@ public sealed partial class AdvancedSetting : PageBase
 
     public bool ShowPortableMigration => AppConfig.IsPortable && !AppConfig.IsAppInRemovableStorage;
 
-    public string MigrationTargetFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Starward");
+    public string MigrationTargetFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Starward-N");
 
     public string? MigrationStatusText { get; set => SetProperty(ref field, value); }
 
@@ -217,7 +217,7 @@ public sealed partial class AdvancedSetting : PageBase
 
     private static void WriteInstalledConfiguration(string userDataFolder)
     {
-        using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward");
+        using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N");
         key.SetValue("UserDataFolder", Path.GetFullPath(userDataFolder), RegistryValueKind.String);
         if (!string.IsNullOrWhiteSpace(AppConfig.Language))
         {

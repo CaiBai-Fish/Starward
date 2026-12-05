@@ -50,8 +50,87 @@ public static partial class AppConfig
 
 
 
+    /// <summary>
+    /// 从旧版 Starward 路径迁移数据：Documents、本地缓存与注册表。
+    /// 仅在目标路径不存在且旧路径存在时执行，失败不阻塞启动。
+    /// </summary>
+    private static void MigrateLegacyData()
+    {
+        try
+        {
+            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string oldUserData = Path.Combine(documents, "Starward");
+            string newUserData = Path.Combine(documents, "Starward-N");
+            if (Directory.Exists(oldUserData) && !Directory.Exists(newUserData))
+            {
+                CopyDirectory(oldUserData, newUserData);
+            }
+
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string oldCache = Path.Combine(localAppData, "Starward");
+            string newCache = Path.Combine(localAppData, "Starward-N");
+            if (Directory.Exists(oldCache) && !Directory.Exists(newCache))
+            {
+                CopyDirectory(oldCache, newCache);
+            }
+
+            using RegistryKey? oldKey = Registry.CurrentUser.OpenSubKey(@"Software\Starward");
+            using RegistryKey? oldDebugKey = Registry.CurrentUser.OpenSubKey(@"Software\Starward.Debug");
+            using RegistryKey newKey = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N");
+            using RegistryKey newDebugKey = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N.Debug");
+            CopyRegistryValues(oldKey, newKey, oldUserData, newUserData);
+            CopyRegistryValues(oldDebugKey, newDebugKey, oldUserData, newUserData);
+        }
+        catch { }
+    }
+
+
+    private static void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string dir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+        {
+            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, dir)));
+        }
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string dest = Path.Combine(target, Path.GetRelativePath(source, file));
+            if (!File.Exists(dest))
+            {
+                File.Copy(file, dest, false);
+            }
+        }
+    }
+
+
+    private static void CopyRegistryValues(RegistryKey? source, RegistryKey target, string oldUserData, string newUserData)
+    {
+        if (source is null)
+        {
+            return;
+        }
+        foreach (string name in source.GetValueNames())
+        {
+            if (target.GetValue(name) is not null)
+            {
+                continue;
+            }
+            object? value = source.GetValue(name);
+            if (value is string text && text.StartsWith(oldUserData, StringComparison.OrdinalIgnoreCase))
+            {
+                value = newUserData + text[oldUserData.Length..];
+            }
+            if (value is not null)
+            {
+                target.SetValue(name, value, source.GetValueKind(name));
+            }
+        }
+    }
+
+
     public static void CheckEnviroment()
     {
+        MigrateLegacyData();
         try
         {
             AppVersion = typeof(AppConfig).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
@@ -84,12 +163,12 @@ public static partial class AppConfig
             }
             else if (IsPortable)
             {
-                CacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward");
+                CacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N");
                 ConfigPath = Path.Combine(parentFolder!, "config.ini");
             }
             else
             {
-                CacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward");
+                CacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N");
             }
             GameInstallEnv.CacheFolder = CacheFolder;
 
@@ -97,9 +176,9 @@ public static partial class AppConfig
             if (string.IsNullOrWhiteSpace(ConfigPath))
             {
 #if DEBUG
-                using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward.Debug");
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N.Debug");
 #else
-                using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward");
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N");
 #endif
                 userDataFolder = (key.GetValue("UserDataFolder") as string)?.Trim();
             }
@@ -173,9 +252,9 @@ public static partial class AppConfig
             if (string.IsNullOrWhiteSpace(ConfigPath))
             {
 #if DEBUG
-                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Starward.Debug");
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Starward-N.Debug");
 #else
-                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Starward");
+                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Starward-N");
 #endif
                 string? lang = (key?.GetValue("Language") as string)?.Trim();
                 return string.IsNullOrWhiteSpace(lang) ? null : lang;
@@ -254,9 +333,9 @@ public static partial class AppConfig
     private static void LoadConfigurationFromRegistry()
     {
 #if DEBUG
-        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward.Debug");
+        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N.Debug");
 #else
-        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward");
+        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N");
 #endif
         string? lang = (key.GetValue("Language") as string)?.Trim();
         SetLanguage(lang);
@@ -281,9 +360,9 @@ public static partial class AppConfig
         try
         {
 #if DEBUG
-            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward.Debug");
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N.Debug");
 #else
-            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward");
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Starward-N");
 #endif
             if (!string.IsNullOrWhiteSpace(Language))
             {
