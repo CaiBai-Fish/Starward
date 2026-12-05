@@ -74,19 +74,9 @@ Starward-N is a community fork. If you find Starward useful, please consider sup
 
 ## Thanks
 
-First of all, thanks to [@Scighost](https://github.com/Scighost) and all contributors and translators of the upstream Starward project. Starward-N would not exist without their work.
-
-Thanks to [@neon-nyan](https://github.com/neon-nyan), whose project [Collapse](https://github.com/neon-nyan/Collapse) provided the original inspiration and design reference.
-
-Thanks to [@Lightczx](https://github.com/Lightczx), the main developer of [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), for his assistance to the upstream project.
-
-Thanks to [CloudFlare](https://www.cloudflare.com/) for free CDN services, and to [SignPath Foundation](https://signpath.org/) for free code signing for open-source projects.
-
-<img alt="cloudflare" height="72px" src="https://github.com/user-attachments/assets/c1fba88e-4cd1-45df-b681-bf5634215f41" />&nbsp;&nbsp;&nbsp;&nbsp;<img alt="signpath foundation" height="72px" src="https://github.com/user-attachments/assets/052c654a-13fa-4e7a-8f1d-9f57c83f438b" />
-
-And the [third-party libraries](./docs/ThirdParty.md) used in this project.
+Thanks to [@Scighost](https://github.com/Scighost), who created the upstream Starward project. Starward-N would not exist without his work.
 
 
 ## Screenshot
 
-<img width="1200" src="https://github.com/user-attachments/assets/d1704d44-fadd-4672-aade-c09584b7f16c" />
+<img width="1200" src="./docs/images/screenshot.png" />

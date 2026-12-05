@@ -71,19 +71,9 @@ Starward-N 是基于上游的社区 fork。如果 Starward 对你有帮助，可
 
 ## 致谢
 
-首先，感谢 [@Scighost](https://github.com/Scighost) 以及上游 Starward 的所有贡献者和翻译者。没有他们的工作，就不会有 Starward-N。
-
-特别感谢 [@neon-nyan](https://github.com/neon-nyan)，本项目的灵感和设计来源于他的项目 [Collapse](https://github.com/neon-nyan/Collapse)。
-
-感谢 [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao) 的主要开发者 [@Lightczx](https://github.com/Lightczx) 对上游项目的帮助。
-
-感谢 [CloudFlare](https://www.cloudflare.com/) 提供免费的 CDN 服务，感谢 [SignPath Foundation](https://signpath.org/) 为开源项目提供免费的代码签名。
-
-<img alt="cloudflare" height="72px" src="https://github.com/user-attachments/assets/c1fba88e-4cd1-45df-b681-bf5634215f41" />&nbsp;&nbsp;&nbsp;&nbsp;<img alt="signpath foundation" height="72px" src="https://github.com/user-attachments/assets/052c654a-13fa-4e7a-8f1d-9f57c83f438b" />
-
-以及本项目使用的[第三方库](./ThirdParty.md)。
+感谢 [@Scighost](https://github.com/Scighost) 创造了上游 Starward 项目。没有他的工作，就不会有 Starward-N。
 
 
 ## 截图
 
-<img width="1200" src="https://github.com/user-attachments/assets/d1704d44-fadd-4672-aade-c09584b7f16c" />
+<img width="1200" src="./images/screenshot.png" />
