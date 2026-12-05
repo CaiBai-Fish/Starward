@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <sf:PageBase x:Class="Starward.Features.Setting.GeneralSetting"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:lang="using:Starward.Language"
-             xmlns:local="using:Starward.Features.Setting"
+             xmlns:local="using:Starward.Features.GameLauncher"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:sf="using:Starward.Features"
              xmlns:sfv="using:Starward.Features.ViewHost"
@@ -52,6 +52,45 @@
                              GroupName="CloseWindowOption"
                              Tag="{x:Bind sfv:MainWindowCloseOption.Exit}" />
             </StackPanel>
+
+            <!--  开机自启  -->
+            <TextBlock Margin="0,20,0,0"
+                       FontSize="20"
+                       Text="{x:Bind Text_StartWithWindows}" />
+            <ToggleSwitch x:Name="ToggleSwitch_StartWithWindows"
+                          Margin="0,8,0,0"
+                          OffContent="{x:Bind Text_StartWithWindows}"
+                          OnContent="{x:Bind Text_StartWithWindows}"
+                          Toggled="ToggleSwitch_StartWithWindows_Toggled" />
+
+            <!--  静默启动  -->
+            <TextBlock Margin="0,2,0,0"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind Text_SilentStartDescription}"
+                       TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="ToggleSwitch_SilentStart"
+                          Margin="0,4,0,0"
+                          OffContent="{x:Bind Text_SilentStart}"
+                          OnContent="{x:Bind Text_SilentStart}"
+                          Toggled="ToggleSwitch_SilentStart_Toggled" />
+
+            <!--  游戏启动后  -->
+            <TextBlock Margin="0,20,0,0"
+                       FontSize="20"
+                       Text="{x:Bind Text_GameStartAction}" />
+            <ComboBox x:Name="ComboBox_GameStartAction"
+                      Height="36"
+                      MinWidth="320"
+                      Margin="0,8,0,0"
+                      Padding="18.5,0,0,0"
+                      BorderThickness="0"
+                      CornerRadius="8"
+                      SelectionChanged="ComboBox_GameStartAction_SelectionChanged">
+                <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_DoNothing}" />
+                <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_MinimizeToTaskbar}" />
+                <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_MinimizeToSystemTray}" />
+                <ComboBoxItem Content="{x:Bind Text_HideAndRestoreOnExit}" />
+            </ComboBox>
 
             <MenuFlyoutSeparator Margin="0,20,0,0" />
 

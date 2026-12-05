@@ -1,9 +1,11 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Starward.Features.GameLauncher;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
+using Starward.Helpers;
 using System;
 using System.Globalization;
 using Windows.System;
@@ -30,6 +32,8 @@ public sealed partial class GeneralSetting : PageBase
     {
         InitializeLanguageSelector();
         InitializeCloseWindowOption();
+        InitializeStartupSettings();
+        InitializeGameStartAction();
     }
 
 
@@ -171,6 +175,114 @@ public sealed partial class GeneralSetting : PageBase
             }
         }
         catch { }
+    }
+
+
+
+    #endregion
+
+
+
+    #region 启动设置
+
+
+
+    public string Text_StartWithWindows => Lang.ResourceManager.GetString("SettingPage_StartWithWindows") ?? "开机自启";
+
+    public string Text_SilentStart => Lang.ResourceManager.GetString("SettingPage_SilentStart") ?? "静默启动";
+
+    public string Text_SilentStartDescription => Lang.ResourceManager.GetString("SettingPage_SilentStartDescription") ?? "开机自启时隐藏主窗口，仅显示托盘图标";
+
+    public string Text_GameStartAction => Lang.ResourceManager.GetString("SettingPage_GameStartAction") ?? "游戏启动后";
+
+    public string Text_HideAndRestoreOnExit => Lang.ResourceManager.GetString("ExperienceSettingPage_MinimizeToTrayAndRestoreOnExit") ?? "最小化到托盘，游戏关闭后自动打开";
+
+
+    private bool _startupSettingsInitialized;
+
+
+    private void InitializeStartupSettings()
+    {
+        try
+        {
+            ToggleSwitch_StartWithWindows.IsOn = AppConfig.StartWithWindows;
+            ToggleSwitch_SilentStart.IsOn = AppConfig.SilentStart;
+        }
+        catch { }
+        finally
+        {
+            _startupSettingsInitialized = true;
+        }
+    }
+
+
+    private void ToggleSwitch_StartWithWindows_Toggled(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!_startupSettingsInitialized)
+            {
+                return;
+            }
+            AppConfig.StartWithWindows = ToggleSwitch_StartWithWindows.IsOn;
+            StartupHelper.SetEnabled(AppConfig.StartWithWindows);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Change start with windows");
+        }
+    }
+
+
+    private void ToggleSwitch_SilentStart_Toggled(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!_startupSettingsInitialized)
+            {
+                return;
+            }
+            AppConfig.SilentStart = ToggleSwitch_SilentStart.IsOn;
+            StartupHelper.Refresh();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Change silent start");
+        }
+    }
+
+
+    private bool _gameStartActionInitialized;
+
+
+    private void InitializeGameStartAction()
+    {
+        try
+        {
+            ComboBox_GameStartAction.SelectedIndex = Math.Clamp((int)AppConfig.StartGameAction, 0, 3);
+        }
+        catch { }
+        finally
+        {
+            _gameStartActionInitialized = true;
+        }
+    }
+
+
+    private void ComboBox_GameStartAction_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        try
+        {
+            if (!_gameStartActionInitialized)
+            {
+                return;
+            }
+            AppConfig.StartGameAction = (StartGameAction)Math.Clamp(ComboBox_GameStartAction.SelectedIndex, 0, 3);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Change game start action");
+        }
     }
 
 

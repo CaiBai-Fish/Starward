@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <sf:ContentDialogBase x:Class="Starward.Features.GameLauncher.GameLauncherSettingDialog"
                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -280,18 +280,7 @@
                     <StackPanel Spacing="12">
 
                         <!--  游戏启动后  -->
-                        <TextBlock Text="{x:Bind lang:Lang.ExperienceSettingPage_AfterStartingGame}" />
-                        <ComboBox Name="ComboBox_AfterStartGameAction"
-                                  Height="36"
-                                  MinWidth="280"
-                                  Padding="18.5,0,0,0"
-                                  BorderThickness="0"
-                                  CornerRadius="8"
-                                  SelectedIndex="{x:Bind StartGameAction, Mode=TwoWay}">
-                            <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_DoNothing}" Tag="{x:Bind local:StartGameAction.DoNothing}" />
-                            <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_MinimizeToTaskbar}" Tag="{x:Bind local:StartGameAction.Minimize}" />
-                            <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_MinimizeToSystemTray}" Tag="{x:Bind local:StartGameAction.Hide}" />
-                        </ComboBox>
+                        <!--  该选项已统一移动到“设置 - 常规”，此处不再重复配置  -->
 
                         <!--  使用 CMD 启动游戏  -->
                         <StackPanel Margin="0,4,0,0"

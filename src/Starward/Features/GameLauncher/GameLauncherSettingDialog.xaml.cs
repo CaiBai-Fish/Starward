@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Graphics.Display;
@@ -474,20 +474,6 @@ public sealed partial class GameLauncherSettingDialog : ContentDialogBase
             }
         }
     }
-
-    /// <summary>
-    /// 启动游戏后的操作
-    /// </summary>
-    public int StartGameAction
-    {
-        get; set
-        {
-            if (SetProperty(ref field, value))
-            {
-                AppConfig.StartGameAction = (StartGameAction)value;
-            }
-        }
-    } = Math.Clamp((int)AppConfig.StartGameAction, 0, 2);
 
     /// <summary>
     /// 是否启用第三方工具

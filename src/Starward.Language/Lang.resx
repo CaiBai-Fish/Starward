@@ -3266,4 +3266,19 @@ You are welcome to submit the exported data to the following repository:</value>
   <data name="UpdatePage_ChangelogLoadFailed" xml:space="preserve">
     <value>Failed to load the changelog. Check your network connection and try again.</value>
   </data>
+  <data name="SettingPage_StartWithWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="SettingPage_SilentStart" xml:space="preserve">
+    <value>Silent start</value>
+  </data>
+  <data name="SettingPage_SilentStartDescription" xml:space="preserve">
+    <value>Hide the main window when started with Windows, keeping only the tray icon</value>
+  </data>
+  <data name="SettingPage_GameStartAction" xml:space="preserve">
+    <value>After starting a game</value>
+  </data>
+  <data name="ExperienceSettingPage_MinimizeToTrayAndRestoreOnExit" xml:space="preserve">
+    <value>Minimize to tray, reopen when the game exits</value>
+  </data>
 </root>

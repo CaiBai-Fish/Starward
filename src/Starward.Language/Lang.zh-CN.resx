@@ -3266,4 +3266,19 @@
   <data name="UpdatePage_ChangelogLoadFailed" xml:space="preserve">
     <value>更新日志加载失败，请检查网络后重试。</value>
   </data>
+  <data name="SettingPage_StartWithWindows" xml:space="preserve">
+    <value>开机自启</value>
+  </data>
+  <data name="SettingPage_SilentStart" xml:space="preserve">
+    <value>静默启动</value>
+  </data>
+  <data name="SettingPage_SilentStartDescription" xml:space="preserve">
+    <value>开机自启时隐藏主窗口，仅显示托盘图标</value>
+  </data>
+  <data name="SettingPage_GameStartAction" xml:space="preserve">
+    <value>游戏启动后</value>
+  </data>
+  <data name="ExperienceSettingPage_MinimizeToTrayAndRestoreOnExit" xml:space="preserve">
+    <value>最小化到托盘，游戏关闭后自动打开</value>
+  </data>
 </root>

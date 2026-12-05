@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Features.Database;
@@ -143,6 +143,26 @@ public static partial class AppConfig
     public static StartGameAction StartGameAction
     {
         get => GetValue<StartGameAction>();
+        set => SetValue(value);
+    }
+
+
+    /// <summary>
+    /// 开机自启
+    /// </summary>
+    public static bool StartWithWindows
+    {
+        get => GetValue<bool>();
+        set => SetValue(value);
+    }
+
+
+    /// <summary>
+    /// 静默启动（开机自启时隐藏主窗口，仅显示托盘图标）
+    /// </summary>
+    public static bool SilentStart
+    {
+        get => GetValue<bool>();
         set => SetValue(value);
     }
 

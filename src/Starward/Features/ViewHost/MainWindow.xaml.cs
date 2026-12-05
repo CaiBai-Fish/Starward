@@ -1,5 +1,6 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -24,8 +25,12 @@ public sealed partial class MainWindow : WindowBase
     public static new MainWindow Current { get; private set; }
 
 
+    private readonly DispatcherQueue _uiDispatcherQueue;
+
+
     public MainWindow()
     {
+        _uiDispatcherQueue = DispatcherQueue.GetForCurrentThread();
         Current = this;
         MainWindowId = AppWindow.Id;
         this.InitializeComponent();
@@ -80,10 +85,10 @@ public sealed partial class MainWindow : WindowBase
 
 
 
-    private void OnGameStarted(object _, GameStartedMessage __)
+    private void OnGameStarted(object _, GameStartedMessage message)
     {
         StartGameAction action = AppConfig.StartGameAction;
-        if (action is StartGameAction.Hide)
+        if (action is StartGameAction.Hide or StartGameAction.HideAndRestoreOnExit)
         {
             this.Hide();
         }
@@ -91,6 +96,30 @@ public sealed partial class MainWindow : WindowBase
         {
             this.Minimize();
         }
+        if (action is StartGameAction.HideAndRestoreOnExit && message.Process is { } process)
+        {
+            try
+            {
+                process.EnableRaisingEvents = true;
+                process.Exited += (_, _) => _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
+                if (process.HasExited)
+                {
+                    _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
+                }
+            }
+            catch { }
+        }
+    }
+
+
+    private void RestoreAfterGameExit()
+    {
+        try
+        {
+            this.Show();
+            this.Activate();
+        }
+        catch { }
     }
 
 
