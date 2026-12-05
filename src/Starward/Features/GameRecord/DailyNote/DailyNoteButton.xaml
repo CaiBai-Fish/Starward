@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <UserControl x:Class="Starward.Features.GameRecord.DailyNote.DailyNoteButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -37,6 +37,18 @@
                    Margin="5"
                    x:Load="{x:Bind IsZZZEnabled}"
                    Source="ms-appx:///Assets/Image/IconStamina.png" />
+            <Image x:Name="Image_Arknights"
+                   Width="32"
+                   Height="32"
+                   Margin="5"
+                   x:Load="{x:Bind IsArknightsEnabled}"
+                   Source="ms-appx:///Assets/Image/icon_sanity_white.png" />
+            <Image x:Name="Image_Endfield"
+                   Width="32"
+                   Height="32"
+                   Margin="5"
+                   x:Load="{x:Bind IsEndfieldEnabled}"
+                   Source="ms-appx:///Assets/Image/Endfield/icon_realtime.png" />
         </Grid>
 
 
@@ -64,7 +76,10 @@
                     </Button>
 
                     <!--  角色信息  -->
-                    <StackPanel Orientation="Horizontal" Spacing="12">
+                    <StackPanel x:Name="StackPanel_HoYoHeader"
+                                x:Load="{x:Bind IsHoYoGame}"
+                                Orientation="Horizontal"
+                                Spacing="12">
                         <sc:CachedImage Width="40"
                                         Height="40"
                                         CornerRadius="40"
@@ -82,6 +97,39 @@
                     </StackPanel>
 
 
+                    <!--  终末地角色信息  -->
+                    <StackPanel x:Name="StackPanel_EndfieldHeader"
+                                x:Load="{x:Bind IsEndfieldEnabled}"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                        <Image Width="40"
+                               Height="40"
+                               Source="ms-appx:///Assets/Image/icon_endfield.png" />
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{x:Bind HypergryphDailyNote.RoleName}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run Text="UID " /><Run Text="{x:Bind HypergryphDailyNote.Uid}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!--  明日方舟角色信息  -->
+                    <StackPanel x:Name="StackPanel_ArknightsHeader"
+                                x:Load="{x:Bind IsArknightsEnabled}"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                        <Image Width="40"
+                               Height="40"
+                               Source="ms-appx:///Assets/Image/icon_arknights.png" />
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{x:Bind HypergryphDailyNote.RoleName}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run Text="UID " /><Run Text="{x:Bind HypergryphDailyNote.Uid}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+
+
                     <MenuFlyoutSeparator Grid.Row="1" Margin="0,8,0,8" />
 
 
@@ -92,6 +140,218 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Text="{x:Bind ErrorMessage}"
                                TextWrapping="Wrap" />
+
+
+                    <!--  明日方舟  -->
+                    <Grid x:Name="Grid_Arknights"
+                          Grid.Row="2"
+                          MinWidth="220"
+                          x:Load="{x:Bind IsArknightsEnabled}"
+                          Visibility="{x:Bind HypergryphDailyNote, Converter={StaticResource ObjectToVisibilityConverter}}">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Image Width="20"
+                                       Height="20"
+                                       Source="ms-appx:///Assets/Image/icon_sanity_white.png" />
+                                <TextBlock VerticalAlignment="Center" FontSize="15">
+                                    <Run Text="{x:Bind HypergryphDailyNote.CurrentAp}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.MaxAp}" />
+                                </TextBlock>
+                                <TextBlock VerticalAlignment="Bottom"
+                                           FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="理智" />
+                            </StackPanel>
+                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run Text="回复时间  " /><Run Text="{x:Bind HypergryphDailyNote.RecoverHours}" /><Run Text="h " /><Run Text="{x:Bind HypergryphDailyNote.RecoverMinutes}" /><Run Text="min" />
+                            </TextBlock>
+                            <MenuFlyoutSeparator Margin="0,2,0,2" />
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="日常任务" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.DailyCurrent}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.DailyMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="每周任务" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.WeeklyCurrent}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.WeeklyMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="招募" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.RecruitCurrent}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.RecruitMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="剿灭" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.CampaignCurrent}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.CampaignMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="主线进度" />
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind HypergryphDailyNote.MainStage}" />
+                            </Grid>
+
+                            <Grid ColumnSpacing="8" Visibility="{x:Bind HypergryphDailyNote.HasTraining, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="训练室" />
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind HypergryphDailyNote.TrainingText}" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+
+                    <!--  终末地  -->
+                    <Grid x:Name="Grid_Endfield"
+                          Grid.Row="2"
+                          MinWidth="220"
+                          x:Load="{x:Bind IsEndfieldEnabled}"
+                          Visibility="{x:Bind HypergryphDailyNote, Converter={StaticResource ObjectToVisibilityConverter}}">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Image Width="20" Height="20">
+                                    <Image.Source>
+                                        <SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_sanity.svg" />
+                                    </Image.Source>
+                                </Image>
+                                <TextBlock VerticalAlignment="Center" FontSize="15">
+                                    <Run Text="{x:Bind HypergryphDailyNote.CurrentSanity}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.MaxSanity}" />
+                                </TextBlock>
+                                <TextBlock VerticalAlignment="Bottom"
+                                           FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="理智" />
+                            </StackPanel>
+                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run Text="回复时间  " /><Run Text="{x:Bind HypergryphDailyNote.RecoverHours}" /><Run Text="h " /><Run Text="{x:Bind HypergryphDailyNote.RecoverMinutes}" /><Run Text="min" />
+                            </TextBlock>
+                            <MenuFlyoutSeparator Margin="0,2,0,2" />
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Image Width="16" Height="16">
+                                        <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_daily.svg" /></Image.Source>
+                                    </Image>
+                                    <TextBlock VerticalAlignment="Center" Text="活跃度" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.DailyActivity}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.DailyActivityMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Image Width="16" Height="16">
+                                        <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_weekly.svg" /></Image.Source>
+                                    </Image>
+                                    <TextBlock VerticalAlignment="Center" Text="每周事务" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.WeeklyTask}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.WeeklyTaskMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8" Visibility="{x:Bind HypergryphDailyNote.HasCredit, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Image Width="16" Height="16">
+                                        <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_credit.svg" /></Image.Source>
+                                    </Image>
+                                    <TextBlock VerticalAlignment="Center" Text="信用" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.Credit}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.CreditMax}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Image Width="16" Height="16">
+                                        <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_protocol.svg" /></Image.Source>
+                                    </Image>
+                                    <TextBlock VerticalAlignment="Center" Text="通行证" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.BattlePassLevel}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.MaxBattlePassLevel}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Image Width="16" Height="16">
+                                        <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Image/Endfield/icon_authority.svg" /></Image.Source>
+                                    </Image>
+                                    <TextBlock VerticalAlignment="Center" Text="权限等级" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                    <Run Text="{x:Bind HypergryphDailyNote.Level}" /><Run Text=" / " /><Run Text="{x:Bind HypergryphDailyNote.MaxLevel}" />
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+
+                    <!--  鹰角账号登录  -->
+                    <Button x:Name="Button_LoginHypergryph"
+                            Grid.Row="2"
+                            Margin="0,4,0,0"
+                            HorizontalAlignment="Center"
+                            Click="Button_LoginHypergryph_Click"
+                            Content="登录鹰角账号"
+                            Visibility="Collapsed" />
 
 
                     <!--  崩坏3  -->

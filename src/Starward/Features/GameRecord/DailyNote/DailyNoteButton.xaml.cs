@@ -37,6 +37,10 @@ public sealed partial class DailyNoteButton : UserControl
 
     private readonly GameRecordRoleService _gameRecordRoleService = AppConfig.GetService<GameRecordRoleService>();
 
+    private readonly HypergryphDailyNoteService _hypergryphDailyNoteService = AppConfig.GetService<HypergryphDailyNoteService>();
+
+    private string? _lastRefreshGameId;
+
 
     public DailyNoteButton()
     {
@@ -56,6 +60,14 @@ public sealed partial class DailyNoteButton : UserControl
                 OnPropertyChanged(nameof(IsGenshinEnabled));
                 OnPropertyChanged(nameof(IsStarRailEnabled));
                 OnPropertyChanged(nameof(IsZZZEnabled));
+                OnPropertyChanged(nameof(IsArknightsEnabled));
+                OnPropertyChanged(nameof(IsEndfieldEnabled));
+                OnPropertyChanged(nameof(IsHoYoGame));
+                if (value is not null && IsLoaded && value.ToString() != _lastRefreshGameId)
+                {
+                    _lastRefreshGameId = value.ToString();
+                    RefreshDailyNoteCommand.Execute(false);
+                }
             }
         }
     }
@@ -70,6 +82,12 @@ public sealed partial class DailyNoteButton : UserControl
 
     public bool IsZZZEnabled => CurrentGameId?.GameBiz.Game is GameBiz.nap;
 
+    public bool IsArknightsEnabled => CurrentGameId?.GameBiz.Game is "arknights";
+
+    public bool IsEndfieldEnabled => CurrentGameId?.GameBiz.Game is "endfield";
+
+    public bool IsHoYoGame => IsBH3Enabled || IsGenshinEnabled || IsStarRailEnabled || IsZZZEnabled;
+
 
 
     private GameRecordRole? GameRecordRole { get; set => SetProperty(ref field, value); }
@@ -83,6 +101,8 @@ public sealed partial class DailyNoteButton : UserControl
 
     public ZZZDailyNote ZZZDailyNote { get; set => SetProperty(ref field, value); }
 
+    public HypergryphDailyNote? HypergryphDailyNote { get; set => SetProperty(ref field, value); }
+
 
     public string? ErrorMessage { get; set => SetProperty(ref field, value); }
 
@@ -94,10 +114,11 @@ public sealed partial class DailyNoteButton : UserControl
         {
             return;
         }
-        if (!GameFeatureConfig.FromGameId(CurrentGameId).SupportDailyNote)
+        if (!IsArknightsEnabled && !IsEndfieldEnabled && !GameFeatureConfig.FromGameId(CurrentGameId).SupportDailyNote)
         {
             return;
         }
+        _lastRefreshGameId = CurrentGameId.ToString();
         RefreshDailyNoteCommand.Execute(false);
     }
 
@@ -110,6 +131,7 @@ public sealed partial class DailyNoteButton : UserControl
         GenshinDailyNote = null!;
         StarRailDailyNote = null!;
         ZZZDailyNote = null!;
+        HypergryphDailyNote = null;
     }
 
 
@@ -124,12 +146,23 @@ public sealed partial class DailyNoteButton : UserControl
                 forceUpdate = true;
             }
             GameBiz gameBiz = CurrentGameId.GameBiz;
+            if (IsArknightsEnabled || IsEndfieldEnabled)
+            {
+                this.Visibility = Visibility.Visible;
+                ErrorMessage = null;
+                HypergryphDailyNote = await _hypergryphDailyNoteService.GetDailyNoteAsync(gameBiz.Value, forceUpdate.Value);
+                Button_LoginHypergryph.Visibility = Visibility.Collapsed;
+                return;
+            }
             GameRecordRole = GameRecordRoleService.GetLastSelectGameRecordRoleOrTheFirstOne(gameBiz);
             if (GameRecordRole is not null)
             {
                 GameRecordRole role = GameRecordRole;
                 this.Visibility = Visibility.Visible;
                 ErrorMessage = null;
+                await _gameRecordRoleService.UpdateGameRoleHeadIconAsync(role);
+                GameRecordRole = null;
+                GameRecordRole = role;
                 if (IsBH3Enabled)
                 {
                     BH3DailyNote = await GetDailyNoteWithRetryAsync(role, () => _gameRecordBH3Service.GetBH3DailyNoteAsync(role, forceUpdate.Value));
@@ -150,9 +183,29 @@ public sealed partial class DailyNoteButton : UserControl
         }
         catch (Exception ex)
         {
-            if (ex is miHoYoApiException)
+            if (ex is miHoYoApiException miHoYoEx)
             {
-                ErrorMessage = $"Error Code: {ex.Message}";
+                if (GameRecordPage.IsAccountRiskCode(miHoYoEx.ReturnCode))
+                {
+                    ErrorMessage = "账号存在风险，请等待 2-3 天后重试。";
+                    if (ShouldShowAccountErrorToast())
+                    {
+                        GameRecordPage.HandleMiHoYoApiException(miHoYoEx, GameRecordRole);
+                    }
+                }
+                else
+                {
+                    ErrorMessage = $"Error Code: {ex.Message}";
+                    if (GameRecordPage.IsAccountErrorCode(miHoYoEx.ReturnCode) && ShouldShowAccountErrorToast())
+                    {
+                        GameRecordPage.HandleMiHoYoApiException(miHoYoEx, GameRecordRole);
+                    }
+                }
+            }
+            else if (IsArknightsEnabled || IsEndfieldEnabled)
+            {
+                ErrorMessage = ex.Message;
+                Button_LoginHypergryph.Visibility = Visibility.Visible;
             }
             _logger.LogError(ex, "Refresh daily note failed (Biz: {GameBiz}, Server: {GameServer}, Uid: {Uid})", CurrentGameId?.GameBiz, GameRecordRole?.Region, GameRecordRole?.Uid);
         }
@@ -180,6 +233,49 @@ public sealed partial class DailyNoteButton : UserControl
             await _gameRecordRoleService.UpdateGameRoleAsync(role);
             return await getDailyNote();
         }
+    }
+
+
+
+    private static DateTime _lastAccountErrorToastTime;
+
+
+    private async void Button_LoginHypergryph_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new HypergryphLoginDialog { XamlRoot = this.XamlRoot };
+            await dialog.ShowAsync();
+            if (string.IsNullOrWhiteSpace(dialog.LoginToken))
+            {
+                return;
+            }
+            ErrorMessage = "正在读取该鹰角账号的角色…";
+            await _hypergryphDailyNoteService.AddAccountAsync(dialog.LoginToken);
+            ErrorMessage = null;
+            Button_LoginHypergryph.Visibility = Visibility.Collapsed;
+            RefreshDailyNoteCommand.Execute(true);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            _logger.LogError(ex, "Login Hypergryph account failed.");
+        }
+    }
+
+
+    /// <summary>
+    /// 账号异常提示节流，避免页面切换时反复弹出。
+    /// </summary>
+    private static bool ShouldShowAccountErrorToast()
+    {
+        DateTime now = DateTime.Now;
+        if (now - _lastAccountErrorToastTime < TimeSpan.FromMinutes(2))
+        {
+            return false;
+        }
+        _lastAccountErrorToastTime = now;
+        return true;
     }
 
 
