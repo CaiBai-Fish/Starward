@@ -362,6 +362,11 @@ public sealed partial class GameLauncherPage : PageBase
                 try
                 {
                     localGameVersion = await _gameLauncherService.GetLocalGameVersionAsync(CurrentGameId, cancellation: cancellation);
+                    if (localGameVersion is null)
+                    {
+                        // 无法识别本地版本（例如从官方启动器导入），不显示更新按钮
+                        return;
+                    }
                     (latestGameVersion, predownloadGameVersion) = await _gameLauncherService.GetLatestGameVersionAsync(CurrentGameId, cancellation);
                     if (latestGameVersion > localGameVersion)
                     {

@@ -633,8 +633,9 @@ internal partial class GameLauncherService
                         return parsed;
                     }
                 }
-                // 官方启动器写入的版本文件是加密的，无法读取时按 0.0.0 处理
-                return new Version(0, 0, 0);
+                // 官方启动器写入的版本文件是加密的，无法读取时返回 null，
+                // 由调用方跳过更新判断，避免把导入的游戏误判为需要重新安装。
+                return null;
             }
             if (gameBiz.Value is "azurpromilia_cn")
             {
