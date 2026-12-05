@@ -28,7 +28,11 @@ public class ReleaseClient
 
     private const string ChangelogBranch = "changelog";
 
-    private const string ChangelogRawUrl = $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md";
+    private static readonly string[] ChangelogUrls =
+    [
+        $"https://raw.githubusercontent.com/{Repository}/{ChangelogBranch}/CHANGELOG.md",
+        $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md",
+    ];
 
     public static Uri DefaultBaseAddress { get; set; } = new("https://api.github.com");
 
@@ -107,7 +111,23 @@ public class ReleaseClient
 
     public async Task<string> GetChangelogAsync(CancellationToken cancellationToken = default)
     {
-        return await _httpClient.GetStringAsync(ChangelogRawUrl, cancellationToken).ConfigureAwait(false);
+        Exception? lastError = null;
+        foreach (string url in ChangelogUrls)
+        {
+            try
+            {
+                return await _httpClient.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+            }
+        }
+        throw new InvalidOperationException("Failed to load changelog.", lastError);
     }
 
 
