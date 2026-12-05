@@ -61,7 +61,7 @@ public sealed partial class GameSwitcher : UserControl
                 {
                     continue;
                 }
-                GameInfo? gameInfo = _hoYoPlayService.GetCachedGameInfo(gameId);
+                GameInfo? gameInfo = GetCachedGameInfo(launcher, gameId);
                 if (gameInfo is not null)
                 {
                     PinnedGameIcons.Add(new PinnedGameIcon(launcher, gameInfo));
@@ -86,13 +86,40 @@ public sealed partial class GameSwitcher : UserControl
 
 
 
+    /// <summary>
+    /// 读取游戏信息。第三方渠道的游戏清单为本地内置，HoYoPlay 渠道走接口缓存。
+    /// </summary>
+    private GameInfo? GetCachedGameInfo(LauncherConfigModel launcher, GameId gameId)
+    {
+        if (launcher.Provider != LauncherProvider.HoYoPlay)
+        {
+            return LauncherConfigModel.GetBuiltInGames(launcher.Provider).FirstOrDefault(x => x.Id == gameId.Id);
+        }
+        return _hoYoPlayService.GetCachedGameInfo(gameId);
+    }
+
+
+    /// <summary>
+    /// 异步读取游戏信息。第三方渠道的游戏清单为本地内置，HoYoPlay 渠道走接口。
+    /// </summary>
+    private async Task<GameInfo?> GetGameInfoAsync(LauncherConfigModel launcher, GameId gameId)
+    {
+        if (launcher.Provider != LauncherProvider.HoYoPlay)
+        {
+            return LauncherConfigModel.GetBuiltInGames(launcher.Provider).FirstOrDefault(x => x.Id == gameId.Id);
+        }
+        return await _hoYoPlayService.GetGameInfoAsync(gameId);
+    }
+
+
+
     private async Task UpdatePinnedGameIconsAsync(List<GameEntry> list)
     {
         await Task.Delay(1000);
         var launchers = LauncherConfigModel.GetEnabled();
         try
         {
-            await _hoYoPlayService.UpdateLauncherClientMapAsync(launchers.Select(x => x.ToLauncherConfig()));
+            await _hoYoPlayService.UpdateLauncherClientMapAsync(launchers.Where(x => x.Provider == LauncherProvider.HoYoPlay).Select(x => x.ToLauncherConfig()));
         }
         catch { }
 
@@ -102,28 +129,35 @@ public sealed partial class GameSwitcher : UserControl
             int index = 0;
             foreach (var item in list)
             {
-                GameId gameId = new(item.GameId, item.GameBiz);
-                LauncherConfigModel? launcher = launchers.FirstOrDefault(x => x.Id == item.LauncherId);
-                if (launcher is null)
+                try
                 {
-                    continue;
+                    GameId gameId = new(item.GameId, item.GameBiz);
+                    LauncherConfigModel? launcher = launchers.FirstOrDefault(x => x.Id == item.LauncherId);
+                    if (launcher is null)
+                    {
+                        continue;
+                    }
+                    GameInfo? gameInfo = await GetGameInfoAsync(launcher, gameId);
+                    if (gameInfo is null)
+                    {
+                        continue;
+                    }
+                    PinnedGameIcon? icon = PinnedGameIcons.FirstOrDefault(x => x.GameId == gameId);
+                    if (icon is null)
+                    {
+                        icon = new PinnedGameIcon(launcher, gameInfo);
+                        PinnedGameIcons.Insert(index, icon);
+                    }
+                    else
+                    {
+                        icon.UpdateInfo(gameInfo);
+                    }
+                    index++;
                 }
-                GameInfo? gameInfo = await _hoYoPlayService.GetGameInfoAsync(gameId);
-                if (gameInfo is null)
+                catch (Exception ex)
                 {
-                    continue;
+                    _logger.LogWarning(ex, "Update pinned game icon: {GameId}", item.GameId);
                 }
-                PinnedGameIcon? icon = PinnedGameIcons.FirstOrDefault(x => x.GameId == gameId);
-                if (icon is null)
-                {
-                    icon = new PinnedGameIcon(launcher, gameInfo);
-                    PinnedGameIcons.Insert(index, icon);
-                }
-                else
-                {
-                    icon.UpdateInfo(gameInfo);
-                }
-                index++;
             }
         }
         finally
@@ -145,14 +179,20 @@ public sealed partial class GameSwitcher : UserControl
             var icon = PinnedGameIcons.FirstOrDefault(x => x.GameId == gameId);
             if (e.IsPinned)
             {
-                GameInfo? gameInfo = gameId as GameInfo ?? await _hoYoPlayService.GetGameInfoAsync(gameId);
+                LauncherConfigModel? model = e.LauncherModel ?? LauncherConfigModel.FromId(e.LauncherConfig?.Id);
+                GameInfo? gameInfo = gameId as GameInfo;
+                if (gameInfo is null)
+                {
+                    gameInfo = model is not null
+                        ? await GetGameInfoAsync(model, gameId)
+                        : await _hoYoPlayService.GetGameInfoAsync(gameId);
+                }
                 if (gameInfo is null)
                 {
                     return;
                 }
                 if (icon is null)
                 {
-                    LauncherConfigModel? model = e.LauncherModel ?? LauncherConfigModel.FromId(e.LauncherConfig?.Id);
                     if (model is null)
                     {
                         return;
@@ -165,9 +205,13 @@ public sealed partial class GameSwitcher : UserControl
                     icon.UpdateInfo(gameInfo);
                 }
             }
-            else if (icon is not null)
+            else
             {
-                PinnedGameIcons.Remove(icon);
+                GameEntryService.SetPinned(gameId, false);
+                if (icon is not null)
+                {
+                    PinnedGameIcons.Remove(icon);
+                }
             }
         }
         catch { }

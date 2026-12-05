@@ -1,8 +1,17 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
+using Starward.Core.Hypergryph;
+using Starward.Core.Manjuu;
+using Starward.Core.Yostar;
+using Starward.Features.GameInstall;
 using Starward.Features.GameSelector;
+using Starward.GameInstall.Service;
+using Starward.Helpers.EndfieldLaunch;
 using Starward.Features.GameSetting;
 using Starward.Features.Passport;
 using Starward.Features.PlayTime;
@@ -15,8 +24,10 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,6 +46,16 @@ internal partial class GameLauncherService
     private readonly PlayTimeRecordService _playTimeRecorderService;
 
     private readonly GenshinHotUpdateService _genshinHotUpdateService;
+
+
+    private readonly HypergryphLauncherClient _hypergryphLauncherClient = AppConfig.GetService<HypergryphLauncherClient>();
+
+    private readonly ManjuuLauncherClient _manjuuLauncherClient = AppConfig.GetService<ManjuuLauncherClient>();
+
+    private readonly YostarGameClient _yostarGameClient = AppConfig.GetService<YostarGameClient>();
+
+
+    private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
 
 
     public GameLauncherService(ILogger<GameLauncherService> logger,
@@ -127,6 +148,11 @@ internal partial class GameLauncherService
         LauncherConfig? model = _hoYoPlayService.GetLauncherConfig(gameId);
         if (model is null)
         {
+            // 占位：第三方游戏没有 HoYoPlay 的启动器配置，用渠道映射代替
+            model = _thirdPartyInstallInfoService.GetLauncherConfig(gameId);
+        }
+        if (model is null)
+        {
             throw new ArgumentNullException($"Cannot get LauncherConfig from GameId ({gameId}).");
         }
         if (Directory.Exists(path))
@@ -200,7 +226,260 @@ internal partial class GameLauncherService
         {
             return null;
         }
+        if (IsThirdPartyGameBiz(gameId.GameBiz))
+        {
+            return GetThirdPartyLocalVersion(gameId.GameBiz, installPath);
+        }
         return (await GameConfigService.GetGameConfigIniAsync(installPath, cancellation))?.GameVersion;
+    }
+
+
+    private static readonly ConcurrentDictionary<string, GameInstallProgress> _thirdPartyInstallTasks = new();
+
+
+    /// <summary>
+    /// 正在进行的第三方游戏下载任务，供启动页显示进度。
+    /// </summary>
+    public GameInstallProgress? GetThirdPartyInstallTask(GameId gameId)
+    {
+        return _thirdPartyInstallTasks.TryGetValue(gameId.GameBiz.Value, out GameInstallProgress? task) ? task : null;
+    }
+
+
+    /// <summary>
+    /// 占位：第三方游戏下载更新包并解压（不做校验）。
+    /// 鹰角来源为 get_latest_game 返回的 pkg.packs；解压使用 SharpSevenZip（与上游游戏安装一致）。
+    /// </summary>
+    public async Task StartThirdPartyDownloadAsync(GameBiz gameBiz, string installPath, CancellationToken cancellationToken = default)
+    {
+        List<HypergryphPackagePart> parts = [];
+        string? latestVersion = null;
+        if (gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn")
+        {
+            HypergryphGameProfile profile = HypergryphGameConstants.GetProfile(gameBiz.Value);
+            Version? localVersion = GetThirdPartyLocalVersion(gameBiz, installPath);
+            HypergryphLatestGame latest = await _hypergryphLauncherClient.GetLatestGameAsync(profile, localVersion?.ToString(), cancellationToken);
+            parts = latest.Package?.Packs ?? [];
+            latestVersion = latest.Version;
+        }
+        if (parts.Count == 0)
+        {
+            throw new InvalidOperationException("官方接口没有返回可下载的更新包。");
+        }
+        string downloadDirectory = Path.Combine(installPath, ".starward", "downloads");
+        Directory.CreateDirectory(downloadDirectory);
+        _logger.LogInformation("Start third-party download: {biz} parts={count} dir={dir}", gameBiz.Value, parts.Count, downloadDirectory);
+
+        GameInstallProgress progress = new()
+        {
+            LauncherConfig = new LauncherConfig(GameEntryService.GetFromId(new GameId(gameBiz.Value, gameBiz))?.LauncherId ?? "hypergryph-cn", 1, 1, ServerRegion.miHoYo),
+            GameId = new GameId(gameBiz.Value, gameBiz),
+            InstallPath = installPath,
+            Operation = GameInstallOperation.Install,
+            Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            State = RunnerState.Running,
+            Step = RunnerStep.Downloading,
+            ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes,
+            NetworkTotalBytes = parts.Sum(x => long.TryParse(x.PackageSize, out long size) ? size : 0),
+        };
+        _thirdPartyInstallTasks[gameBiz.Value] = progress;
+        try
+        {
+            WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(progress));
+
+            // 分片下载使用独立的默认 HttpClient：应用内的 HttpClient 带 HTTP/3 与连接池配置，
+            // 经系统代理下载大文件时会出现连接长期挂起。
+            using HttpClient httpClient = new();
+            httpClient.Timeout = TimeSpan.FromMinutes(60);
+            long[] finishedBytes = [0];
+            using CancellationTokenSource speedTokenSource = new();
+            Task speedTask = Task.Run(async () =>
+            {
+                long lastBytes = 0;
+                Stopwatch stopwatch = Stopwatch.StartNew();
+                while (!speedTokenSource.IsCancellationRequested)
+                {
+                    try
+                    {
+                        await Task.Delay(500, CancellationToken.None);
+                    }
+                    catch { break; }
+                    long current = Interlocked.Read(ref finishedBytes[0]);
+                    double seconds = stopwatch.Elapsed.TotalSeconds;
+                    stopwatch.Restart();
+                    long speed = seconds > 0 ? (long)((current - lastBytes) / seconds) : 0;
+                    lastBytes = current;
+                    progress.NetworkDownloadSpeed = speed;
+                    progress.RemainTimeSeconds = speed > 0 ? Math.Max(0, (progress.NetworkTotalBytes - current) / speed) : 0;
+                }
+            });
+            // 机械硬盘上并行写多个大文件会因寻道竞争明显掉速，降到 2 路；固态硬盘保持 4 路
+            int parallelism = DriveHelper.IsDeviceSeekPenalty(installPath) is true ? 2 : 4;
+            try
+            {
+                await Parallel.ForEachAsync(parts, new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = cancellationToken }, async (part, token) =>
+                {
+                    string name = Path.GetFileName(new Uri(part.Url).AbsolutePath);
+                    string path = Path.Combine(downloadDirectory, name);
+                    long expected = long.TryParse(part.PackageSize, out long size) ? size : 0;
+                    if (File.Exists(path) && (expected == 0 || new FileInfo(path).Length == expected))
+                    {
+                        _logger.LogInformation("Skip downloaded part: {name}", name);
+                        progress.NetworkFinishedBytes = Interlocked.Add(ref finishedBytes[0], new FileInfo(path).Length);
+                        return;
+                    }
+                    using HttpRequestMessage request = new(HttpMethod.Get, part.Url);
+                    request.Version = HttpVersion.Version11;
+                    request.VersionPolicy = HttpVersionPolicy.RequestVersionExact;
+                    using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+                    response.EnsureSuccessStatusCode();
+                    await using Stream source = await response.Content.ReadAsStreamAsync(token);
+                    byte[] buffer = new byte[1 << 20];
+                    // 目标文件必须先关闭，下面才能以只读方式计算 MD5
+                    {
+                        await using FileStream target = File.Create(path);
+                        int read;
+                        while ((read = await source.ReadAsync(buffer.AsMemory(), token)) > 0)
+                        {
+                            await target.WriteAsync(buffer.AsMemory(0, read), token);
+                            long current = Interlocked.Add(ref finishedBytes[0], read);
+                            progress.NetworkFinishedBytes = current;
+                            if (progress.NetworkTotalBytes > 0)
+                            {
+                                progress.PercentProgress = Math.Clamp((double)current / progress.NetworkTotalBytes, 0, 1);
+                            }
+                        }
+                    }
+                    _logger.LogInformation("Downloaded part {name}: {size} MB", name, new FileInfo(path).Length / 1024 / 1024);
+                    if (!string.IsNullOrWhiteSpace(part.Md5))
+                    {
+                        string actualMd5;
+                        await using (FileStream verifyStream = File.OpenRead(path))
+                        {
+                            actualMd5 = Convert.ToHexStringLower(await MD5.HashDataAsync(verifyStream, token));
+                        }
+                        if (!string.Equals(actualMd5, part.Md5, StringComparison.OrdinalIgnoreCase))
+                        {
+                            File.Delete(path);
+                            throw new InvalidDataException($"更新包分片 {name} 的 MD5 校验失败。");
+                        }
+                        _logger.LogInformation("Verified part {name}: {md5}", name, actualMd5);
+                    }
+                });
+            }
+            finally
+            {
+                speedTokenSource.Cancel();
+                await speedTask;
+                progress.NetworkDownloadSpeed = 0;
+                progress.RemainTimeSeconds = 0;
+            }
+            string[] partFiles = parts
+                .Select(x => Path.Combine(downloadDirectory, Path.GetFileName(new Uri(x.Url).AbsolutePath)))
+                .ToArray();
+            _logger.LogInformation("Start extracting {count} part files to {dir}", partFiles.Length, installPath);
+            progress.Step = RunnerStep.Decompressing;
+            progress.PercentProgress = 0;
+            progress.ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.StorageBytes;
+            await Task.Run(() => GamePackageExtractor.Extract(partFiles, installPath, percent =>
+            {
+                progress.PercentProgress = Math.Clamp(percent / 100, 0, 1);
+                _logger.LogInformation("Extract progress: {percent}%", percent);
+            }), cancellationToken);
+            _logger.LogInformation("Extract finished: {dir}", installPath);
+
+            // 安装包已解压完毕，删除分片释放空间；删除失败不影响安装结果
+            try
+            {
+                Directory.Delete(downloadDirectory, true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Delete downloaded parts: {dir}", downloadDirectory);
+            }
+
+            // 写入本地版本元数据，更新检查和启动都依赖这个文件
+            if (!string.IsNullOrWhiteSpace(latestVersion))
+            {
+                string metadataDirectory = Path.Combine(installPath, ".starward");
+                Directory.CreateDirectory(metadataDirectory);
+                File.WriteAllText(Path.Combine(metadataDirectory, "hypergryph.json"),
+                    JsonSerializer.Serialize(new { version = latestVersion, install_path = installPath }));
+            }
+            progress.PercentProgress = 1;
+            progress.Step = RunnerStep.Pending;
+            progress.State = RunnerState.Finish;
+        }
+        catch (Exception ex)
+        {
+            progress.State = RunnerState.Error;
+            progress.ErrorMessage = ex.Message;
+            throw;
+        }
+        finally
+        {
+            _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, progress));
+        }
+    }
+
+
+    /// <summary>
+    /// 占位：第三方游戏本地版本（与 fork 一致，读取安装目录里的官方版本文件）。
+    /// </summary>
+    private static Version? GetThirdPartyLocalVersion(GameBiz gameBiz, string installPath)
+    {
+        try
+        {
+            if (gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn")
+            {
+                // .starward/hypergryph.json
+                string path = Path.Combine(installPath, ".starward", "hypergryph.json");
+                if (File.Exists(path))
+                {
+                    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+                    if (document.RootElement.TryGetProperty("version", out JsonElement version)
+                        && Version.TryParse(version.GetString(), out Version? parsed))
+                    {
+                        return parsed;
+                    }
+                }
+                // 官方启动器写入的版本文件是加密的，无法读取时按 0.0.0 处理
+                return new Version(0, 0, 0);
+            }
+            if (gameBiz.Value is "azurpromilia_cn")
+            {
+                // _index/version
+                string path = Path.Combine(installPath, "_index", "version");
+                if (File.Exists(path))
+                {
+                    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+                    if (document.RootElement.TryGetProperty("version", out JsonElement version)
+                        && Version.TryParse(version.GetString(), out Version? parsed))
+                    {
+                        return parsed;
+                    }
+                }
+            }
+            if (gameBiz.Value is "arknights_global")
+            {
+                foreach (string fileName in new[] { "manifest.json", "game-launcher-config.json" })
+                {
+                    string path = Path.Combine(installPath, fileName);
+                    if (!File.Exists(path))
+                    {
+                        continue;
+                    }
+                    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+                    if (document.RootElement.TryGetProperty("version", out JsonElement version)
+                        && Version.TryParse(version.GetString(), out Version? parsed))
+                    {
+                        return parsed;
+                    }
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
 
@@ -211,6 +490,37 @@ internal partial class GameLauncherService
     /// <returns></returns>
     public async Task<(Version? Latest, Version? Predownload)> GetLatestGameVersionAsync(GameId gameId, CancellationToken cancellation)
     {
+        if (IsThirdPartyGameBiz(gameId.GameBiz))
+        {
+            try
+            {
+                if (gameId.GameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn")
+                {
+                    Version? localVersion = await GetLocalGameVersionAsync(gameId, cancellation: cancellation);
+                    HypergryphLatestGame latest = await _hypergryphLauncherClient.GetLatestGameAsync(
+                        HypergryphGameConstants.GetProfile(gameId.GameBiz.Value), localVersion?.ToString(), cancellation);
+                    _ = Version.TryParse(latest.Version, out Version? latestVersion);
+                    return (latestVersion, null);
+                }
+                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                {
+                    ManjuuGameVersion version = await _manjuuLauncherClient.GetLatestVersionAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellation);
+                    _ = Version.TryParse(version.VersionCode, out Version? latestVersion);
+                    return (latestVersion, null);
+                }
+                if (gameId.GameBiz.Value is "arknights_global")
+                {
+                    YostarGameConfig yostarConfig = await _yostarGameClient.GetGameConfigAsync(cancellation);
+                    _ = Version.TryParse(yostarConfig.LatestVersion, out Version? latestVersion);
+                    return (latestVersion, null);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Get third-party latest version ({biz})", gameId.GameBiz.Value);
+            }
+            return (null, null);
+        }
         LauncherConfig? launcher = _hoYoPlayService.GetLauncherConfig(gameId);
         GameConfig? config = await _hoYoPlayService.GetGameConfigAsync(gameId, cancellation);
         if (config is null)
@@ -367,6 +677,9 @@ internal partial class GameLauncherService
         {
             GameBiz.hk4e_cn or GameBiz.hk4e_bilibili => "YuanShen.exe",
             GameBiz.hk4e_global => "GenshinImpact.exe",
+            "endfield_cn" or "endfield_global" => "Endfield.exe",
+            "arknights_cn" or "arknights_global" => "Arknights.exe",
+            "azurpromilia_cn" => "AzurPromilia.exe",
             _ => gameBiz.Game switch
             {
                 GameBiz.hkrpg => "StarRail.exe",
@@ -377,6 +690,13 @@ internal partial class GameLauncherService
         };
         return name;
     }
+
+
+    /// <summary>
+    /// 占位：是否为第三方渠道游戏。
+    /// </summary>
+    public static bool IsThirdPartyGameBiz(GameBiz gameBiz) =>
+        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn";
 
 
     /// <summary>
@@ -485,6 +805,11 @@ internal partial class GameLauncherService
                 var name = await GetGameExeNameAsync(gameId, cancellation);
                 exe = Path.Join(folder, name);
                 verb = "runas";
+                // 占位：蛮啾游戏由游戏自身申请管理员权限，启动器不提权
+                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                {
+                    verb = null;
+                }
                 if (!File.Exists(exe))
                 {
                     _logger.LogWarning("Game exe not found: {path}", exe);
@@ -492,27 +817,94 @@ internal partial class GameLauncherService
                 }
             }
 
+            bool isThirdParty = IsThirdPartyGameBiz(gameId.GameBiz);
             CancellationToken token = CancellationTokenSource.CreateLinkedTokenSource(cancellation, new CancellationTokenSource(3000).Token).Token;
             var sb = new StringBuilder();
-            sb.Append(AppConfig.GetStartArgument(gameId)?.Trim());
-            await AppendDX12Async(sb, gameId, token);
-            await AppendLoginAuthTicketAsync(sb, gameId, token);
-            SetGenshinEnableHDR(gameId);
+            if (isThirdParty)
+            {
+                // 占位：第三方游戏使用各自启动参数，不参与 HoYoPlay 的 DX12 / 票证流程
+                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                {
+                    sb.Append(ManjuuGameConstants.LaunchArgument);
+                }
+                if (gameId.GameBiz.Value is "endfield_cn" or "endfield_global" && AppConfig.GetEnableDX11(gameId) is true)
+                {
+                    sb.Append(" -force-d3d11");
+                }
+                string? userArgument = AppConfig.GetStartArgument(gameId)?.Trim();
+                if (!string.IsNullOrWhiteSpace(userArgument))
+                {
+                    sb.Append(' ').Append(userArgument);
+                }
+            }
+            else
+            {
+                sb.Append(AppConfig.GetStartArgument(gameId)?.Trim());
+                await AppendDX12Async(sb, gameId, token);
+                await AppendLoginAuthTicketAsync(sb, gameId, token);
+                SetGenshinEnableHDR(gameId);
+            }
             string arg = sb.ToString();
 
-            if (!thirdPartyTool && AppConfig.StartGameWithCMD)
+            if (!thirdPartyTool && !isThirdParty && AppConfig.StartGameWithCMD)
             {
                 arg = $"""/c start "" /d "{Path.GetDirectoryName(exe)}" "{exe}" {arg}""";
                 exe = "cmd.exe";
             }
+
+            // 终末地会校验直接父进程必须是官方签名的 Games.exe，直接启动会被拒绝。
+            // 通过管理员辅助进程把游戏目录里的官方签名文件伪装成挂起的 Games.exe 父进程。
+            if (gameId.GameBiz.Value is "endfield_cn" or "endfield_global")
+            {
+                string? gamePath = Path.GetDirectoryName(exe);
+                if (!string.IsNullOrWhiteSpace(gamePath))
+                {
+                    string workerArguments = $"{EndfieldLaunchWorker.Command} \"{gamePath}\" \"{arg}\"";
+                    _logger.LogInformation("Start Endfield through parent bridge: {path}", gamePath);
+                    Process? worker = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = AppConfig.StarwardExecutePath,
+                        Arguments = workerArguments,
+                        Verb = "runas",
+                        UseShellExecute = true,
+                        WorkingDirectory = AppContext.BaseDirectory,
+                    });
+                    if (worker is not null)
+                    {
+                        // worker 是辅助进程，不是游戏进程；按游戏 exe 名等待并记录真正的 Endfield.exe。
+                        Process? game = await _playTimeRecorderService.StartProcessToLogAsync(gameId);
+                        return game ?? worker;
+                    }
+                }
+            }
+
             var info = new ProcessStartInfo
             {
                 FileName = exe,
                 Arguments = arg,
-                UseShellExecute = true,
+                UseShellExecute = gameId.GameBiz.Value is not "azurpromilia_cn",
                 Verb = verb,
                 WorkingDirectory = Path.GetDirectoryName(exe),
             };
+            if (gameId.GameBiz.Value is "azurpromilia_cn")
+            {
+                // 与官方启动器一致地传入渠道信息环境变量；登录态留空，由游戏内 SDK 自行登录。
+                info.Environment["manjuu_user_info"] = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    uid = "",
+                    utoken = "",
+                    accountType = 0,
+                });
+                info.Environment["manjuu_channel_info"] = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    channelCode = ManjuuGameConstants.ChannelCode,
+                    subChannelCode = ManjuuGameConstants.SubChannelCode,
+                    tapLoginSwitch = true,
+                    initTraceId = "",
+                    currentTraceId = "",
+                    previousTraceId = "",
+                });
+            }
             Process? process = Process.Start(info);
             if (process != null)
             {

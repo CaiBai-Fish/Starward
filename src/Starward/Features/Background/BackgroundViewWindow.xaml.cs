@@ -29,7 +29,7 @@ public sealed partial class BackgroundViewWindow : WindowBase
 
     private void InitializeWindow()
     {
-        Title = "Starward - Background Viewer";
+        Title = "Starward-N - Background Viewer";
         AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
         SystemBackdrop = new DesktopAcrylicBackdrop();

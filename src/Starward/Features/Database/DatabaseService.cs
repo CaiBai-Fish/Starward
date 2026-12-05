@@ -81,7 +81,188 @@ internal static class DatabaseService
             {
                 con.Execute(sql);
             }
+            EnsureCompatibleSchema(con);
         }
+    }
+
+
+
+    /// <summary>
+    /// 兼容旧版（fork）数据库：补齐上游新增的表与列，并把旧版 install_path_* 设置迁移到 GameEntry。
+    /// </summary>
+    private static void EnsureCompatibleSchema(SqliteConnection con)
+    {
+        try
+        {
+            List<string> settingColumns = con.Query<string>("SELECT name FROM pragma_table_info('Setting');").ToList();
+            if (settingColumns.Count > 0 && !settingColumns.Contains("GameId", StringComparer.OrdinalIgnoreCase))
+            {
+                con.Execute("""
+                    BEGIN TRANSACTION;
+                    CREATE TABLE Setting_dg_compat
+                    (
+                        Key    TEXT NOT NULL,
+                        GameId TEXT NOT NULL DEFAULT '',
+                        Value  TEXT,
+                        PRIMARY KEY (Key, GameId)
+                    );
+                    INSERT OR REPLACE INTO Setting_dg_compat (Key, GameId, Value) SELECT Key, '', Value FROM Setting;
+                    DROP TABLE Setting;
+                    ALTER TABLE Setting_dg_compat RENAME TO Setting;
+                    COMMIT TRANSACTION;
+                    """);
+            }
+
+            List<string> roleColumns = con.Query<string>("SELECT name FROM pragma_table_info('GameRecordRole');").ToList();
+            if (roleColumns.Count > 0 && !roleColumns.Contains("Aid", StringComparer.OrdinalIgnoreCase))
+            {
+                con.Execute("ALTER TABLE GameRecordRole ADD COLUMN Aid INTEGER NOT NULL DEFAULT 0;");
+            }
+
+            con.Execute("""
+                CREATE TABLE IF NOT EXISTS CacheEntry
+                (
+                    Key        TEXT    NOT NULL PRIMARY KEY,
+                    Value      BLOB    NULL,
+                    ExpireTime INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS IX_CacheEntry_ExpireTime ON CacheEntry (ExpireTime);
+
+                CREATE TABLE IF NOT EXISTS GameEntry
+                (
+                    GameId      TEXT    NOT NULL PRIMARY KEY,
+                    GameBiz     TEXT    NOT NULL,
+                    LauncherId  TEXT    NOT NULL,
+                    InstallPath TEXT    NULL,
+                    Removable   INTEGER NOT NULL,
+                    IsPinned    INTEGER NOT NULL,
+                    PinnedOrder INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS IX_GameEntry_LauncherId ON GameEntry (LauncherId);
+                CREATE INDEX IF NOT EXISTS IX_GameEntry_IsPinned ON GameEntry (IsPinned);
+
+                CREATE TABLE IF NOT EXISTS PassportUserInfo
+                (
+                    Region     INTEGER NOT NULL,
+                    Aid        INTEGER NOT NULL,
+                    Mid        TEXT    NOT NULL,
+                    Stoken     BLOB    NOT NULL,
+                    SecretType INTEGER NOT NULL,
+                    Nickname   TEXT    NULL,
+                    AvatarUrl  TEXT    NULL,
+                    Pendant    TEXT    NULL,
+                    PRIMARY KEY (Region, Aid)
+                );
+
+                CREATE TABLE IF NOT EXISTS EndfieldGachaAccount
+                (
+                    AccountKey   TEXT PRIMARY KEY,
+                    Uid          TEXT NOT NULL,
+                    RoleId       TEXT NOT NULL,
+                    RoleName     TEXT,
+                    ServerId     TEXT NOT NULL,
+                    ServerName   TEXT,
+                    LastSyncTime TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS EndfieldGachaItem
+                (
+                    AccountKey  TEXT    NOT NULL,
+                    RecordType  TEXT    NOT NULL,
+                    SeqId       TEXT    NOT NULL,
+                    ItemId      TEXT,
+                    ItemName    TEXT    NOT NULL,
+                    ItemType    TEXT,
+                    Rarity      INTEGER NOT NULL,
+                    IsNew       INTEGER NOT NULL,
+                    IsFree      INTEGER NOT NULL,
+                    PoolId      TEXT,
+                    PoolName    TEXT,
+                    PoolType    TEXT,
+                    GachaTime   TEXT    NOT NULL,
+                    PRIMARY KEY (AccountKey, RecordType, SeqId)
+                );
+                CREATE INDEX IF NOT EXISTS IX_EndfieldGachaItem_AccountType ON EndfieldGachaItem (AccountKey, RecordType);
+                CREATE INDEX IF NOT EXISTS IX_EndfieldGachaItem_Pool ON EndfieldGachaItem (PoolType, PoolId);
+                CREATE INDEX IF NOT EXISTS IX_EndfieldGachaItem_Rarity ON EndfieldGachaItem (Rarity);
+
+                CREATE TABLE IF NOT EXISTS EndfieldGachaAuth
+                (
+                    AccountKey TEXT PRIMARY KEY,
+                    LoginToken BLOB NOT NULL,
+                    UpdateTime TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS EndfieldGachaInfo
+                (
+                    RecordType TEXT NOT NULL,
+                    ItemId     TEXT NOT NULL,
+                    IconId     TEXT,
+                    Icon       TEXT NOT NULL,
+                    PRIMARY KEY (RecordType, ItemId)
+                );
+
+                CREATE TABLE IF NOT EXISTS EndfieldAccountRecord
+                (
+                    AccountKey  TEXT    NOT NULL,
+                    RecordType  TEXT    NOT NULL,
+                    Id          TEXT    NOT NULL,
+                    Category    INTEGER NOT NULL,
+                    TypeName    TEXT,
+                    Title       TEXT,
+                    Subtitle    TEXT,
+                    Detail      TEXT,
+                    Icon        TEXT,
+                    Timestamp   INTEGER NOT NULL,
+                    Amount      INTEGER NOT NULL,
+                    HasAmount   INTEGER NOT NULL,
+                    CountValue  INTEGER NOT NULL,
+                    PRIMARY KEY (AccountKey, RecordType, Id)
+                );
+                CREATE INDEX IF NOT EXISTS IX_EndfieldAccountRecord_AccountTime ON EndfieldAccountRecord (AccountKey, Timestamp DESC);
+                CREATE INDEX IF NOT EXISTS IX_EndfieldAccountRecord_AccountType ON EndfieldAccountRecord (AccountKey, RecordType);
+
+                CREATE TABLE IF NOT EXISTS EndfieldAccountRecordSync
+                (
+                    AccountKey TEXT PRIMARY KEY,
+                    UpdateTime TEXT NOT NULL
+                );
+                """);
+
+            con.Execute("""
+                INSERT OR IGNORE INTO GameEntry (GameId, GameBiz, LauncherId, InstallPath, Removable, IsPinned, PinnedOrder)
+                SELECT substr(Key, 14), substr(Key, 14),
+                       CASE substr(Key, 14)
+                           WHEN 'endfield_cn'        THEN 'hypergryph-cn'
+                           WHEN 'arknights_cn'       THEN 'hypergryph-cn'
+                           WHEN 'endfield_global'    THEN 'hypergryph-global'
+                           WHEN 'azurpromilia_cn'    THEN 'manjuu-cn'
+                           WHEN 'arknights_global'   THEN 'yostar-en'
+                           WHEN 'hyg_cn'             THEN 'hypergryph-cn'
+                           ELSE 'jGHBHlcOq1'
+                       END,
+                       Value, 0, 0, 0
+                FROM Setting
+                WHERE Key LIKE 'install_path_%'
+                  AND Key NOT LIKE 'install_path_removable_%'
+                  AND Value IS NOT NULL AND trim(Value) <> '';
+                """);
+
+            con.Execute("""
+                UPDATE GameEntry SET Removable = 1
+                WHERE EXISTS (SELECT 1 FROM Setting AS s
+                              WHERE s.Key = 'install_path_removable_' || GameEntry.GameBiz
+                                AND lower(s.Value) IN ('true', '1'));
+                """);
+
+            int version = con.QueryFirstOrDefault<int>("PRAGMA USER_VERSION;");
+            if (version > DatabaseSqls.Count)
+            {
+                // fork 的版本号与上游不一致，兼容结构补齐后恢复到上游当前版本，避免后续迁移被跳过
+                con.Execute($"PRAGMA USER_VERSION = {DatabaseSqls.Count};");
+            }
+        }
+        catch { }
     }
 
 

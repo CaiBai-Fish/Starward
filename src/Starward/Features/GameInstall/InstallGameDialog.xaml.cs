@@ -31,6 +31,11 @@ public sealed partial class InstallGameDialog : ContentDialogBase
 
     private readonly GameInstallService _gameInstallService = AppConfig.GetService<GameInstallService>();
 
+    private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
+
+
+    private bool IsThirdPartyGame => ThirdPartyInstallInfoService.IsSupported(CurrentGameId.GameBiz);
+
 
     public InstallGameDialog()
     {
@@ -109,7 +114,9 @@ public sealed partial class InstallGameDialog : ContentDialogBase
                 ErrorMessage = Lang.InstallGameDialog_GameResourcesDoNotExist;
                 return;
             }
-            LauncherConfig = LauncherConfigModel.FromId(_hoYoPlayService.GetLauncherConfig(CurrentGameId)?.Id)!;
+            LauncherConfig = LauncherConfigModel.FromId((IsThirdPartyGame
+                ? _thirdPartyInstallInfoService.GetLauncherConfig(CurrentGameId)?.Id
+                : _hoYoPlayService.GetLauncherConfig(CurrentGameId)?.Id)!)!;
             if (LauncherConfig is null)
             {
                 ErrorMessage = Lang.InstallGameDialog_GameResourcesDoNotExist;
@@ -127,7 +134,9 @@ public sealed partial class InstallGameDialog : ContentDialogBase
                 LauncherForInstallPath = LauncherConfig.Id;
             }
 
-            GameConfig = (await _hoYoPlayService.GetGameConfigAsync(CurrentGameId, cancellation))!;
+            GameConfig = IsThirdPartyGame
+                ? (await _thirdPartyInstallInfoService.GetGameConfigAsync(CurrentGameId, cancellation))!
+                : (await _hoYoPlayService.GetGameConfigAsync(CurrentGameId, cancellation))!;
             if (GameConfig is null)
             {
                 ErrorMessage = Lang.InstallGameDialog_GameResourcesDoNotExist;
@@ -169,7 +178,9 @@ public sealed partial class InstallGameDialog : ContentDialogBase
         AudioLanguage audioLanguage = GetDefaultAudioLanguage();
         if (GameConfig.DefaultDownloadMode is DownloadMode.DOWNLOAD_MODE_FILE)
         {
-            GamePackage? package = await _hoYoPlayService.GetGamePackageAsync(CurrentGameId, cancellation);
+            GamePackage? package = IsThirdPartyGame
+                ? await _thirdPartyInstallInfoService.GetGamePackageAsync(CurrentGameId, cancellation)
+                : await _hoYoPlayService.GetGamePackageAsync(CurrentGameId, cancellation);
             if (package?.Main.Major is null)
             {
                 return false;
@@ -373,6 +384,26 @@ public sealed partial class InstallGameDialog : ContentDialogBase
         try
         {
             string installPath = InstallationPath;
+            if (IsThirdPartyGame)
+            {
+                _gameLauncherService.ChangeGameInstallPath(CurrentGameId, installPath);
+                WeakReferenceMessenger.Default.Send(new GameInstallPathChangedMessage());
+                Close();
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await _gameLauncherService.StartThirdPartyDownloadAsync(CurrentGameId.GameBiz, installPath, CancellationToken.None);
+                        InAppToast.MainWindow?.Success(null, "下载与解压完成");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Third-party download");
+                        InAppToast.MainWindow?.Error(ex);
+                    }
+                });
+                return;
+            }
             GameInstallProgress? task = await _gameInstallService.StartInstallAsync(CurrentGameId, installPath, SelectedCategoryScenario, GetDefaultAudioLanguage(), UnloadCancellationToken);
             if (task is not null && task.State is not RunnerState.Stop and not RunnerState.Error)
             {

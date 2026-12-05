@@ -1,0 +1,131 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Starward.Core.Yostar;
+
+/// <summary>
+/// 明日方舟国际服（Yostar）启动器 API 客户端（占位实现，仅覆盖版本获取）。
+/// 请求头 Authorization：{ head: { game_tag, time, version }, sign: md5(head + body + salt) }
+/// </summary>
+public sealed class YostarGameClient
+{
+    private readonly HttpClient _httpClient;
+
+    public YostarGameClient(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
+
+    private static string CreateAuthorization(string data = "")
+    {
+        long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        string head = $"{{\"game_tag\":\"{YostarGameConstants.GameTag}\",\"time\":{time},\"version\":\"{YostarGameConstants.LauncherVersion}\"}}";
+        string sign = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(head + data + YostarGameConstants.AuthSalt)));
+        return $"{{\"head\":{head},\"sign\":\"{sign}\"}}";
+    }
+
+
+    private async Task<JsonElement> GetDataAsync(string path, CancellationToken cancellationToken)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, YostarGameConstants.ApiBaseUrl + path);
+        request.Headers.TryAddWithoutValidation("Authorization", CreateAuthorization());
+        request.Headers.TryAddWithoutValidation("Content-Type", "application/json;charset=UTF-8");
+        using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        JsonElement root = document.RootElement;
+        int code = root.TryGetProperty("code", out JsonElement codeElement) ? codeElement.GetInt32() : -1;
+        if (code != 200)
+        {
+            string message = root.TryGetProperty("msg", out JsonElement msgElement) ? msgElement.GetString() ?? "" : "";
+            throw new InvalidDataException($"Yostar launcher API returned {code}: {message}");
+        }
+        if (!root.TryGetProperty("data", out JsonElement data))
+        {
+            throw new InvalidDataException("Yostar launcher API returned no data.");
+        }
+        return data.Clone();
+    }
+
+
+    public async Task<YostarGameConfig> GetGameConfigAsync(CancellationToken cancellationToken = default)
+    {
+        JsonElement data = await GetDataAsync("/api/launcher/game/config", cancellationToken);
+        return new YostarGameConfig
+        {
+            LowestVersion = data.TryGetProperty("game_lowest_version", out JsonElement lowest) ? lowest.GetString() ?? "" : "",
+            LatestVersion = data.TryGetProperty("game_latest_version", out JsonElement latest) ? latest.GetString() ?? "" : "",
+            LatestFilePath = data.TryGetProperty("game_latest_file_path", out JsonElement filePath) ? filePath.GetString() ?? "" : "",
+            StartExeName = data.TryGetProperty("game_start_exe_name", out JsonElement exeName) ? exeName.GetString() ?? "" : "",
+            DecompressionSize = data.TryGetProperty("decompression_size", out JsonElement decompression) ? decompression.GetString() ?? "" : "",
+        };
+    }
+
+
+    /// <summary>
+    /// 运营资讯：轮播图与新闻分组（/api/launcher/operations/resource）。
+    /// </summary>
+    public async Task<YostarOperationsResource> GetOperationsResourceAsync(CancellationToken cancellationToken = default)
+    {
+        JsonElement data = await GetDataAsync("/api/launcher/operations/resource", cancellationToken);
+        YostarOperationsResource resource = new()
+        {
+            BannerLoop = data.TryGetProperty("banner_loop", out JsonElement loop) && loop.ValueKind is JsonValueKind.True,
+        };
+        if (data.TryGetProperty("operations_banner_list", out JsonElement banners) && banners.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement item in banners.EnumerateArray())
+            {
+                resource.Banners.Add(new YostarOperationsBanner
+                {
+                    BannerImage = item.TryGetProperty("banner_img", out JsonElement image) ? image.GetString() ?? "" : "",
+                    JumpUrl = item.TryGetProperty("jump_url", out JsonElement jump) ? jump.GetString() ?? "" : "",
+                });
+            }
+        }
+        if (data.TryGetProperty("news_list", out JsonElement newsList)
+            && newsList.ValueKind is JsonValueKind.Object
+            && newsList.TryGetProperty("data", out JsonElement newsData)
+            && newsData.ValueKind is JsonValueKind.Object
+            && newsData.TryGetProperty("news", out JsonElement newsGroups)
+            && newsGroups.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement groupElement in newsGroups.EnumerateArray())
+            {
+                YostarNewsGroup group = new()
+                {
+                    TypeLabel = groupElement.TryGetProperty("typeLabel", out JsonElement label) ? label.GetString() ?? "" : "",
+                };
+                if (groupElement.TryGetProperty("rows", out JsonElement rows) && rows.ValueKind is JsonValueKind.Array)
+                {
+                    foreach (JsonElement row in rows.EnumerateArray())
+                    {
+                        group.Rows.Add(new YostarNewsItem
+                        {
+                            Title = row.TryGetProperty("title", out JsonElement title) ? title.GetString() ?? "" : "",
+                            Link = row.TryGetProperty("link", out JsonElement link) ? link.GetString() ?? "" : "",
+                            Thumbnail = row.TryGetProperty("thumbnail", out JsonElement thumbnail) ? thumbnail.GetString() ?? "" : "",
+                            PublishTime = row.TryGetProperty("publishTime", out JsonElement time) && time.TryGetInt64(out long publishTime) ? publishTime : 0,
+                            TypeLabel = row.TryGetProperty("typeLabel", out JsonElement rowLabel) ? rowLabel.GetString() ?? "" : "",
+                        });
+                    }
+                }
+                resource.NewsGroups.Add(group);
+            }
+        }
+        return resource;
+    }
+
+
+    /// <summary>
+    /// 启动器背景图 URL。
+    /// </summary>
+    public async Task<string?> GetLauncherBackgroundUrlAsync(CancellationToken cancellationToken = default)
+    {
+        JsonElement data = await GetDataAsync("/api/launcher/base/config", cancellationToken);
+        return data.TryGetProperty("launcher_background_img", out JsonElement background) ? background.GetString() : null;
+    }
+}

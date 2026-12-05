@@ -1,6 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Starward.Core.HoYoPlay;
+using Starward.Core.Hypergryph;
+using Starward.Core.Manjuu;
+using Starward.Core.Yostar;
+using Starward.Features.GameLauncher;
+using Starward.Features.GameSelector;
 using Starward.GameInstall;
 using Starward.Helpers;
 using System;
@@ -28,13 +33,27 @@ public class BackgroundService
 
     private readonly HttpClient _httpClient;
 
+    private readonly HypergryphLauncherClient _hypergryphLauncherClient;
+
+    private readonly ManjuuLauncherClient _manjuuLauncherClient;
+
+    private readonly YostarGameClient _yostarGameClient;
 
 
-    public BackgroundService(ILogger<BackgroundService> logger, HoYoPlayService hoYoPlayService, HttpClient httpClient)
+
+    public BackgroundService(ILogger<BackgroundService> logger,
+                             HoYoPlayService hoYoPlayService,
+                             HttpClient httpClient,
+                             HypergryphLauncherClient hypergryphLauncherClient,
+                             ManjuuLauncherClient manjuuLauncherClient,
+                             YostarGameClient yostarGameClient)
     {
         _logger = logger;
         _hoYoPlayService = hoYoPlayService;
         _httpClient = httpClient;
+        _hypergryphLauncherClient = hypergryphLauncherClient;
+        _manjuuLauncherClient = manjuuLauncherClient;
+        _yostarGameClient = yostarGameClient;
     }
 
 
@@ -107,6 +126,44 @@ public class BackgroundService
     /// <returns></returns>
     public async Task<(List<GameBackgroundModel> List, GameBackgroundModel? Selected)> GetGameBackgroundsAsync(GameId gameId, CancellationToken cancellationToken = default)
     {
+        if (GameLauncherService.IsThirdPartyGameBiz(gameId.GameBiz))
+        {
+            List<GameBackground> thirdPartyBackgrounds = await GetThirdPartyBackgroundsAsync(gameId, cancellationToken);
+            List<GameBackgroundModel> thirdPartyModels = thirdPartyBackgrounds.Select(x => new GameBackgroundModel(x)).ToList();
+            if (thirdPartyModels.Count > 0)
+            {
+                // 第三方背景的 Id 是完整 URL，与上游的短 Id 解析方式不同，这里按整串匹配用户的记忆设置
+                string? lastSetting = AppConfig.GetGameBackground(gameId);
+                if (!string.IsNullOrWhiteSpace(lastSetting))
+                {
+                    foreach (GameBackgroundModel model in thirdPartyModels)
+                    {
+                        if (lastSetting.Contains($"{model.Id},{model.Type}", StringComparison.Ordinal))
+                        {
+                            model.Last = true;
+                            return (thirdPartyModels, model);
+                        }
+                    }
+                }
+                // 官方提供动态背景时优先使用视频
+                GameBackgroundModel? video = thirdPartyModels.FirstOrDefault(x => x.GameBackground.Type is GameBackground.BACKGROUND_TYPE_VIDEO);
+                return (thirdPartyModels, video ?? thirdPartyModels.FirstOrDefault());
+            }
+            // 占位：官方接口没有返回背景时，回退到内置清单的本地背景资源（与 fork 的 FromCustomFile 等价）
+            string? fallbackFile = gameId.GameBiz.Value switch
+            {
+                "endfield_cn" or "endfield_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_endfield.jpg"),
+                "arknights_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
+                "arknights_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
+                "azurpromilia_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_azurpromilia.jpg"),
+                _ => null,
+            };
+            if (fallbackFile is not null && File.Exists(fallbackFile))
+            {
+                thirdPartyModels.Add(new GameBackgroundModel(GameBackground.FromCustomFile(fallbackFile)));
+                return (thirdPartyModels, thirdPartyModels.FirstOrDefault());
+            }
+        }
         GameBackgroundInfo? backgroundInfo = await _hoYoPlayService.GetGameBackgroundInfoAsync(gameId, cancellationToken);
         List<GameBackground> backgrounds = backgroundInfo?.Backgrounds?.ToList() ?? [];
         if (await _hoYoPlayService.GetGameInfoAsync(gameId, cancellationToken) is GameInfo gameInfo)
@@ -175,8 +232,119 @@ public class BackgroundService
 
 
 
+    /// <summary>
+    /// 占位：第三方游戏背景图（走官方接口）。
+    /// </summary>
+    private async Task<List<GameBackground>> GetThirdPartyBackgroundsAsync(GameId gameId, CancellationToken cancellationToken)
+    {
+        List<GameBackground> list = [];
+        try
+        {
+            string? imageUrl = null, videoUrl = null;
+            switch (gameId.GameBiz.Value)
+            {
+                case "endfield_cn":
+                case "endfield_global":
+                case "arknights_cn":
+                    (imageUrl, videoUrl) = await _hypergryphLauncherClient.GetMainBackgroundAsync(HypergryphGameConstants.GetProfile(gameId.GameBiz), "zh-cn", cancellationToken);
+                    break;
+                case "azurpromilia_cn":
+                    {
+                        // 蛮啾：mediaContentMap["12"] 为动态背景视频，["1"] 为静态背景图
+                        ManjuuLauncherContent manjuuContent = await _manjuuLauncherClient.GetContentAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellationToken);
+                        if (manjuuContent.MediaContentMap.TryGetValue("12", out List<ManjuuMediaItem>? videoItems)
+                            && videoItems.OrderBy(x => x.Sort).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Video)) is ManjuuMediaItem video)
+                        {
+                            imageUrl = video.Icon;
+                            videoUrl = video.Video;
+                        }
+                        else if (manjuuContent.MediaContentMap.TryGetValue("1", out List<ManjuuMediaItem>? items)
+                            && items.OrderBy(x => x.Sort).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Image)) is ManjuuMediaItem item)
+                        {
+                            imageUrl = item.Image;
+                        }
+                    }
+                    break;
+                case "arknights_global":
+                    imageUrl = await _yostarGameClient.GetLauncherBackgroundUrlAsync(cancellationToken);
+                    break;
+            }
+            if (!string.IsNullOrWhiteSpace(imageUrl))
+            {
+                // 静态背景（fork 的 CreateBackgroundInfo 同样把静态图与动态视频拆成两项）
+                list.Add(new GameBackground
+                {
+                    Id = imageUrl,
+                    Background = new GameImage { Url = imageUrl },
+                    Icon = new GameImage { Url = "" },
+                    Video = new GameImage { Url = "" },
+                    Theme = new GameImage { Url = "" },
+                    Type = GameBackground.BACKGROUND_TYPE_UNSPECIFIED,
+                });
+                if (!string.IsNullOrWhiteSpace(videoUrl))
+                {
+                    // 官方提供了动态背景视频（鹰角为 mp4，米哈游为 webm）
+                    list.Add(new GameBackground
+                    {
+                        Id = imageUrl + "_video",
+                        Background = new GameImage { Url = imageUrl },
+                        Icon = new GameImage { Url = "" },
+                        Video = new GameImage { Url = videoUrl },
+                        Theme = new GameImage { Url = "" },
+                        Type = GameBackground.BACKGROUND_TYPE_VIDEO,
+                    });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Get third-party background ({biz})", gameId.GameBiz.Value);
+        }
+        return list;
+    }
+
+
+    private async Task<string?> GetManjuuBackgroundUrlAsync(CancellationToken cancellationToken)
+    {
+        ManjuuLauncherContent content = await _manjuuLauncherClient.GetContentAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellationToken);
+        if (content.MediaContentMap.TryGetValue("1", out List<ManjuuMediaItem>? items)
+            && items.OrderBy(x => x.Sort).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Image)) is ManjuuMediaItem item)
+        {
+            return item.Image;
+        }
+        return null;
+    }
+
+
+    private static GameInfo? GetBuiltInGameInfo(GameId gameId)
+    {
+        LauncherProvider? provider = gameId.GameBiz.Value switch
+        {
+            "arknights_cn" or "endfield_cn" => LauncherProvider.HypergryphCN,
+            "endfield_global" => LauncherProvider.HypergryphGlobal,
+            "azurpromilia_cn" => LauncherProvider.ManjuuCN,
+            "arknights_global" => LauncherProvider.YostarEN,
+            _ => null,
+        };
+        return provider is null ? null : LauncherConfigModel.GetBuiltInGames(provider.Value).FirstOrDefault(x => x.Id == gameId.Id);
+    }
+
+
     public async Task<string> GetBackgroundFileAsync(string url, CancellationToken cancellationToken = default)
     {
+        if (Path.IsPathRooted(url) && File.Exists(url))
+        {
+            return url;
+        }
+        if (url.StartsWith("ms-appx:///", StringComparison.OrdinalIgnoreCase))
+        {
+            string local = Path.Combine(AppContext.BaseDirectory, url["ms-appx:///".Length..].Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(local))
+            {
+                return local;
+            }
+            throw new FileNotFoundException("Background file not found", local);
+        }
         string file = Path.Combine(AppConfig.CacheFolder, "bg", Path.GetFileName(url));
         if (!File.Exists(file))
         {

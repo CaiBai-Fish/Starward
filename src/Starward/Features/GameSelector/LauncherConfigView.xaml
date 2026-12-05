@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <UserControl x:Class="Starward.Features.GameSelector.LauncherConfigView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -369,14 +369,20 @@
                                             VerticalAlignment="Center"
                                             Source="{x:Bind GameInfo.Display.Thumbnail.Url}"
                                             Stretch="UniformToFill" />
+                            <!--  logo 背景（仅蓝色星原）  -->
+                            <Border x:Name="Border_LogoBackdrop"
+                                    Width="120"
+                                    Height="120"
+                                    Background="#40000000"
+                                    Visibility="{x:Bind ShowLogoBackdrop}" />
                             <!--  logo  -->
                             <sc:CachedImage x:Name="CachedImage_Logo"
-                                            Width="120"
+                                            Width="{x:Bind LogoWidth}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
-                                            Background="#40000000"
+                                            Background="{x:Bind LogoBackgroundBrush}"
                                             Source="{x:Bind GameInfo.Display.Logo.Url}"
-                                            Stretch="UniformToFill">
+                                            Stretch="{x:Bind LogoStretch}">
                                 <sc:CachedImage.OpacityTransition>
                                     <ScalarTransition />
                                 </sc:CachedImage.OpacityTransition>

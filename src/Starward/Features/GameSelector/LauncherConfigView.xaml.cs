@@ -249,7 +249,17 @@ public sealed partial class LauncherConfigView : UserControl
                     {
                         continue;
                     }
-                    GameInfo? gameInfo = await _hoYoPlayService.GetGameInfoAsync(gameId, cancellation);
+                    GameInfo? gameInfo;
+                    if (GameLauncherService.IsThirdPartyGameBiz(gameId.GameBiz))
+                    {
+                        // 第三方渠道没有 HoYoPlay 的启动器接口，使用渠道内置的游戏清单
+                        gameInfo = LauncherConfigModel.GetBuiltInGames(launcher.Provider)
+                            .FirstOrDefault(x => x.GameBiz.Value == gameId.GameBiz.Value);
+                    }
+                    else
+                    {
+                        gameInfo = await _hoYoPlayService.GetGameInfoAsync(gameId, cancellation);
+                    }
                     long size = new DirectoryInfo(item.InstallPath).EnumerateFiles("*", SearchOption.AllDirectories).Sum(x => x.Length);
                     InstalledGameModel model = new()
                     {
@@ -278,6 +288,11 @@ public sealed partial class LauncherConfigView : UserControl
 
     private async ValueTask UpdateGameResourceDatabaseAsync(InstalledGameModel model, CancellationToken cancellation)
     {
+        if (GameLauncherService.IsThirdPartyGameBiz(model.GameId.GameBiz))
+        {
+            // 第三方游戏没有官方的文件清单，扫描数十 GB 的文件没有意义
+            return;
+        }
         await Task.Run(() =>
         {
             using var dapper = GameFileDatabase.CreateConnection();
@@ -557,7 +572,15 @@ public sealed partial class LauncherConfigView : UserControl
         {
             if (e.AddedItems.FirstOrDefault() is LauncherConfigModel model)
             {
-                var list = await _hoYoPlayService.GetGameInfosAsync(model.ToLauncherConfig(), token);
+                List<GameInfo> list;
+                if (model.Provider is not LauncherProvider.HoYoPlay)
+                {
+                    list = LauncherConfigModel.GetBuiltInGames(model.Provider);
+                }
+                else
+                {
+                    list = await _hoYoPlayService.GetGameInfosAsync(model.ToLauncherConfig(), token);
+                }
                 var pinnedEntries = GameEntryService.GetPinnedEntries().Select(x => x.GameId).ToHashSet();
                 GameInfos = new(list.Select(x => new GameInfoModel(x) { IsPinned = pinnedEntries.Contains(x.Id) }));
                 _selectedLauncherConfig = model;

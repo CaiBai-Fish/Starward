@@ -7,11 +7,15 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Starward.Core.HoYoPlay;
+using Starward.Core.Hypergryph;
+using Starward.Core.Manjuu;
+using Starward.Core.Yostar;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
 using Starward.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
 using Windows.System;
@@ -34,6 +38,12 @@ public sealed partial class GameBannerAndPost : UserControl
 
 
     private readonly GameNoticeService _gameNoticeService = AppConfig.GetService<GameNoticeService>();
+
+    private readonly HypergryphLauncherClient _hypergryphLauncherClient = AppConfig.GetService<HypergryphLauncherClient>();
+
+    private readonly ManjuuLauncherClient _manjuuLauncherClient = AppConfig.GetService<ManjuuLauncherClient>();
+
+    private readonly YostarGameClient _yostarGameClient = AppConfig.GetService<YostarGameClient>();
 
 
     public GameId CurrentGameId { get; set; }
@@ -171,7 +181,23 @@ public sealed partial class GameBannerAndPost : UserControl
     {
         try
         {
-            var content = await _hoYoPlayService.GetGameContentAsync(CurrentGameId);
+            GameContent? content;
+            if (CurrentGameId.GameBiz.Value is "arknights_cn" or "endfield_cn" or "endfield_global")
+            {
+                content = await GetHypergryphContentAsync();
+            }
+            else if (CurrentGameId.GameBiz.Value is "azurpromilia_cn")
+            {
+                content = await GetManjuuContentAsync();
+            }
+            else if (CurrentGameId.GameBiz.Value is "arknights_global")
+            {
+                content = await GetYostarContentAsync();
+            }
+            else
+            {
+                content = await _hoYoPlayService.GetGameContentAsync(CurrentGameId);
+            }
             if (content is null || !AppConfig.EnableBannerAndPost)
             {
                 ShowBannerAndPost = false;
@@ -188,13 +214,142 @@ public sealed partial class GameBannerAndPost : UserControl
     }
 
 
+    /// <summary>
+    /// 占位：鹰角游戏轮播与公告（官方接口匿名可能返回空，需要登录态）。
+    /// </summary>
+    private async Task<GameContent?> GetHypergryphContentAsync()
+    {
+        HypergryphGameProfile profile = HypergryphGameConstants.GetProfile(CurrentGameId.GameBiz.Value);
+        HypergryphLauncherContent launcherContent = await _hypergryphLauncherClient.GetContentAsync(profile, "zh-cn");
+        return new GameContent
+        {
+            GameId = CurrentGameId,
+            Language = "zh-cn",
+            Banners = launcherContent.Banners
+                .Where(x => !string.IsNullOrWhiteSpace(x.Url))
+                .Select(x => new GameBanner
+                {
+                    Id = x.Url,
+                    Image = new GameImage { Url = x.Url, Link = x.JumpUrl },
+                }).ToList(),
+            Posts = launcherContent.AnnouncementTabs
+                .SelectMany(tab => tab.Announcements
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Content))
+                    .Select(x => new GamePost
+                    {
+                        Id = x.Content,
+                        Type = tab.TabName,
+                        Title = x.Content,
+                        Link = x.JumpUrl,
+                        Date = "",
+                    }))
+                .ToList(),
+            SocialMediaList = [],
+        };
+    }
+
+
+    /// <summary>
+    /// 占位：蛮啾游戏轮播与公告（官方接口的 mediaContentMap["2"] 与 txtContentMap["1"]）。
+    /// </summary>
+    private async Task<GameContent?> GetManjuuContentAsync()
+    {
+        ManjuuLauncherContent launcherContent = await _manjuuLauncherClient.GetContentAsync(ManjuuGameConstants.ChinaAzurPromilia);
+        List<GameBanner> banners = [];
+        if (launcherContent.MediaContentMap.TryGetValue("2", out List<ManjuuMediaItem>? items))
+        {
+            foreach (ManjuuMediaItem item in items.OrderBy(x => x.Sort).Where(x => !string.IsNullOrWhiteSpace(x.Image)))
+            {
+                banners.Add(new GameBanner
+                {
+                    Id = item.Sort.ToString(),
+                    Image = new GameImage { Url = item.Image!, Link = item.LinkUrl ?? "" },
+                });
+            }
+        }
+        List<GamePost> posts = [];
+        if (launcherContent.TxtContentMap.TryGetValue("1", out List<ManjuuTextItem>? textItems))
+        {
+            foreach (ManjuuTextItem item in textItems.OrderBy(x => x.Sort).Where(x => !string.IsNullOrWhiteSpace(x.Title)))
+            {
+                posts.Add(new GamePost
+                {
+                    Id = item.Sort.ToString(),
+                    Type = GamePostType.POST_TYPE_ANNOUNCE,
+                    Title = item.Title!,
+                    Link = item.LinkUrl ?? "",
+                    Date = item.PublishDate ?? "",
+                });
+            }
+        }
+        return new GameContent
+        {
+            GameId = CurrentGameId,
+            Language = "zh-Hans",
+            Banners = banners,
+            Posts = posts,
+            SocialMediaList = [],
+        };
+    }
+
+
+    /// <summary>
+    /// 明日方舟国际服的运营资讯：轮播图与新闻分组（LATEST / event / contest）。
+    /// </summary>
+    private async Task<GameContent?> GetYostarContentAsync()
+    {
+        YostarOperationsResource resource = await _yostarGameClient.GetOperationsResourceAsync();
+        List<GameBanner> banners = resource.Banners
+            .Where(x => !string.IsNullOrWhiteSpace(x.BannerImage))
+            .Select((x, index) => new GameBanner
+            {
+                Id = index.ToString(),
+                Image = new GameImage { Url = x.BannerImage, Link = x.JumpUrl },
+            })
+            .ToList();
+        List<GamePost> posts = [];
+        foreach (YostarNewsGroup group in resource.NewsGroups)
+        {
+            foreach (YostarNewsItem item in group.Rows.Where(x => !string.IsNullOrWhiteSpace(x.Title)))
+            {
+                string date = "";
+                if (item.PublishTime > 0)
+                {
+                    try
+                    {
+                        date = DateTimeOffset.FromUnixTimeMilliseconds(item.PublishTime).LocalDateTime.ToString("MM/dd");
+                    }
+                    catch { }
+                }
+                posts.Add(new GamePost
+                {
+                    Id = item.Link,
+                    Type = string.IsNullOrWhiteSpace(group.TypeLabel) ? GamePostType.POST_TYPE_ANNOUNCE : group.TypeLabel,
+                    Title = item.Title,
+                    Link = item.Link,
+                    Date = date,
+                });
+            }
+        }
+        return new GameContent
+        {
+            GameId = CurrentGameId,
+            Language = "en",
+            Banners = banners,
+            Posts = posts,
+            SocialMediaList = [],
+        };
+    }
+
+
 
 
     private async Task UpdateGameNoticeAlertAsync()
     {
         try
         {
-            if (GameFeatureConfig.FromGameId(CurrentGameId).InGameNoticesWindow)
+            bool isHypergryph = CurrentGameId.GameBiz.Value is "arknights_cn" or "endfield_cn" or "endfield_global";
+            if (GameFeatureConfig.FromGameId(CurrentGameId).InGameNoticesWindow || isHypergryph)
             {
                 Button_InGameNotices.Visibility = Visibility.Visible;
             }
@@ -203,7 +358,11 @@ public sealed partial class GameBannerAndPost : UserControl
                 Button_InGameNotices.Visibility = Visibility.Collapsed;
                 return;
             }
-            if (AppConfig.DisableGameNoticeRedHot)
+            if (isHypergryph)
+            {
+                IsGameNoticesAlert = false;
+            }
+            else if (AppConfig.DisableGameNoticeRedHot)
             {
                 IsGameNoticesAlert = false;
             }
@@ -307,13 +466,27 @@ public sealed partial class GameBannerAndPost : UserControl
     {
         try
         {
+            nint parentHandle = (nint)this.XamlRoot.ContentIslandEnvironment.AppWindowId.Value;
+            if (CurrentGameId.GameBiz.Value is "arknights_cn" or "endfield_cn" or "endfield_global")
+            {
+                _logger.LogInformation("Open Hypergryph notice window ({biz}, parent={parent})", CurrentGameId.GameBiz.Value, parentHandle);
+                new HypergryphGameNoticeWindow
+                {
+                    CurrentGameId = CurrentGameId,
+                    ParentWindowHandle = parentHandle,
+                }.Activate();
+                return;
+            }
             new GameNoticeWindow
             {
                 CurrentGameBiz = CurrentGameId.GameBiz,
-                ParentWindowHandle = (nint)this.XamlRoot.ContentIslandEnvironment.AppWindowId.Value
+                ParentWindowHandle = parentHandle,
             }.Activate();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Open game notice window");
+        }
     }
 
 

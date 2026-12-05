@@ -56,7 +56,7 @@ public sealed partial class GameNoticeWindow : WindowBase
     {
         try
         {
-            Title = "Starward";
+            Title = AppConfig.AppName;
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;

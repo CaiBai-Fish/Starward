@@ -59,7 +59,41 @@ public class GameBackground
     public string Type { get; set; }
 
 
+    [JsonIgnore]
+    public bool StopVideo { get; set; }
+
+
     public const string BACKGROUND_TYPE_UNSPECIFIED = nameof(BACKGROUND_TYPE_UNSPECIFIED);
     public const string BACKGROUND_TYPE_VIDEO = nameof(BACKGROUND_TYPE_VIDEO);
+    public const string BACKGROUND_TYPE_POSTER = nameof(BACKGROUND_TYPE_POSTER);
+    public const string BACKGROUND_TYPE_CUSTOM = nameof(BACKGROUND_TYPE_CUSTOM);
+
+
+    public static GameBackground FromPosterUrl(string url)
+    {
+        return new GameBackground
+        {
+            Id = BACKGROUND_TYPE_POSTER,
+            Background = new GameImage { Url = url },
+            Icon = new GameImage { Url = "" },
+            Video = new GameImage { Url = "" },
+            Theme = new GameImage { Url = "" },
+            Type = BACKGROUND_TYPE_POSTER,
+        };
+    }
+
+
+    public static GameBackground FromCustomFile(string path)
+    {
+        return new GameBackground
+        {
+            Id = BACKGROUND_TYPE_CUSTOM,
+            Background = new GameImage { Url = path },
+            Icon = new GameImage { Url = "" },
+            Video = new GameImage { Url = "" },
+            Theme = new GameImage { Url = "" },
+            Type = BACKGROUND_TYPE_CUSTOM,
+        };
+    }
 
 }

@@ -42,6 +42,12 @@ public partial class LauncherConfigModel : ObservableObject
     }
 
 
+    /// <summary>
+    /// 渠道来源类型（占位扩展：非 HoYoPlay 渠道使用内置游戏清单）。
+    /// </summary>
+    public LauncherProvider Provider { get; set => SetProperty(ref field, value); }
+
+
     [JsonIgnore]
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FeatureText))]
@@ -113,11 +119,11 @@ public partial class LauncherConfigModel : ObservableObject
     {
         if (CultureInfo.CurrentUICulture.Name is "zh-CN")
         {
-            return [miHoYo, HoYoverse];
+            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN];
         }
         else
         {
-            return [HoYoverse, miHoYo];
+            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN];
         }
     }
 
@@ -229,6 +235,85 @@ public partial class LauncherConfigModel : ObservableObject
     public static LauncherConfigModel BiliHSR => new("6P5gHMNyK3", 14, 0, ServerRegion.miHoYo, "bilibili - 星穹铁道", "ms-appx:///Assets/Image/icon_bilibili.png", "ms-appx:///Assets/Image/gameicon_bilibili.png", false, false);
 
     public static LauncherConfigModel BiliZZZ => new("xV0f4r1GT0", 14, 0, ServerRegion.miHoYo, "bilibili - 绝区零", "ms-appx:///Assets/Image/icon_bilibili.png", "ms-appx:///Assets/Image/gameicon_bilibili.png", false, false);
+
+
+
+    #region 第三方渠道（占位）
+
+    public static LauncherConfigModel HypergryphCN => new("hypergryph-cn", 1, 1, ServerRegion.miHoYo, "鹰角网络", "ms-appx:///Assets/Image/icon_skland.png", "ms-appx:///Assets/Image/icon_skland.png", false, false)
+    {
+        Provider = LauncherProvider.HypergryphCN,
+    };
+
+    public static LauncherConfigModel HypergryphGlobal => new("hypergryph-global", 1, 0, ServerRegion.HoYoverse, "Gryphline", "ms-appx:///Assets/Image/icon_skport.png", "ms-appx:///Assets/Image/icon_skport.png", false, false)
+    {
+        Provider = LauncherProvider.HypergryphGlobal,
+    };
+
+    public static LauncherConfigModel ManjuuCN => new("manjuu-cn", 1, 1, ServerRegion.miHoYo, "蛮啾网络", "ms-appx:///Assets/Image/icon_manjuu.png", "ms-appx:///Assets/Image/icon_manjuu.png", false, false)
+    {
+        Provider = LauncherProvider.ManjuuCN,
+    };
+
+    public static LauncherConfigModel YostarEN => new("yostar-en", 1, 0, ServerRegion.HoYoverse, "Yostar", "ms-appx:///Assets/Image/icon_hoyolab.png", "ms-appx:///Assets/Image/gameicon_hoyolab.png", false, false)
+    {
+        Provider = LauncherProvider.YostarEN,
+    };
+
+
+    /// <summary>
+    /// 占位：第三方渠道的内置游戏清单。
+    /// 官方接口不提供游戏列表，因此由渠道内置清单给出。
+    /// </summary>
+    public static List<GameInfo> GetBuiltInGames(LauncherProvider provider)
+    {
+        return provider switch
+        {
+            LauncherProvider.HypergryphCN =>
+            [
+                CreateGameInfo("arknights_cn", "明日方舟", "ms-appx:///Assets/Image/icon_arknights.png", "ms-appx:///Assets/Image/icon_arknights_logo.png", "ms-appx:///Assets/Image/background_arknights.jpg"),
+                CreateGameInfo("endfield_cn", "明日方舟：终末地", "ms-appx:///Assets/Image/icon_endfield.png", "ms-appx:///Assets/Image/icon_endfield_logo.png", "ms-appx:///Assets/Image/background_endfield.jpg"),
+            ],
+            LauncherProvider.HypergryphGlobal =>
+            [
+                CreateGameInfo("endfield_global", "Arknights: Endfield", "ms-appx:///Assets/Image/icon_endfield.png", "ms-appx:///Assets/Image/icon_endfield_logo.png", "ms-appx:///Assets/Image/background_endfield.jpg"),
+            ],
+            LauncherProvider.ManjuuCN =>
+            [
+                CreateGameInfo("azurpromilia_cn", "蓝色星原：旅谣", "ms-appx:///Assets/Image/icon_azurpromilia.png", "ms-appx:///Assets/Image/icon_azurpromilia_logo.png", "ms-appx:///Assets/Image/background_azurpromilia.jpg"),
+            ],
+            LauncherProvider.YostarEN =>
+            [
+                CreateGameInfo("arknights_global", "Arknights (EN)", "ms-appx:///Assets/Image/icon_arknights.png", "ms-appx:///Assets/Image/icon_arknights_logo.png", "ms-appx:///Assets/Image/background_arknights.jpg"),
+            ],
+            _ => [],
+        };
+    }
+
+
+    private static GameInfo CreateGameInfo(string id, string name, string iconUrl, string? logoUrl = null, string? backgroundUrl = null)
+    {
+        return new GameInfo
+        {
+            Id = id,
+            GameBiz = id,
+            DisplayStatus = "LAUNCHER_GAME_DISPLAY_STATUS_NORMAL",
+            Display = new GameInfoDisplay
+            {
+                Language = "zh-cn",
+                Name = name,
+                Title = name,
+                Icon = new GameImage { Url = iconUrl },
+                Background = new GameImage { Url = backgroundUrl ?? iconUrl },
+                Logo = new GameImage { Url = logoUrl ?? iconUrl },
+                Thumbnail = new GameImage { Url = backgroundUrl ?? iconUrl },
+                Shortcut = new GameImage { Url = iconUrl },
+            },
+            GameServerConfigs = [],
+        };
+    }
+
+    #endregion
 
 
 

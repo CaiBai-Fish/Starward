@@ -7,18 +7,22 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Documents;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
+using Starward.Core.Hypergryph;
+using Starward.Core.Manjuu;
 using Starward.Features.Background;
 using Starward.Features.CloudGame;
 using Starward.Features.GameInstall;
 using Starward.Features.Overlay;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
+using Starward.GameInstall.Service;
 using Starward.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,6 +43,10 @@ public sealed partial class GameLauncherPage : PageBase
     private readonly GameInstallService _gameInstallService = AppConfig.GetService<GameInstallService>();
 
     private readonly HoYoPlayService _hoYoPlayService = AppConfig.GetService<HoYoPlayService>();
+
+    private readonly HypergryphLauncherClient _hypergryphLauncherClient = AppConfig.GetService<HypergryphLauncherClient>();
+
+    private readonly ManjuuLauncherClient _manjuuLauncherClient = AppConfig.GetService<ManjuuLauncherClient>();
 
 
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _dispatchTimer;
@@ -233,7 +241,41 @@ public sealed partial class GameLauncherPage : PageBase
     /// <summary>
     /// 是否显示 DX12 选项
     /// </summary>
-    public bool IsDX12OptionVisible { get; set => SetProperty(ref field, value); }
+    private bool _isDX12OptionVisible;
+    public bool IsDX12OptionVisible
+    {
+        get => _isDX12OptionVisible;
+        set
+        {
+            if (SetProperty(ref _isDX12OptionVisible, value))
+            {
+                OnPropertyChanged(nameof(IsDXOptionVisible));
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// 是否显示 DX11 选项（仅终末地）
+    /// </summary>
+    private bool _isDX11OptionVisible;
+    public bool IsDX11OptionVisible
+    {
+        get => _isDX11OptionVisible;
+        set
+        {
+            if (SetProperty(ref _isDX11OptionVisible, value))
+            {
+                OnPropertyChanged(nameof(IsDXOptionVisible));
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// 是否显示 DX 选项区域
+    /// </summary>
+    public bool IsDXOptionVisible => IsDX12OptionVisible || IsDX11OptionVisible;
 
 
     /// <summary>
@@ -253,6 +295,22 @@ public sealed partial class GameLauncherPage : PageBase
             if (SetProperty(ref _enableDX12, value))
             {
                 AppConfig.SetEnableDX12(CurrentGameId, value);
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// 启用 DX11（仅终末地）
+    /// </summary>
+    private bool _enableDX11;
+    public bool EnableDX11
+    {
+        get => _enableDX11; set
+        {
+            if (SetProperty(ref _enableDX11, value))
+            {
+                AppConfig.SetEnableDX11(CurrentGameId, value);
             }
         }
     }
@@ -285,6 +343,37 @@ public sealed partial class GameLauncherPage : PageBase
                 return;
             }
             bool isGameExeExists = await _gameLauncherService.IsGameExeExistsAsync(CurrentGameId, cancellation: cancellation);
+            if (GameLauncherService.IsThirdPartyGameBiz(CurrentGameId.GameBiz))
+            {
+                IsDX12OptionVisible = false;
+                IsDX11OptionVisible = CurrentGameId.GameBiz.Value is "endfield_cn" or "endfield_global";
+                if (IsDX11OptionVisible)
+                {
+                    _enableDX11 = AppConfig.GetEnableDX11(CurrentGameId) ?? false;
+                    OnPropertyChanged(nameof(EnableDX11));
+                }
+                if (!isGameExeExists)
+                {
+                    GameState = GameState.InstallGame;
+                    return;
+                }
+                GameState = GameState.StartGame;
+                await CheckGameRunningAsync(cancellation);
+                try
+                {
+                    localGameVersion = await _gameLauncherService.GetLocalGameVersionAsync(CurrentGameId, cancellation: cancellation);
+                    (latestGameVersion, predownloadGameVersion) = await _gameLauncherService.GetLatestGameVersionAsync(CurrentGameId, cancellation);
+                    if (latestGameVersion > localGameVersion)
+                    {
+                        GameState = GameState.UpdateGame;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Check third-party game version");
+                }
+                return;
+            }
             localGameVersion = await _gameLauncherService.GetLocalGameVersionAsync(CurrentGameId, cancellation: cancellation);
             if (isGameExeExists && localGameVersion != null)
             {
@@ -713,18 +802,13 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
-            if (localGameVersion is not null && latestGameVersion > localGameVersion)
+            if (_gameInstallTask is null)
             {
-                GameInstallProgress? task = await _gameInstallService.StartUpdateAsync(CurrentGameId, GameInstallPath!, UnloadCancellationToken);
-                if (task is not null)
-                {
-                    _gameInstallTask = task;
-                    _dispatchTimer.Start();
-                }
+                await new InstallGameDialog { CurrentGameId = CurrentGameId, XamlRoot = this.XamlRoot, }.ShowAsync();
             }
             else
             {
-                CheckGameVersion();
+                await ChangeGameInstallTaskStateAsync();
             }
         }
         catch (Exception ex)
@@ -733,6 +817,12 @@ public sealed partial class GameLauncherPage : PageBase
             InAppToast.MainWindow?.Error(ex);
         }
     }
+
+
+    /// <summary>
+    /// 占位：第三方游戏更新。当前只验证更新包下载通道，不做校验与安装。
+    /// 鹰角来源为 get_latest_game 返回的 pkg.packs。
+    /// </summary>
 
 
     private async Task UpdatePluginAsync()
@@ -805,6 +895,11 @@ public sealed partial class GameLauncherPage : PageBase
             {
                 CheckGameVersion();
             }
+            else if (IsThirdPartyInstallTask(_gameInstallTask))
+            {
+                // 第三方游戏下载暂不支持暂停与恢复，点击按钮时只刷新状态
+                CheckGameVersion();
+            }
             else if (_gameInstallTask.Operation is not GameInstallOperation.Predownload)
             {
                 if (_gameInstallTask.State is RunnerState.Stop or RunnerState.Paused or RunnerState.Error or RunnerState.Queue)
@@ -835,7 +930,8 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
-            _gameInstallTask = _gameInstallService.GetGameInstallTask(CurrentGameId);
+            _gameInstallTask = _gameLauncherService.GetThirdPartyInstallTask(CurrentGameId)
+                ?? _gameInstallService.GetGameInstallTask(CurrentGameId);
             if (_gameInstallTask is not null)
             {
                 if (_gameInstallTask.Operation is GameInstallOperation.Predownload)
@@ -846,6 +942,12 @@ public sealed partial class GameLauncherPage : PageBase
             }
         }
         catch { }
+    }
+
+
+    private static bool IsThirdPartyInstallTask(GameInstallProgress task)
+    {
+        return GameLauncherService.IsThirdPartyGameBiz(task.GameId.GameBiz);
     }
 
 

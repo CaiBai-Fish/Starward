@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.Win32;
 using Starward.Core.HoYoPlay;
+using Starward.Core.Hypergryph;
 using Starward.GameInstall;
 using Starward.GameInstall.Model;
 using Starward.GameInstall.Service;
@@ -13,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -53,9 +55,97 @@ public sealed partial class FindGamesDialog : ContentDialogBase
 
             List<LauncherConfigModel> launchers = LauncherConfigModel.GetEnabled();
             List<FindGameModel> models = [];
+            List<GameEntry> installedEntries = GameEntryService.GetInstalledEntries();
 
             foreach (LauncherConfigModel launcher in launchers)
             {
+                if (launcher.Provider is not LauncherProvider.HoYoPlay)
+                {
+                    // 1) Starward 已记录的安装路径：鹰角 / Yostar / 蛮啾没有可读的安装注册表
+                    foreach (GameEntry entry in installedEntries.Where(x => x.LauncherId == launcher.Id))
+                    {
+                        if (string.IsNullOrWhiteSpace(entry.InstallPath) || !Directory.Exists(entry.InstallPath))
+                        {
+                            continue;
+                        }
+                        GameInfo? info = LauncherConfigModel.GetBuiltInGames(launcher.Provider)
+                            .FirstOrDefault(x => string.Equals(x.GameBiz.Value, entry.GameBiz, StringComparison.OrdinalIgnoreCase));
+                        if (info is null || models.Any(x => string.Equals(x.GameInfo.GameBiz.Value, info.GameBiz.Value, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            continue;
+                        }
+                        models.Add(new FindGameModel
+                        {
+                            IsSelected = true,
+                            LauncherConfig = launcher,
+                            GameInfo = info,
+                            GameConfig = CreateThirdPartyGameConfig(info),
+                            Paths = [new FindGameModelPath
+                            {
+                                InstallPath = entry.InstallPath,
+                                SizeText = GetFolderSize(entry.InstallPath),
+                            }],
+                        });
+                    }
+
+                    // 2) 可读的注册表来源（目前仅蛮啾）
+                    foreach (GameInfo thirdPartyGame in LauncherConfigModel.GetBuiltInGames(launcher.Provider))
+                    {
+                    string? installPath = FindThirdPartyInstallPath(thirdPartyGame);
+                        if (!string.IsNullOrWhiteSpace(installPath) && Directory.Exists(installPath)
+                            && !models.Any(x => string.Equals(x.GameInfo.GameBiz.Value, thirdPartyGame.GameBiz.Value, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            models.Add(new FindGameModel
+                            {
+                                IsSelected = true,
+                                LauncherConfig = launcher,
+                                GameInfo = thirdPartyGame,
+                                GameConfig = CreateThirdPartyGameConfig(thirdPartyGame),
+                                Paths = [new FindGameModelPath
+                                {
+                                    InstallPath = installPath,
+                                    SizeText = GetFolderSize(installPath),
+                                }],
+                            });
+                        }
+                    }
+                    continue;
+                }
+
+                List<GameInfo> gameInfos = await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), UnloadCancellationToken);
+
+                // 1) Starward 已记录的安装路径
+                foreach (GameEntry entry in installedEntries.Where(x => x.LauncherId == launcher.Id))
+                {
+                    if (string.IsNullOrWhiteSpace(entry.InstallPath) || !Directory.Exists(entry.InstallPath))
+                    {
+                        continue;
+                    }
+                    GameInfo? info = gameInfos.FirstOrDefault(x => string.Equals(x.GameBiz.Value, entry.GameBiz, StringComparison.OrdinalIgnoreCase));
+                    if (info is null || models.Any(x => string.Equals(x.GameInfo.GameBiz.Value, info.GameBiz.Value, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+                    GameConfig? config = await _hoYoPlayService.GetGameConfigAsync(info, UnloadCancellationToken);
+                    if (config is null)
+                    {
+                        continue;
+                    }
+                    models.Add(new FindGameModel
+                    {
+                        IsSelected = true,
+                        LauncherConfig = launcher,
+                        GameInfo = info,
+                        GameConfig = config,
+                        Paths = [new FindGameModelPath
+                        {
+                            InstallPath = entry.InstallPath,
+                            SizeText = GetFolderSize(entry.InstallPath),
+                        }],
+                    });
+                }
+
+                // 2) 注册表
                 string? registryKey = launcher.Id switch
                 {
                     "jGHBHlcOq1" => @"Software\miHoYo\HYP\1_1",
@@ -71,7 +161,6 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                 {
                     continue;
                 }
-                List<GameInfo> gameInfos = await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), UnloadCancellationToken);
                 string[] gameBizs = launcherKey.GetSubKeyNames();
                 foreach (string gameBiz in gameBizs)
                 {
@@ -125,8 +214,6 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             StackPanel_Searching.Visibility = Visibility.Collapsed;
         }
     }
-
-
 
     [RelayCommand]
     private async Task FindFolderAsync()
@@ -209,6 +296,21 @@ public sealed partial class FindGamesDialog : ContentDialogBase
 
         foreach (LauncherConfigModel launcher in launchers)
         {
+            if (launcher.Provider is not LauncherProvider.HoYoPlay)
+            {
+                // 占位：第三方渠道使用内置游戏清单，exe 名称用于本地扫描匹配
+                foreach (GameInfo thirdPartyGame in LauncherConfigModel.GetBuiltInGames(launcher.Provider))
+                {
+                    models.Add(new FindGameModel
+                    {
+                        LauncherConfig = launcher,
+                        GameInfo = thirdPartyGame,
+                        GameConfig = CreateThirdPartyGameConfig(thirdPartyGame),
+                    });
+                }
+                continue;
+            }
+
             var gameInfos = await _hoYoPlayService.GetGameInfosAsync(launcher.ToLauncherConfig(), cancellation);
             foreach (GameInfo gameInfo in gameInfos)
             {
@@ -256,6 +358,40 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     }
 
 
+    private static GameConfig CreateThirdPartyGameConfig(GameInfo gameInfo)
+    {
+        string exeFileName = gameInfo.GameBiz.Value switch
+        {
+            "azurpromilia_cn" => "AzurPromilia.exe",
+            "endfield_cn" or "endfield_global" => "Endfield.exe",
+            "arknights_cn" or "arknights_global" => "Arknights.exe",
+            _ => "",
+        };
+        return new GameConfig
+        {
+            GameId = gameInfo,
+            ExeFileName = exeFileName,
+            InstallationDir = "",
+        };
+    }
+
+
+    /// <summary>
+    /// 占位：快速查找第三方游戏安装路径。
+    /// 只采用官方写入注册表、可跨机器迁移的来源（目前仅蛮啾）；
+    /// 鹰角 / Yostar 没有可读的安装记录，请使用「选择文件夹」或「全盘扫描」。
+    /// </summary>
+    private static string? FindThirdPartyInstallPath(GameInfo gameInfo)
+    {
+        if (gameInfo.GameBiz.Value is "azurpromilia_cn")
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\AzurPromilia\35_C000");
+            return key?.GetValue("Path") as string;
+        }
+        return null;
+    }
+
+
     private static List<FindGameModel> GetMatchesModel(List<FindGameModel> models, string name, string? md5)
     {
         List<FindGameModel> list = new();
@@ -281,6 +417,44 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             }
         }
         return list;
+    }
+
+
+    /// <summary>
+    /// 第三方游戏目录内的 Starward 元数据（.starward/hypergryph.json 的 app_code）是否与候选游戏匹配。
+    /// 没有元数据时不作判断，保持扫描结果。
+    /// </summary>
+    private static bool IsThirdPartyPathMatched(FindGameModel model, string dir)
+    {
+        if (model.LauncherConfig.Provider is LauncherProvider.HoYoPlay)
+        {
+            return true;
+        }
+        try
+        {
+            string metadata = Path.Combine(dir, ".starward", "hypergryph.json");
+            if (!File.Exists(metadata))
+            {
+                return true;
+            }
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(metadata));
+            if (!document.RootElement.TryGetProperty("app_code", out JsonElement appCode))
+            {
+                return true;
+            }
+            string code = appCode.GetString() ?? "";
+            return model.GameInfo.GameBiz.Value switch
+            {
+                "arknights_cn" => string.Equals(code, HypergryphGameConstants.ChinaArknights.GameAppCode, StringComparison.OrdinalIgnoreCase),
+                "endfield_cn" => string.Equals(code, HypergryphGameConstants.ChinaEndfield.GameAppCode, StringComparison.OrdinalIgnoreCase),
+                "endfield_global" => string.Equals(code, HypergryphGameConstants.GlobalEndfield.GameAppCode, StringComparison.OrdinalIgnoreCase),
+                _ => true,
+            };
+        }
+        catch
+        {
+            return true;
+        }
     }
 
 
@@ -339,6 +513,8 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                         string dir = Path.GetDirectoryName(file)!;
                         GameConfigIni? configIni = await GameConfigService.GetGameConfigIniAsync(dir, cancellation);
                         var list = GetMatchesModel(models, name, md5);
+                        // 终末地国服与国际服的 exe 同名，有 Starward 元数据时按 app_code 区分
+                        list = list.Where(x => IsThirdPartyPathMatched(x, dir)).ToList();
                         if (list.Count == 0 && configIni is not null && !string.IsNullOrWhiteSpace(configIni.GameBiz))
                         {
                             list = GetFallbackMatches(models, name, configIni.GameBiz);

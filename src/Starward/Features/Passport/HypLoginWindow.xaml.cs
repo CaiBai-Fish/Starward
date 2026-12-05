@@ -57,7 +57,7 @@ public sealed partial class HypLoginWindow : WindowBase
     {
         try
         {
-            Title = "Starward HYP Login";
+            Title = "Starward-N HYP Login";
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;

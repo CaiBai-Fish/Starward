@@ -46,10 +46,10 @@ public class GameEntryService
             INSERT INTO GameEntry (GameId, GameBiz, LauncherId, InstallPath, Removable, IsPinned, PinnedOrder)
             VALUES (@GameId, @GameBiz, @LauncherId, @InstallPath, @Removable, @IsPinned, @PinnedOrder)
             ON CONFLICT DO UPDATE SET InstallPath = excluded.InstallPath,
-                                      Removable   = excluded.Removable
-                                      IsPinned    = excluded.IsPinned
+                                      Removable   = excluded.Removable,
+                                      IsPinned    = excluded.IsPinned,
                                       PinnedOrder = excluded.PinnedOrder;
-            """, t);
+            """, entries, t);
         t.Commit();
     }
 
@@ -85,6 +85,11 @@ public class GameEntryService
     }
 
 
+    /// <summary>
+    /// 保存当前已加载的置顶图标顺序。
+    /// 仅更新传入的条目，不清空其他置顶记录：图标列表可能因为渠道信息未加载而不完整，
+    /// 全量清零会把未加载的置顶项误删。取消置顶由 <see cref="SetPinned"/> 单独写入。
+    /// </summary>
     public static void SavePinnedIcons(IList<PinnedGameIcon> icons)
     {
         List<GameEntry> list = new(icons.Count);
@@ -102,14 +107,30 @@ public class GameEntryService
         }
         using var dapper = DatabaseService.CreateConnection();
         using var t = dapper.BeginTransaction();
-        dapper.Execute("UPDATE GameEntry SET IsPinned = 0, PinnedOrder = 0 WHERE TRUE;");
         dapper.Execute("""
                 INSERT INTO GameEntry (GameId, GameBiz, LauncherId, InstallPath, Removable, IsPinned, PinnedOrder)
                 VALUES (@GameId, @GameBiz, @LauncherId, @InstallPath, @Removable, @IsPinned, @PinnedOrder)
                 ON CONFLICT DO UPDATE SET IsPinned = excluded.IsPinned, PinnedOrder = excluded.PinnedOrder;
                 """, list, t);
-        dapper.Execute("DELETE FROM GameEntry WHERE InstallPath IS NULL AND IsPinned = 0;");
         t.Commit();
+    }
+
+
+    /// <summary>
+    /// 设置单个游戏的置顶状态。
+    /// </summary>
+    public static void SetPinned(GameId gameId, bool isPinned)
+    {
+        try
+        {
+            using var dapper = DatabaseService.CreateConnection();
+            dapper.Execute("""
+                UPDATE GameEntry
+                SET IsPinned = @isPinned, PinnedOrder = CASE WHEN @isPinned THEN PinnedOrder ELSE 0 END
+                WHERE GameId = @gameId;
+                """, new { gameId = gameId.Id, isPinned });
+        }
+        catch { }
     }
 
 

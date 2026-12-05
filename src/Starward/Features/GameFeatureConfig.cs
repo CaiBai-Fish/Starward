@@ -1,7 +1,10 @@
 ﻿using Starward.Core.HoYoPlay;
 using Starward.Features.Gacha;
+using Starward.Features.Gacha.Endfield;
 using Starward.Features.GameLauncher;
 using Starward.Features.GameRecord;
+using Starward.Features.GameRecord.ArknightsRecord;
+using Starward.Features.GameRecord.EndfieldToolbox;
 using Starward.Features.Screenshot;
 using Starward.Features.SelfQuery;
 using System.Collections.Generic;
@@ -58,6 +61,9 @@ internal partial class GameFeatureConfig
             GameId.nap_global => nap_global,
             GameId.nap_bili => nap_bilibili,
             GameId.hyg_cn or GameId.hyg_global => hyg,
+            "arknights_cn" or "arknights_global" => arknights_record,
+            "endfield_cn" or "endfield_global" => endfield_gacha,
+            "azurpromilia_cn" => third_party_screenshot,
             _ => Default,
         };
         return config;
@@ -65,6 +71,54 @@ internal partial class GameFeatureConfig
 
 
     private static readonly GameFeatureConfig None = new();
+
+
+    /// <summary>
+    /// 第三方渠道游戏：目前支持启动器与图库。
+    /// </summary>
+    private static readonly GameFeatureConfig third_party_screenshot = new()
+    {
+        SupportedPages =
+        [
+            nameof(GameLauncherPage),
+            nameof(ScreenshotPage),
+        ],
+        InGameNoticesWindow = false,
+        SupportDailyNote = false,
+    };
+
+
+    /// <summary>
+    /// 明日方舟：启动器、图库与森空岛工具箱。
+    /// </summary>
+    private static readonly GameFeatureConfig arknights_record = new()
+    {
+        SupportedPages =
+        [
+            nameof(GameLauncherPage),
+            nameof(ScreenshotPage),
+            nameof(ArknightsRecordPage),
+        ],
+        InGameNoticesWindow = false,
+        SupportDailyNote = false,
+    };
+
+
+    /// <summary>
+    /// 终末地：启动器、图库、寻访记录与工具箱。
+    /// </summary>
+    private static readonly GameFeatureConfig endfield_gacha = new()
+    {
+        SupportedPages =
+        [
+            nameof(GameLauncherPage),
+            nameof(ScreenshotPage),
+            nameof(EndfieldGachaPage),
+            nameof(EndfieldToolboxPage),
+        ],
+        InGameNoticesWindow = false,
+        SupportDailyNote = false,
+    };
 
 
     private static readonly GameFeatureConfig Default = new()

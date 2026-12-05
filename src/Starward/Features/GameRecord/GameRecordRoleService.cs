@@ -10,6 +10,7 @@ using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
 using Starward.Features.Passport;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -137,6 +138,50 @@ internal class GameRecordRoleService : GameRecordServiceBase
         t.Commit();
     }
 
+
+
+    /// <summary>
+    /// 静默更新游戏角色头像并写入数据库，同一角色 5 分钟内不重复请求。
+    /// 上游 0.19.0 重构时移除了该逻辑，导致登录/刷新 cookie 后体力小窗头像一直停留在旧值。
+    /// </summary>
+    public async Task UpdateGameRoleHeadIconAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        string key = $"{role.GameBiz}_{role.Region}_{role.Uid}";
+        if (_headIconUpdateTime.TryGetValue(key, out DateTime time) && DateTime.Now - time < TimeSpan.FromMinutes(5))
+        {
+            return;
+        }
+        try
+        {
+            GameBiz gameBiz = new(role.GameBiz);
+            string? headIcon = gameBiz.Game switch
+            {
+                GameBiz.bh3 => await _bh3Service.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
+                GameBiz.hk4e => await _genshinService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
+                GameBiz.hkrpg => await _starRailService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
+                GameBiz.nap => await _zzzService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
+                _ => null,
+            };
+            _headIconUpdateTime[key] = DateTime.Now;
+            if (!string.IsNullOrWhiteSpace(headIcon) && headIcon != role.HeadIcon)
+            {
+                role.HeadIcon = headIcon;
+                using var dapper = DatabaseService.CreateConnection();
+                dapper.Execute("UPDATE GameRecordRole SET HeadIcon = @HeadIcon WHERE Uid = @Uid AND GameBiz = @GameBiz;", role);
+            }
+        }
+        catch (miHoYoApiException)
+        {
+            // 账号异常由调用方统一提示，这里保持静默
+        }
+        catch
+        {
+            // 头像更新失败不影响主流程
+        }
+    }
+
+
+    private static readonly ConcurrentDictionary<string, DateTime> _headIconUpdateTime = new();
 
 
     public static List<GameRecordRole> GetGameRoles(GameBiz gameBiz)
