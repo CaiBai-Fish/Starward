@@ -299,7 +299,7 @@ internal partial class GameLauncherService
         GameInstallProgress? resumedTask = _thirdPartyInstallTasks.TryGetValue(gameBiz.Value, out GameInstallProgress? paused)
             && paused.State is RunnerState.Paused ? paused : null;
         CancellationTokenSource? cts = null;
-        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn")
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "endfield_cn" or "endfield_global" or "arknights_cn")
         {
             cts = resumedTask is not null
                 ? new CancellationTokenSource()
@@ -427,7 +427,7 @@ internal partial class GameLauncherService
         Directory.CreateDirectory(downloadDirectory);
         _logger.LogInformation("Start third-party download: {biz} parts={count} dir={dir}", gameBiz.Value, parts.Count, downloadDirectory);
 
-        GameInstallProgress progress = new()
+        GameInstallProgress progress = resumedTask ?? new()
         {
             LauncherConfig = new LauncherConfig(GameEntryService.GetFromId(new GameId(gameBiz.Value, gameBiz))?.LauncherId ?? "hypergryph-cn", 1, 1, ServerRegion.miHoYo),
             GameId = new GameId(gameBiz.Value, gameBiz),
@@ -567,6 +567,14 @@ internal partial class GameLauncherService
             progress.Step = RunnerStep.Pending;
             progress.State = RunnerState.Finish;
         }
+        catch (OperationCanceledException)
+        {
+            progress.State = RunnerState.Paused;
+            progress.Step = RunnerStep.None;
+            progress.NetworkDownloadSpeed = 0;
+            progress.RemainTimeSeconds = 0;
+            _logger.LogInformation("Third-party download paused: {biz}", gameBiz.Value);
+        }
         catch (Exception ex)
         {
             progress.State = RunnerState.Error;
@@ -575,7 +583,14 @@ internal partial class GameLauncherService
         }
         finally
         {
-            _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, progress));
+            if (progress.State is not RunnerState.Paused)
+            {
+                _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, progress));
+                if (cts is not null)
+                {
+                    _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
+                }
+            }
         }
     }
 
