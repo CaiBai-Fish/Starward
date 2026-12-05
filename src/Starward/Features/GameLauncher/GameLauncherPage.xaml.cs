@@ -969,8 +969,11 @@ public sealed partial class GameLauncherPage : PageBase
     {
         if (message.InstallTask.GameId == CurrentGameId)
         {
-            _gameInstallTask = message.InstallTask;
-            _dispatchTimer.Start();
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                _gameInstallTask = message.InstallTask;
+                _dispatchTimer.Start();
+            });
         }
     }
 

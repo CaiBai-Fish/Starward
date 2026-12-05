@@ -278,15 +278,32 @@ internal partial class GameLauncherService
 
     /// <summary>
     /// 继续第三方游戏下载。已存在的文件会跳过，未完成的临时文件继续 Range 下载。
+    /// 下载在后台启动，不阻塞调用方（界面按钮需要立即恢复状态）。
     /// </summary>
-    public async Task ResumeThirdPartyDownloadAsync(GameInstallProgress task)
+    public Task ResumeThirdPartyDownloadAsync(GameInstallProgress task)
     {
         if (task.InstallPath is null)
         {
-            return;
+            return Task.CompletedTask;
         }
+        task.State = RunnerState.Running;
+        task.Step = RunnerStep.Verifying;
+        task.ErrorMessage = null;
+        task.NetworkDownloadSpeed = 0;
+        task.RemainTimeSeconds = 0;
         WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(task));
-        await StartThirdPartyDownloadAsync(task.GameId.GameBiz, task.InstallPath, CancellationToken.None);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await StartThirdPartyDownloadAsync(task.GameId.GameBiz, task.InstallPath, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Resume third-party download {biz}", task.GameId.GameBiz.Value);
+            }
+        });
+        return Task.CompletedTask;
     }
 
 
