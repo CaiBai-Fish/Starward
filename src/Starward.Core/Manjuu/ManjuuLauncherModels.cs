@@ -10,6 +10,9 @@ public sealed class ManjuuResponse<T>
     [JsonPropertyName("message")]
     public string? Message { get; set; }
 
+    [JsonPropertyName("msg")]
+    public string? MessageAlt { get; set; }
+
     [JsonPropertyName("data")]
     public T? Data { get; set; }
 }
@@ -19,6 +22,12 @@ public sealed class ManjuuGameInfo
 {
     [JsonPropertyName("released")]
     public ManjuuGameVersion? Released { get; set; }
+
+    [JsonPropertyName("preload")]
+    public ManjuuGameVersion? Preload { get; set; }
+
+    [JsonPropertyName("downloadMode")]
+    public int DownloadMode { get; set; }
 }
 
 
@@ -47,6 +56,105 @@ public sealed class ManjuuGameVersion
 
     [JsonPropertyName("packageInstallSize")]
     public long PackageInstallSize { get; set; }
+
+    [JsonPropertyName("gamePackageList")]
+    public List<ManjuuGamePackage>? GamePackageList { get; set; }
+
+    [JsonPropertyName("gameExcludedFileList")]
+    public List<ManjuuGameExcludedFile>? GameExcludedFileList { get; set; }
+
+    [JsonPropertyName("domainList")]
+    public List<string>? DomainList { get; set; }
+}
+
+
+/// <summary>
+/// /pc-launcher/client/gameversion/packageconfig 返回的下载配置。
+/// </summary>
+public sealed class ManjuuPackageConfig
+{
+    [JsonPropertyName("downloadMode")]
+    public int DownloadMode { get; set; }
+
+    [JsonPropertyName("released")]
+    public ManjuuGameVersion? Released { get; set; }
+
+    [JsonPropertyName("preload")]
+    public ManjuuGameVersion? Preload { get; set; }
+}
+
+
+public sealed class ManjuuGamePackage
+{
+    /// <summary>
+    /// 1 = 分片整包（SLICE），2 = 文件级索引（REALITY）。
+    /// </summary>
+    [JsonPropertyName("packageType")]
+    public int PackageType { get; set; }
+
+    [JsonPropertyName("downloadUrl")]
+    public string? DownloadUrl { get; set; }
+
+    [JsonPropertyName("fileSize")]
+    public long FileSize { get; set; }
+
+    [JsonPropertyName("fileMd5")]
+    public string? FileMd5 { get; set; }
+
+    [JsonPropertyName("cdnBaseUrls")]
+    public List<string>? CdnBaseUrls { get; set; }
+}
+
+
+public sealed class ManjuuGameExcludedFile
+{
+    /// <summary>
+    /// 1 = 目录，2 = 文件。
+    /// </summary>
+    [JsonPropertyName("fileType")]
+    public int FileType { get; set; }
+
+    [JsonPropertyName("filePath")]
+    public string? FilePath { get; set; }
+}
+
+
+/// <summary>
+/// 解密后的版本索引条目。
+/// </summary>
+public sealed class ManjuuIndexEntry
+{
+    public string Name { get; set; } = "";
+
+    public string MD5 { get; set; } = "";
+
+    public long Size { get; set; }
+
+    /// <summary>
+    /// 相对 CDN 根地址的下载路径。
+    /// </summary>
+    public string RemotePath { get; set; } = "";
+}
+
+
+/// <summary>
+/// 解密后的完整索引。
+/// </summary>
+public sealed class ManjuuGameIndex
+{
+    public List<ManjuuIndexEntry> Files { get; } = [];
+
+    public List<string> Directories { get; } = [];
+
+    /// <summary>
+    /// 分片整包（SLICE 模式）的合并大小，0 表示不是整包索引。
+    /// </summary>
+    public long PackageSize { get; set; }
+
+    /// <summary>
+    /// 分片整包（SLICE 模式）的整包 MD5。
+    /// </summary>
+    public string? PackageMD5 { get; set; }
 }
 
 

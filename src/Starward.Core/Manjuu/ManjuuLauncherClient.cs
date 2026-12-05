@@ -46,6 +46,93 @@ public sealed class ManjuuLauncherClient
     }
 
 
+    /// <summary>
+    /// 获取下载包配置（gameversion/packageconfig），包含索引地址与 CDN 域名。
+    /// </summary>
+    public async Task<ManjuuPackageConfig> GetPackageConfigAsync(
+        ManjuuGameProfile profile,
+        string? uid = null,
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, string> query = new()
+        {
+            ["launcherId"] = profile.LauncherId,
+            ["uid"] = uid ?? "",
+        };
+        ManjuuPackageConfig? config = await GetAsync<ManjuuPackageConfig>(profile, "/pc-launcher/client/gameversion/packageconfig", query, cancellationToken);
+        return config ?? throw new InvalidDataException($"蛮啾接口未返回 {profile.GameBiz} 的下载配置。");
+    }
+
+
+    /// <summary>
+    /// 下载版本索引文件并校验 MD5。
+    /// </summary>
+    public async Task<byte[]> DownloadIndexAsync(
+        ManjuuGameProfile profile,
+        ManjuuGamePackage package,
+        string? preferredCdnBaseUrl,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(package.DownloadUrl))
+        {
+            throw new InvalidDataException("蛮啾版本索引地址为空。");
+        }
+        List<string> bases = [];
+        if (!string.IsNullOrWhiteSpace(preferredCdnBaseUrl))
+        {
+            bases.Add(preferredCdnBaseUrl);
+        }
+        if (package.CdnBaseUrls is { Count: > 0 })
+        {
+            foreach (string item in package.CdnBaseUrls)
+            {
+                if (!bases.Contains(item, StringComparer.OrdinalIgnoreCase))
+                {
+                    bases.Add(item);
+                }
+            }
+        }
+        if (bases.Count == 0)
+        {
+            bases.Add(ManjuuGameConstants.CdnBaseUrl);
+            bases.Add(ManjuuGameConstants.CdnBackupBaseUrl);
+        }
+        Exception? lastError = null;
+        foreach (string baseUrl in bases)
+        {
+            try
+            {
+                string url = baseUrl.TrimEnd('/') + "/" + package.DownloadUrl.TrimStart('/');
+                using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
+                response.EnsureSuccessStatusCode();
+                byte[] bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                if (package.FileSize > 0 && bytes.LongLength != package.FileSize)
+                {
+                    throw new InvalidDataException($"版本索引大小不符：期望 {package.FileSize}，实际 {bytes.LongLength}。");
+                }
+                if (!string.IsNullOrWhiteSpace(package.FileMd5))
+                {
+                    string md5 = Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(bytes));
+                    if (!string.Equals(md5, package.FileMd5, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException("版本索引 MD5 校验失败。");
+                    }
+                }
+                return bytes;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+            }
+        }
+        throw new InvalidDataException("下载蛮啾版本索引失败。", lastError);
+    }
+
+
     private async Task<T?> GetAsync<T>(
         ManjuuGameProfile profile,
         string path,

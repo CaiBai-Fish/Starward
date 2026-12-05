@@ -58,6 +58,9 @@ internal partial class GameLauncherService
     private readonly YostarGameInstallService _yostarGameInstallService = AppConfig.GetService<YostarGameInstallService>();
 
 
+    private readonly ManjuuGameInstallService _manjuuGameInstallService = AppConfig.GetService<ManjuuGameInstallService>();
+
+
     private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
 
 
@@ -283,6 +286,38 @@ internal partial class GameLauncherService
             finally
             {
                 _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, yostarProgress));
+            }
+            return;
+        }
+
+        if (gameBiz.Value is "azurpromilia_cn")
+        {
+            GameInstallProgress manjuuProgress = new()
+            {
+                LauncherConfig = new LauncherConfig("manjuu-cn", 1, 1, ServerRegion.miHoYo),
+                GameId = new GameId(gameBiz.Value, gameBiz),
+                InstallPath = installPath,
+                Operation = GameInstallOperation.Install,
+                Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                State = RunnerState.Running,
+                Step = RunnerStep.Pending,
+                ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes,
+            };
+            _thirdPartyInstallTasks[gameBiz.Value] = manjuuProgress;
+            try
+            {
+                WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(manjuuProgress));
+                await _manjuuGameInstallService.DownloadAsync(installPath, manjuuProgress, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                manjuuProgress.State = RunnerState.Error;
+                manjuuProgress.ErrorMessage = ex.Message;
+                throw;
+            }
+            finally
+            {
+                _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, manjuuProgress));
             }
             return;
         }

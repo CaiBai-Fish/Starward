@@ -128,7 +128,9 @@ public class ThirdPartyInstallInfoService
                         Major = new GamePackageResource
                         {
                             Version = version.VersionCode,
-                            GamePackages = [],
+                            GamePackages = version.PackageSize > 0
+                                ? [new GamePackageFile { Url = "", Size = version.PackageSize, DecompressedSize = version.PackageInstallSize }]
+                                : [],
                             AudioPackages = [],
                             ResListUrl = "",
                         },

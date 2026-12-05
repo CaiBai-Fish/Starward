@@ -26,6 +26,25 @@ public static class ManjuuGameConstants
 
     public const string ApiBackupBaseUrl = "https://api-grp-l2.manjuu.com";
 
+    /// <summary>文件 CDN 主域名。</summary>
+    public const string CdnBaseUrl = "https://syncstation.manjuu.com/";
+
+    /// <summary>文件 CDN 备用域名。</summary>
+    public const string CdnBackupBaseUrl = "https://l2-syncstation.manjuu.com/";
+
+    /// <summary>版本索引解密密钥（AES-192-CBC，24 字节 ASCII）。</summary>
+    public const string IndexAesKey = "mJ9dH2bR7fT1zW4eQ6cY8a==";
+
+    /// <summary>版本索引解密 IV（16 字节 ASCII）。</summary>
+    public const string IndexAesIV = "aP3sD8fG0hJ6kL9z";
+
+    /// <summary>游戏 ID，注册表键与接口参数使用。</summary>
+    public const string GameId = "35";
+
+    public const string GameFolderName = "AzurPromilia_Game";
+
+    public const string ExeName = "AzurPromilia.exe";
+
     /// <summary>国服官服启动器 launcherId（C000）。</summary>
     public const string ChinaLauncherId = "93cdd43e096046138053253dc56d3562";
 
@@ -64,6 +83,22 @@ public static class ManjuuGameConstants
     [
         ChinaAzurPromilia,
     ];
+
+
+    public static bool IsManjuuGame(string gameBiz) => gameBiz is "azurpromilia_cn";
+
+
+    public static ManjuuGameProfile GetGameProfile(string gameBiz) => gameBiz switch
+    {
+        "azurpromilia_cn" => ChinaAzurPromilia,
+        _ => throw new ArgumentOutOfRangeException(nameof(gameBiz), gameBiz, "Unsupported Manjuu game."),
+    };
+
+
+    /// <summary>
+    /// 本地元数据与官方启动器共用的注册表路径。
+    /// </summary>
+    public static string GetRegistryPath(string gameBiz) => $@"HKEY_CURRENT_USER\SOFTWARE\AzurPromilia\{GameId}_{ChannelCode}";
 
 
     /// <summary>

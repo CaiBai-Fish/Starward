@@ -109,6 +109,7 @@ public static partial class AppConfig
         sc.AddSingleton<GameNoticeService>();
     sc.AddSingleton<ThirdPartyInstallInfoService>();
     sc.AddSingleton<YostarGameInstallService>();
+    sc.AddSingleton<ManjuuGameInstallService>();
         sc.AddSingleton<SetupService>();
 
         sc.AddSingleton<GenshinGachaClient>();
