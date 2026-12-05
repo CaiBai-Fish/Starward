@@ -1,32 +1,32 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "releases": {
     "x64-setup": {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "architecture": "x64",
       "install_type": "setup",
-      "build_time": "2026-12-05T03:10:08.5962012+00:00",
-      "package_url": "https://resource.ax-server.top/starward-n/release/package/Starward_Setup_0.1.0_x64.exe",
-      "package_size": 98391552,
-      "package_hash": "5d97fe67ad8f232666c28e0c162017c22a1211fefa25b9f35a583360e1a10987",
-      "manifest_url": "https://resource.ax-server.top/starward-n/release/manifest/manifest_0.1.0_x64_setup.json",
+      "build_time": "2026-12-05T08:26:18.0364857+00:00",
+      "package_url": "https://resource.ax-server.top/starward-n/release/package/Starward_Setup_0.1.1_x64.exe",
+      "package_size": 98498560,
+      "package_hash": "d6046f28f9f517f25ecf06bf3cd82a82b0d618ce0d00249909ffa6869de1a74f",
+      "manifest_url": "https://resource.ax-server.top/starward-n/release/manifest/manifest_0.1.1_x64_setup.json",
       "setup": {
         "url": "https://resource.ax-server.top/starward-n/release/pub_res/Starward.Setup_x64.exe",
         "file_name": "Starward.Setup.exe",
         "size": 14292480,
-        "hash": "552c4bfc9ceaa2603c1f771c8df4a2b0c83c5c775af20ebee48c7dde928bb120"
+        "hash": "b6d518cfc182a289955fbb77eecd5b1e798f64ee259000553d4a1b818d595229"
       },
       "diffs": {}
     },
     "x64-portable": {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "architecture": "x64",
       "install_type": "portable",
-      "build_time": "2026-12-05T03:10:26.7374715+00:00",
-      "package_url": "https://resource.ax-server.top/starward-n/release/package/Starward_Portable_0.1.0_x64.7z",
-      "package_size": 80036841,
-      "package_hash": "ac7c74b254ee7bd873b0d07d4cb19bf2b4bbf56c387980eebb9cb82a7f9a41c5",
-      "manifest_url": "https://resource.ax-server.top/starward-n/release/manifest/manifest_0.1.0_x64_portable.json",
+      "build_time": "2026-12-05T08:26:33.4377768+00:00",
+      "package_url": "https://resource.ax-server.top/starward-n/release/package/Starward_Portable_0.1.1_x64.7z",
+      "package_size": 80130736,
+      "package_hash": "2721237b080c9e220ef1f6f552ba28f950bfb1be4d0d9a4c2867770403b1ba7c",
+      "manifest_url": "https://resource.ax-server.top/starward-n/release/manifest/manifest_0.1.1_x64_portable.json",
       "diffs": {}
     }
   }
