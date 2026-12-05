@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,7 +9,9 @@ using Starward.Core.GameRecord.StarRail.ApocalypticShadow;
 using Starward.Core.GameRecord.StarRail.ChallengePeak;
 using Starward.Core.GameRecord.StarRail.DailyNote;
 using Starward.Core.GameRecord.StarRail.ForgottenHall;
+using Starward.Core.GameRecord.StarRail.GridFight;
 using Starward.Core.GameRecord.StarRail.PureFiction;
+using Starward.Core.GameRecord.StarRail.RogueTourn;
 using Starward.Core.GameRecord.StarRail.SimulatedUniverse;
 using Starward.Core.GameRecord.StarRail.TrailblazeCalendar;
 using Starward.Core.GameRecord.Widget;
@@ -199,6 +201,60 @@ internal class GameRecordStarRailService : GameRecordServiceBase
             return null;
         }
         return JsonSerializer.Deserialize<SimulatedUniverseRecord>(value);
+    }
+
+
+
+    #endregion
+
+
+
+
+    #region 差分宇宙
+
+
+
+    public async Task<RogueTournInfo> GetRogueTournInfoAsync(GameRecordRole role, bool forceUpdate = false, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        string key = $"{nameof(RogueTournInfo)}_{role.GameBiz}_{role.Uid}";
+        FusionCacheEntryOptions options = _fusionCache.CreateEntryOptions(duration: TimeSpan.FromMinutes(5));
+        if (forceUpdate)
+        {
+            RogueTournInfo info = await client.GetRogueTournInfoAsync(role, true, cancellationToken);
+            await _fusionCache.SetAsync(key, info, options, token: cancellationToken).ConfigureAwait(false);
+            return info;
+        }
+        return await _fusionCache.GetOrSetAsync(key,
+            async token => await client.GetRogueTournInfoAsync(role, true, token).ConfigureAwait(false),
+            options, token: cancellationToken).ConfigureAwait(false);
+    }
+
+
+
+    #endregion
+
+
+
+
+    #region 货币战争
+
+
+
+    public async Task<GridFightInfo> GetGridFightInfoAsync(GameRecordRole role, bool forceUpdate = false, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        string key = $"{nameof(GridFightInfo)}_{role.GameBiz}_{role.Uid}";
+        FusionCacheEntryOptions options = _fusionCache.CreateEntryOptions(duration: TimeSpan.FromMinutes(5));
+        if (forceUpdate)
+        {
+            GridFightInfo info = await client.GetGridFightInfoAsync(role, cancellationToken);
+            await _fusionCache.SetAsync(key, info, options, token: cancellationToken).ConfigureAwait(false);
+            return info;
+        }
+        return await _fusionCache.GetOrSetAsync(key,
+            async token => await client.GetGridFightInfoAsync(role, token).ConfigureAwait(false),
+            options, token: cancellationToken).ConfigureAwait(false);
     }
 
 

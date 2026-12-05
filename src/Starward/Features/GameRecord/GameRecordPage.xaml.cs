@@ -12,6 +12,7 @@ using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
 using Starward.Features.Passport;
 using Starward.Features.ViewHost;
+using Starward.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -136,6 +137,8 @@ public sealed partial class GameRecordPage : PageBase
             NavigationViewItem_BattleChronicle.Visibility = Visibility.Visible;
             NavigationViewItem_TrailblazeMonthlyCalendar.Visibility = Visibility.Visible;
             NavigationViewItem_SimulatedUniverse.Visibility = Visibility.Visible;
+            NavigationViewItem_RogueTourn.Visibility = Visibility.Visible;
+            NavigationViewItem_GridFight.Visibility = Visibility.Visible;
             NavigationViewItem_ForgottenHall.Visibility = Visibility.Visible;
             NavigationViewItem_PureFiction.Visibility = Visibility.Visible;
             NavigationViewItem_ApocalypticShadow.Visibility = Visibility.Visible;
@@ -188,6 +191,8 @@ public sealed partial class GameRecordPage : PageBase
                     nameof(StygianOnslaughtPage) => typeof(StygianOnslaughtPage),
                     nameof(TrailblazeCalendarPage) => typeof(TrailblazeCalendarPage),
                     nameof(SimulatedUniversePage) => typeof(SimulatedUniversePage),
+                    nameof(RogueTournPage) => typeof(RogueTournPage),
+                    nameof(GridFightPage) => typeof(GridFightPage),
                     nameof(ForgottenHallPage) => typeof(ForgottenHallPage),
                     nameof(PureFictionPage) => typeof(PureFictionPage),
                     nameof(ApocalypticShadowPage) => typeof(ApocalypticShadowPage),
@@ -317,6 +322,11 @@ public sealed partial class GameRecordPage : PageBase
             else
             {
                 await UpdateSelectedGameRoleAsync();
+            }
+            if (CurrentRole is not null)
+            {
+                await _gameRecordService.UpdateGameRoleHeadIconAsync(CurrentRole);
+                LoadGameRoles();
             }
         }
         catch (Exception ex)
@@ -460,6 +470,63 @@ public sealed partial class GameRecordPage : PageBase
 
 
     #endregion
+
+
+    /// <summary>
+    /// 是否为需要用户完成账号验证的错误码。
+    /// </summary>
+    public static bool IsAccountErrorCode(int code) => code is 1034 or 5003 or 10035 or 10053;
+
+
+
+    /// <summary>
+    /// 是否为米游社临时风控（账号存在风险），通常等待 2-3 天自动解除，不需要用户验证。
+    /// </summary>
+    public static bool IsAccountRiskCode(int code) => code is 10041;
+
+
+
+    /// <summary>
+    /// 统一处理米游社账号类错误：风控提示等待，账号验证类错误提示验证，其他错误直接弹出提示。
+    /// </summary>
+    public static void HandleMiHoYoApiException(miHoYoApiException ex, GameRecordRole? role = null)
+    {
+        try
+        {
+            if (IsAccountRiskCode(ex.ReturnCode))
+            {
+                InAppToast.MainWindow?.Warning(Lang.Common_AccountError, "账号存在风险，暂时无法访问，请等待 2-3 天后重试。");
+            }
+            else if (IsAccountErrorCode(ex.ReturnCode))
+            {
+                InAppToast.MainWindow?.ShowWithButton(InfoBarSeverity.Warning, Lang.Common_AccountError, ex.Message, Lang.HoyolabToolboxPage_VerifyAccount, () =>
+                {
+                    if (role is null)
+                    {
+                        WeakReferenceMessenger.Default.Send(new GameRecordVerifyAccountMessage());
+                    }
+                    else
+                    {
+                        var window = new BBSWebBridgeWindow
+                        {
+                            WebUrl = GetBattleChronicleWebUrl(role),
+                            CurrentRole = role,
+                        };
+                        window.Activate();
+                    }
+                });
+            }
+            else
+            {
+                InAppToast.MainWindow?.Warning(Lang.Common_AccountError, ex.Message);
+            }
+        }
+        catch
+        {
+            // 提示失败不影响主流程
+        }
+    }
+
 
 
 }

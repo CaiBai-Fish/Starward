@@ -2,7 +2,9 @@
 using Starward.Core.GameRecord.StarRail.ChallengePeak;
 using Starward.Core.GameRecord.StarRail.DailyNote;
 using Starward.Core.GameRecord.StarRail.ForgottenHall;
+using Starward.Core.GameRecord.StarRail.GridFight;
 using Starward.Core.GameRecord.StarRail.PureFiction;
+using Starward.Core.GameRecord.StarRail.RogueTourn;
 using Starward.Core.GameRecord.StarRail.SimulatedUniverse;
 using Starward.Core.GameRecord.StarRail.TrailblazeCalendar;
 using Starward.Core.GameRecord.StarRail.Widget;
@@ -204,6 +206,47 @@ public class HyperionStarRailClient : GameRecordClientBase, IGameRecordClient, I
         request.Headers.Add(x_rpc_client_type, "5");
         request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
         return await CommonSendAsync<SimulatedUniverseInfo>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 差分宇宙
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="detail"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<RogueTournInfo> GetRogueTournInfoAsync(GameRecordRole role, bool detail = true, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/game_record/app/hkrpg/api/rogue_tourn?role_id={role.Uid}&server={role.Region}&need_detail={detail.ToString().ToLower()}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(DS, CreateWebDS2(ServerRegion, url));
+        request.Headers.Add(Referer, "https://webstatic.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(x_rpc_client_type, "5");
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<RogueTournInfo>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 货币战争
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<GridFightInfo> GetGridFightInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/game_record/app/hkrpg/api/grid_fight?role_id={role.Uid}&server={role.Region}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(DS, CreateWebDS2(ServerRegion, url));
+        request.Headers.Add(Referer, "https://webstatic.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(x_rpc_client_type, "5");
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<GridFightInfo>(request, cancellationToken).ConfigureAwait(false);
     }
 
 

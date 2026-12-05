@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<sf:PageBase x:Class="Starward.Features.GameRecord.StarRail.GridFightPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cc="using:CommunityToolkit.WinUI.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:gf="using:Starward.Core.GameRecord.StarRail.GridFight"
+             xmlns:lang="using:Starward.Language"
+             xmlns:linq="using:System.Linq"
+             xmlns:local="using:Starward.Features.GameRecord.StarRail"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sc="using:Starward.Controls"
+             xmlns:sf="using:Starward.Features"
+             xmlns:sfg="using:Starward.Features.Gacha"
+             x:DefaultBindMode="OneWay"
+             mc:Ignorable="d">
+
+    <Page.Resources>
+        <sfg:RarityToSRBgConverter x:Key="RarityToSRBgConverter" />
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+
+        <StackPanel Name="Image_Emoji"
+                    Grid.RowSpan="2"
+                    Grid.Column="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="16"
+                    Visibility="Collapsed">
+            <Image Width="160"
+                   Height="160"
+                   Source="{StaticResource EmojiPom}" />
+            <TextBlock HorizontalAlignment="Center"
+                       FontSize="16"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind lang:Lang.GridFightPage_NoRecord}" />
+        </StackPanel>
+
+
+        <StackPanel Margin="0,24,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Spacing="12">
+            <Button Height="36"
+                    BorderThickness="0"
+                    Command="{x:Bind RefreshCommand}"
+                    CornerRadius="0,18,18,0"
+                    Style="{ThemeResource AccentButtonStyle}">
+                <StackPanel Margin="4,0,4,0"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                    <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                    <TextBlock Text="{x:Bind lang:Lang.Common_Refresh}" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+
+        <ListView Name="ListView_Archives"
+                  Grid.Row="1"
+                  MinWidth="240"
+                  MaxWidth="340"
+                  Padding="12,0,12,0"
+                  ItemsSource="{x:Bind ArchiveList}"
+                  SelectionChanged="ListView_Archives_SelectionChanged"
+                  SelectionMode="Single"
+                  Visibility="{x:Bind ArchiveList, Converter={StaticResource CollectionToVisibilityConverter}}">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="Margin" Value="0,4,0,4" />
+                    <Setter Property="Padding" Value="4,0,4,0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:GridFightArchiveEntry">
+                    <Grid Padding="12,8,12,8"
+                          Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                          ColumnSpacing="8"
+                          CornerRadius="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <sc:CachedImage Width="40"
+                                        Height="40"
+                                        Source="{x:Bind DivisionIconWithBackground}" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{x:Bind RankText}" />
+                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="{x:Bind DivisionName}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind TimeText}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind ModeText}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+
+        <ScrollViewer Grid.RowSpan="2"
+                      Grid.Column="1"
+                      Visibility="{x:Bind Brief, Converter={StaticResource ObjectToVisibilityConverter}}">
+            <StackPanel Margin="24" Spacing="12">
+
+
+                <!--  货币战争标题  -->
+                <Grid Padding="24"
+                      Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                      ColumnSpacing="16"
+                      CornerRadius="8"
+                      Shadow="{ThemeResource ThemeShadow}"
+                      Translation="0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <sc:CachedImage Width="96"
+                                    Height="96"
+                                    Source="{x:Bind Brief.Division.IconWithBackground}" Stretch="Uniform" />
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="4">
+                        <TextBlock FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Text="{x:Bind Brief.Division.NameWithNum}" />
+                        <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="{x:Bind lang:Lang.GridFightPage_SeasonLevel}" />
+                            <Run Text=" " />
+                            <Run Text="{x:Bind Brief.SeasonLevel}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+
+                <!--  数据总览  -->
+                <StackPanel Padding="16"
+                            Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                            CornerRadius="8"
+                            Shadow="{ThemeResource ThemeShadow}"
+                            Spacing="12"
+                            Translation="0,0,16">
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="20" Text="{x:Bind Brief.SeasonLevel}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_SeasonLevel}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontSize="20">
+                                <Run Text="{x:Bind Brief.WeeklyScoreCurrent}" />
+                                <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text=" / " />
+                                <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Brief.WeeklyScoreMax}" />
+                            </TextBlock>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_WeeklyScore}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <sc:CachedImage Width="32"
+                                                Height="32"
+                                                Source="{x:Bind Brief.Division.IconWithBackground}" />
+                                <TextBlock VerticalAlignment="Center"
+                                           FontSize="20"
+                                           Text="{x:Bind Brief.Division.RankText}" />
+                                <TextBlock VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="{x:Bind Brief.Division.NameWithNum}" />
+                            </StackPanel>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_Division}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <MenuFlyoutSeparator />
+
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="16">
+                                <Run Text="{x:Bind Brief.HandbookProgress}" />
+                                <Run Text="%" />
+                            </TextBlock>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_DataBank}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontSize="16">
+                                <Run Text="{x:Bind Brief.TraitProgress}" />
+                                <Run Text="%" />
+                            </TextBlock>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_TraitLink}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock FontSize="16">
+                                <Run Text="{x:Bind Brief.QuestCurrent}" />
+                                <Run Text="/" />
+                                <Run Text="{x:Bind Brief.QuestMax}" />
+                            </TextBlock>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_ExpectedProfit}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+
+                <TextBlock Margin="0,24,0,0"
+                           HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind lang:Lang.GridFightPage_NoRecord}"
+                           Visibility="{x:Bind SelectedEntry, Converter={StaticResource ObjectToVisibilityReversedConverter}}" />
+
+
+                <!--  战绩详情  -->
+                <StackPanel Spacing="12"
+                            Visibility="{x:Bind SelectedEntry, Converter={StaticResource ObjectToVisibilityConverter}}">
+
+                    <!--  战绩标题  -->
+                    <Grid Padding="16"
+                          Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                          ColumnSpacing="12"
+                          CornerRadius="8"
+                          Shadow="{ThemeResource ThemeShadow}"
+                          Translation="0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <sc:CachedImage Width="64"
+                                        Height="64"
+                                        Source="{x:Bind SelectedEntry.DivisionIconWithBackground}" />
+                        <StackPanel Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock FontSize="18"
+                                           FontWeight="SemiBold"
+                                           Text="{x:Bind SelectedEntry.RankText}" />
+                                <TextBlock FontSize="18"
+                                           Text="{x:Bind SelectedEntry.DivisionName}" />
+                            </StackPanel>
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run Text="{x:Bind SelectedEntry.ModeText}" />
+                                <Run Text=" " />
+                                <Run Text="{x:Bind SelectedEntry.TimeText}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   FontSize="36"
+                                   FontWeight="Bold"
+                                   Foreground="#FFFFC83D"
+                                   Text="{x:Bind SelectedEntry.ArchiveRankText}" />
+                    </Grid>
+
+
+                    <!--  本局统计  -->
+                    <Grid Padding="16"
+                          Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                          ColumnSpacing="24"
+                          CornerRadius="8"
+                          Shadow="{ThemeResource ThemeShadow}"
+                          Translation="0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="20" Text="{x:Bind SelectedEntry.Archive.Brief.RemainHp}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_TeamHp}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontSize="20" Text="{x:Bind SelectedEntry.Archive.Brief.TotalCoin}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_TotalCoin}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock FontSize="20" Text="{x:Bind SelectedEntry.Archive.Brief.LineupCoin}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind lang:Lang.GridFightPage_LineupCoin}" />
+                        </StackPanel>
+                    </Grid>
+
+
+                    <!--  前台角色  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.FrontRoles, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_FrontRoles}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.FrontRoles}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="12" VerticalSpacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightRole">
+                                    <StackPanel Width="72" Spacing="4">
+                                        <Grid Width="64" Height="64">
+                                            <sc:CachedImage Source="{x:Bind Rarity, Converter={StaticResource RarityToSRBgConverter}}" />
+                                            <sc:CachedImage VerticalAlignment="Top"
+                                                            Source="{x:Bind Icon}"
+                                                            Stretch="UniformToFill" />
+                                            <Border HorizontalAlignment="Left"
+                                                    VerticalAlignment="Top"
+                                                    Background="#C0000000"
+                                                    CornerRadius="0,0,8,0"
+                                                    Visibility="{x:Bind IsTrial}">
+                                                <TextBlock Margin="4,1,4,1"
+                                                           FontSize="10"
+                                                           Text="{x:Bind lang:Lang.GridFightPage_Trial}" />
+                                            </Border>
+                                            <ItemsControl HorizontalAlignment="Center"
+                                                          VerticalAlignment="Bottom"
+                                                          ItemsSource="{x:Bind linq:Enumerable.Range(0, Star)}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <FontIcon Margin="0,0,1,0"
+                                                                  FontSize="8"
+                                                                  Foreground="#FFFFC83D"
+                                                                  Glyph="&#xE735;" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                        <ItemsControl HorizontalAlignment="Center" ItemsSource="{x:Bind EquipList}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="gf:GridFightEquipment">
+                                                    <sc:CachedImage Width="20"
+                                                                    Height="20"
+                                                                    Source="{x:Bind Icon}"
+                                                                    ToolTipService.ToolTip="{x:Bind Name}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  后台角色  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.BackRoles, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_BackRoles}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.BackRoles}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="12" VerticalSpacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightRole">
+                                    <StackPanel Width="72" Spacing="4">
+                                        <Grid Width="64" Height="64">
+                                            <sc:CachedImage Source="{x:Bind Rarity, Converter={StaticResource RarityToSRBgConverter}}" />
+                                            <sc:CachedImage VerticalAlignment="Top"
+                                                            Source="{x:Bind Icon}"
+                                                            Stretch="UniformToFill" />
+                                            <Border HorizontalAlignment="Left"
+                                                    VerticalAlignment="Top"
+                                                    Background="#C0000000"
+                                                    CornerRadius="0,0,8,0"
+                                                    Visibility="{x:Bind IsTrial}">
+                                                <TextBlock Margin="4,1,4,1"
+                                                           FontSize="10"
+                                                           Text="{x:Bind lang:Lang.GridFightPage_Trial}" />
+                                            </Border>
+                                            <ItemsControl HorizontalAlignment="Center"
+                                                          VerticalAlignment="Bottom"
+                                                          ItemsSource="{x:Bind linq:Enumerable.Range(0, Star)}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <FontIcon Margin="0,0,1,0"
+                                                                  FontSize="8"
+                                                                  Foreground="#FFFFC83D"
+                                                                  Glyph="&#xE735;" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                        <ItemsControl HorizontalAlignment="Center" ItemsSource="{x:Bind EquipList}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="gf:GridFightEquipment">
+                                                    <sc:CachedImage Width="20"
+                                                                    Height="20"
+                                                                    Source="{x:Bind Icon}"
+                                                                    ToolTipService.ToolTip="{x:Bind Name}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  羁绊信息  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.TraitList, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_Traits}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.TraitList}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="16" VerticalSpacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightTrait">
+                                    <StackPanel Width="80" Spacing="4">
+                                        <Grid Width="48"
+                                              Height="48"
+                                              HorizontalAlignment="Center">
+                                            <sc:CachedImage Source="{x:Bind Icon}" />
+                                            <Border MinWidth="18"
+                                                    Height="18"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Bottom"
+                                                    Background="#C0000000"
+                                                    CornerRadius="9">
+                                                <TextBlock Margin="4,0,4,1"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="10"
+                                                           Text="{x:Bind TraitCount}" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock FontSize="12"
+                                                   Text="{x:Bind TraitName}"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  投资环境  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.PortalList, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_Portals}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.PortalList}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="16" VerticalSpacing="8" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightPortal">
+                                    <StackPanel Width="88" Spacing="4">
+                                        <sc:CachedImage Width="40"
+                                                        Height="40"
+                                                        HorizontalAlignment="Center"
+                                                        Source="{x:Bind Icon}" />
+                                        <TextBlock FontSize="12"
+                                                   Text="{x:Bind Name}"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  主角光环  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.SpotLightList, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_SpotLights}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.SpotLightList}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="16" VerticalSpacing="8" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightSpotLight">
+                                    <StackPanel Width="88" Spacing="4">
+                                        <Grid Width="48"
+                                              Height="48"
+                                              HorizontalAlignment="Center">
+                                            <sc:CachedImage Source="{x:Bind Icon}" />
+                                            <sc:CachedImage Width="22"
+                                                            Height="22"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Bottom"
+                                                            Source="{x:Bind RoleIcon}"
+                                                            Visibility="{x:Bind RoleIcon, Converter={StaticResource WhiteSpaceStringToVisibilityConverter}}" />
+                                        </Grid>
+                                        <TextBlock FontSize="12"
+                                                   Text="{x:Bind Name}"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  投资策略  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind SelectedEntry.Archive.Lineup.AugmentList, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_Augments}" />
+                        <ItemsRepeater ItemsSource="{x:Bind SelectedEntry.Archive.Lineup.AugmentList}">
+                            <ItemsRepeater.Layout>
+                                <cc:WrapLayout HorizontalSpacing="16" VerticalSpacing="8" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="gf:GridFightAugment">
+                                    <StackPanel Width="88" Spacing="4">
+                                        <sc:CachedImage Width="40"
+                                                        Height="40"
+                                                        HorizontalAlignment="Center"
+                                                        Source="{x:Bind Icon}" />
+                                        <TextBlock FontSize="12"
+                                                   Text="{x:Bind Name}"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+
+
+                    <!--  伤害统计  -->
+                    <StackPanel Padding="16"
+                                Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                CornerRadius="8"
+                                Shadow="{ThemeResource ThemeShadow}"
+                                Spacing="8"
+                                Translation="0,0,16"
+                                Visibility="{x:Bind DamageList, Converter={StaticResource CollectionToVisibilityConverter}}">
+                        <TextBlock Text="{x:Bind lang:Lang.GridFightPage_Damage}" />
+                        <ItemsControl ItemsSource="{x:Bind DamageList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:GridFightDamageView">
+                                    <Grid Margin="0,2,0,2" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <sc:CachedImage Width="28"
+                                                        Height="28"
+                                                        VerticalAlignment="Center"
+                                                        Source="{x:Bind Icon}" />
+                                        <StackPanel Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="2">
+                                            <TextBlock FontSize="12" Text="{x:Bind Name}" />
+                                            <ProgressBar Height="6"
+                                                         Maximum="100"
+                                                         Value="{x:Bind Percent}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12"
+                                                   Text="{x:Bind DamageText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                </StackPanel>
+
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</sf:PageBase>

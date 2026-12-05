@@ -11,7 +11,9 @@ using Starward.Core.GameRecord.StarRail.ApocalypticShadow;
 using Starward.Core.GameRecord.StarRail.ChallengePeak;
 using Starward.Core.GameRecord.StarRail.DailyNote;
 using Starward.Core.GameRecord.StarRail.ForgottenHall;
+using Starward.Core.GameRecord.StarRail.GridFight;
 using Starward.Core.GameRecord.StarRail.PureFiction;
+using Starward.Core.GameRecord.StarRail.RogueTourn;
 using Starward.Core.GameRecord.StarRail.SimulatedUniverse;
 using Starward.Core.GameRecord.StarRail.TrailblazeCalendar;
 using Starward.Core.GameRecord.StarRail.Widget;
@@ -42,6 +44,8 @@ namespace Starward.Core.GameRecord;
 [JsonSerializable(typeof(miHoYoApiWrapper<PureFictionInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ApocalypticShadowInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<SimulatedUniverseInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<RogueTournInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<GridFightInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ChallengePeakData>))]
 [JsonSerializable(typeof(DeviceFpRequest))]
 [JsonSerializable(typeof(miHoYoApiWrapper<DeviceFpResult>))]

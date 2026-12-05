@@ -2,7 +2,9 @@
 using Starward.Core.GameRecord.StarRail.ChallengePeak;
 using Starward.Core.GameRecord.StarRail.DailyNote;
 using Starward.Core.GameRecord.StarRail.ForgottenHall;
+using Starward.Core.GameRecord.StarRail.GridFight;
 using Starward.Core.GameRecord.StarRail.PureFiction;
+using Starward.Core.GameRecord.StarRail.RogueTourn;
 using Starward.Core.GameRecord.StarRail.SimulatedUniverse;
 using Starward.Core.GameRecord.StarRail.TrailblazeCalendar;
 using Starward.Core.GameRecord.Widget;
@@ -63,6 +65,25 @@ public interface IGameRecordStarRailClient : IGameRecordClient
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     public Task<SimulatedUniverseInfo> GetSimulatedUniverseInfoAsync(GameRecordRole role, bool detail = false, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 差分宇宙
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="detail">是否获取挑战记录详情</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public Task<RogueTournInfo> GetRogueTournInfoAsync(GameRecordRole role, bool detail = true, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 货币战争
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public Task<GridFightInfo> GetGridFightInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default);
 
 
     /// <summary>
