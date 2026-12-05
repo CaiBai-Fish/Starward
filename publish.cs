@@ -25,7 +25,7 @@ using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 
 
-const string UrlPrefix = "https://starward-static.scighost.com/release";
+const string UrlPrefix = "https://resource.ax-server.top/starward-n/release";
 
 
 var knownCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -246,11 +246,11 @@ if (doCompile)
 BuildResource? buildResource = null;
 if (doPackage || doManifest)
 {
-    buildResource = await _client.PrepareBuildResourceAsync();
+    buildResource = await _client.PrepareBuildResourceAsync(UrlPrefix);
 }
 
 string hdiffz = string.Empty;
-if (doManifest)
+if (doManifest && enableDiff)
 {
     hdiffz = await _client.GetHdiffzAsync();
 }
@@ -1325,16 +1325,16 @@ public class BuildClient
     }
 
 
-    public async Task<BuildResource> PrepareBuildResourceAsync()
+    public async Task<BuildResource> PrepareBuildResourceAsync(string urlPrefix)
     {
         Console.WriteLine("Preparing build resources...");
         Directory.CreateDirectory("publish/pub_res/");
 
         // Starward-N 使用本地构建的引导安装器与启动器，避免下载上游 Starward 的产物。
-        ReleaseSetup? setupX64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_x64.exe", "Starward.Setup.exe");
-        ReleaseSetup? setupArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_arm64.exe", "Starward.Setup.exe");
-        ReleaseSetup? launcherX64 = TryCreateLocalBuildResource("publish/pub_res/Starward_x64.exe", "Starward.exe");
-        ReleaseSetup? launcherArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward_arm64.exe", "Starward.exe");
+        ReleaseSetup? setupX64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_x64.exe", "Starward.Setup.exe", $"{urlPrefix}/pub_res/Starward.Setup_x64.exe");
+        ReleaseSetup? setupArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_arm64.exe", "Starward.Setup.exe", $"{urlPrefix}/pub_res/Starward.Setup_arm64.exe");
+        ReleaseSetup? launcherX64 = TryCreateLocalBuildResource("publish/pub_res/Starward_x64.exe", "Starward.exe", $"{urlPrefix}/pub_res/Starward_x64.exe");
+        ReleaseSetup? launcherArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward_arm64.exe", "Starward.exe", $"{urlPrefix}/pub_res/Starward_arm64.exe");
         if (setupX64 is not null && launcherX64 is not null)
         {
             Console.WriteLine("Using local build resources from publish/pub_res.");
@@ -1357,7 +1357,7 @@ public class BuildClient
     }
 
 
-    private static ReleaseSetup? TryCreateLocalBuildResource(string path, string fileName)
+    private static ReleaseSetup? TryCreateLocalBuildResource(string path, string fileName, string url)
     {
         if (!File.Exists(path))
         {
@@ -1369,7 +1369,7 @@ public class BuildClient
             FileName = fileName,
             Size = bytes.Length,
             Hash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
-            Url = "",
+            Url = url,
         };
     }
 
