@@ -309,7 +309,7 @@ internal partial class GameLauncherService
             if (resumedTask is not null)
             {
                 resumedTask.State = RunnerState.Running;
-                resumedTask.Step = RunnerStep.Pending;
+                resumedTask.Step = RunnerStep.Verifying;
                 resumedTask.ErrorMessage = null;
                 resumedTask.NetworkDownloadSpeed = 0;
                 resumedTask.RemainTimeSeconds = 0;
@@ -440,6 +440,7 @@ internal partial class GameLauncherService
             NetworkTotalBytes = parts.Sum(x => long.TryParse(x.PackageSize, out long size) ? size : 0),
         };
         _thirdPartyInstallTasks[gameBiz.Value] = progress;
+        progress.Step = RunnerStep.Downloading;
         try
         {
             WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(progress));

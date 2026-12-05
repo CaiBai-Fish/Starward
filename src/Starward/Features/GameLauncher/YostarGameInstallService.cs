@@ -44,6 +44,7 @@ internal sealed class YostarGameInstallService
 
     public async Task DownloadAsync(string installPath, GameInstallProgress progress, CancellationToken cancellationToken)
     {
+        progress.Step = RunnerStep.Verifying;
         Directory.CreateDirectory(installPath);
         foreach (string file in Directory.EnumerateFiles(installPath, "*", SearchOption.AllDirectories))
         {

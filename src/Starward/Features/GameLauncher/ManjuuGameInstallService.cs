@@ -64,6 +64,7 @@ internal sealed class ManjuuGameInstallService
     public async Task DownloadAsync(string installPath, GameInstallProgress progress, CancellationToken cancellationToken)
     {
         ManjuuGameProfile profile = ManjuuGameConstants.ChinaAzurPromilia;
+        progress.Step = RunnerStep.Verifying;
         Directory.CreateDirectory(installPath);
         foreach (string file in Directory.EnumerateFiles(installPath, "*", SearchOption.AllDirectories))
         {
