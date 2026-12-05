@@ -136,6 +136,9 @@ internal sealed class ManjuuGameInstallService
             pending.Add((entry, path, cdnBaseUrl + entry.RemotePath.TrimStart('/')));
         }
 
+        // 索引中同一路径可能重复出现（不同资源包），并发写同一临时文件会触发 Range 越界。
+        pending = pending.GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList();
+
         progress.NetworkTotalBytes = totalSize;
         progress.NetworkFinishedBytes = finishedSize[0];
         progress.StorageTotalBytes = totalSize;
@@ -267,6 +270,17 @@ internal sealed class ManjuuGameInstallService
             File.Delete(temporary);
             existing = 0;
         }
+        if (existing == size && size > 0)
+        {
+            // 临时文件已完整，校验通过后直接落盘；否则会发出越界的 Range 请求（HTTP 416）。
+            if (await VerifyMd5Async(temporary, md5, cancellationToken))
+            {
+                File.Move(temporary, path, overwrite: true);
+                return;
+            }
+            File.Delete(temporary);
+            existing = 0;
+        }
         using HttpRequestMessage request = new(HttpMethod.Get, url)
         {
             Version = HttpVersion.Version11,
@@ -279,6 +293,11 @@ internal sealed class ManjuuGameInstallService
         using HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
+            if ((int)response.StatusCode == 416)
+            {
+                // 本地临时文件已超出目标大小，删除后重试。
+                File.Delete(temporary);
+            }
             throw new HttpRequestException($"HTTP {(int)response.StatusCode} for {url}");
         }
         bool partial = response.StatusCode is HttpStatusCode.PartialContent;
@@ -287,21 +306,23 @@ internal sealed class ManjuuGameInstallService
             existing = 0;
             File.Delete(temporary);
         }
-        await using Stream input = await response.Content.ReadAsStreamAsync(cancellationToken);
-        await using FileStream output = new(temporary, existing > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true);
-        byte[] buffer = new byte[1 << 20];
-        int read;
-        while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+        await using (Stream input = await response.Content.ReadAsStreamAsync(cancellationToken))
+        await using (FileStream output = new(temporary, existing > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
         {
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-            long current = Interlocked.Add(ref finishedSize[0], read);
-            progress.NetworkFinishedBytes = current;
-            if (totalSize > 0)
+            byte[] buffer = new byte[1 << 20];
+            int read;
+            while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
             {
-                progress.PercentProgress = Math.Clamp((double)current / totalSize, 0, 1);
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                long current = Interlocked.Add(ref finishedSize[0], read);
+                progress.NetworkFinishedBytes = current;
+                if (totalSize > 0)
+                {
+                    progress.PercentProgress = Math.Clamp((double)current / totalSize, 0, 1);
+                }
             }
+            await output.FlushAsync(cancellationToken);
         }
-        await output.FlushAsync(cancellationToken);
         FileInfo info = new(temporary);
         if (info.Length != size)
         {
@@ -321,6 +342,21 @@ internal sealed class ManjuuGameInstallService
             throw new InvalidDataException($"MD5 mismatch for {Path.GetFileName(path)}: expected {md5}, actual {actual}.");
         }
         File.Move(temporary, path, overwrite: true);
+    }
+
+
+    private static async Task<bool> VerifyMd5Async(string path, string md5, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using FileStream stream = File.OpenRead(path);
+            string actual = Convert.ToHexStringLower(await MD5.HashDataAsync(stream, cancellationToken));
+            return string.Equals(actual, md5, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
 
