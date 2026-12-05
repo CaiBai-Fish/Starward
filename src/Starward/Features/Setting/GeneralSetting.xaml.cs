@@ -207,12 +207,22 @@ public sealed partial class GeneralSetting : PageBase
         {
             ToggleSwitch_StartWithWindows.IsOn = AppConfig.StartWithWindows;
             ToggleSwitch_SilentStart.IsOn = AppConfig.SilentStart;
+            UpdateSilentStartVisibility(AppConfig.StartWithWindows);
         }
         catch { }
         finally
         {
             _startupSettingsInitialized = true;
         }
+    }
+
+
+    /// <summary>
+    /// 静默启动仅在启用开机自启后显示。
+    /// </summary>
+    private void UpdateSilentStartVisibility(bool visible)
+    {
+        StackPanel_SilentStart.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
 
@@ -224,8 +234,15 @@ public sealed partial class GeneralSetting : PageBase
             {
                 return;
             }
-            AppConfig.StartWithWindows = ToggleSwitch_StartWithWindows.IsOn;
-            StartupHelper.SetEnabled(AppConfig.StartWithWindows);
+            bool enabled = ToggleSwitch_StartWithWindows.IsOn;
+            AppConfig.StartWithWindows = enabled;
+            StartupHelper.SetEnabled(enabled);
+            if (!enabled && AppConfig.SilentStart)
+            {
+                AppConfig.SilentStart = false;
+                ToggleSwitch_SilentStart.IsOn = false;
+            }
+            UpdateSilentStartVisibility(enabled);
         }
         catch (Exception ex)
         {

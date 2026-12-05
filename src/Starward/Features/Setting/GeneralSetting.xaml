@@ -64,15 +64,16 @@
                           Toggled="ToggleSwitch_StartWithWindows_Toggled" />
 
             <!--  静默启动  -->
-            <TextBlock Margin="0,2,0,0"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="{x:Bind Text_SilentStartDescription}"
-                       TextWrapping="Wrap" />
-            <ToggleSwitch x:Name="ToggleSwitch_SilentStart"
-                          Margin="0,4,0,0"
-                          OffContent="{x:Bind Text_SilentStart}"
-                          OnContent="{x:Bind Text_SilentStart}"
-                          Toggled="ToggleSwitch_SilentStart_Toggled" />
+            <StackPanel x:Name="StackPanel_SilentStart" Margin="0,2,0,0">
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind Text_SilentStartDescription}"
+                           TextWrapping="Wrap" />
+                <ToggleSwitch x:Name="ToggleSwitch_SilentStart"
+                              Margin="0,4,0,0"
+                              OffContent="{x:Bind Text_SilentStart}"
+                              OnContent="{x:Bind Text_SilentStart}"
+                              Toggled="ToggleSwitch_SilentStart_Toggled" />
+            </StackPanel>
 
             <!--  游戏启动后  -->
             <TextBlock Margin="0,20,0,0"
