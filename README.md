@@ -1,16 +1,19 @@
 English | [简体中文](./docs/README.zh-CN.md) | [Tiếng Việt](./docs/README.vi-VN.md) | [日本語](./docs/README.ja-JP.md) | [ภาษาไทย](./docs/README.th-TH.md) | [Русский](./docs/README.ru-RU.md)
 
 
-# Starward
+# Starward-N
 
-> **Starward** comes from the slogan of Star Rail: May This Journey Lead Us **Starward**, which is very suitable to be used as an app name.
+> **Starward** comes from the slogan of Star Rail: May This Journey Lead Us **Starward**. Starward-N keeps that name and continues the journey.
 
-Starward is an open-source third-party launcher developed to address the shortcomings of HoYoPlay (miHoYo Launcher). It supports all PC games on of HoYoverse and aims to completely replace the official launcher. In addition to the basic functions of a launcher, I will also incorporate some additional features based on individual needs, such as:
+Starward-N is an open-source third-party game launcher based on [Scighost/Starward](https://github.com/Scighost/Starward). It manages installation, launching, updating, and account records for games from miHoYo, Hypergryph, Manjuu, and Yostar in a single window. In addition to the launcher basics, it includes:
 
 -  Record game time
 -  Switch game accounts
 -  View game screenshots
 -  Save gacha records
+-  Third-party game installation with resumable, pausable downloads
+-  Divergent Universe and Currency Wars records for Honkai: Star Rail
+-  Start with Windows, silent start, and post-launch window behavior
 
 More features are left for you to explore...
 
@@ -26,55 +29,58 @@ First, your device needs to meet the following requirements:
 
 >[WebP Imaging Extension](https://apps.microsoft.com/detail/9pg2dk419drg) is typically bundled with your system. If the application isn’t displaying background images correctly, please ensure it’s installed.
 
-Next, download the package for your CPU architecture from [GitHub Release](https://github.com/Scighost/Starward/releases). Extract it, then run `Starward.exe` and follow the prompts.
+Download the installer or portable package from the [download page](https://www.ax-server.top/starward-n):
+
+- `Starward_Setup_<version>_x64.exe` — installer with automatic updates.
+- `Starward_Portable_<version>_x64.7z` — extract and run, no installation required.
+
+Both are x64 builds. After extracting the portable package, run `Starward.exe` and follow the prompts.
 
 
 ## Localization
 
-[![de-DE translation](https://img.shields.io/badge/dynamic/json?color=blue&label=de-DE&style=flat&logo=crowdin&query=%24.progress.0.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/de)
-[![en-US translation](https://img.shields.io/badge/any_text-100%25-blue?logo=crowdin&label=en-US)](https://crowdin.com/project/starward)
-[![it-IT translation](https://img.shields.io/badge/dynamic/json?color=blue&label=it-IT&style=flat&logo=crowdin&query=%24.progress.2.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/it)
-[![ja-JP translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ja-JP&style=flat&logo=crowdin&query=%24.progress.3.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ja)
-[![ko-KR translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ko-KR&style=flat&logo=crowdin&query=%24.progress.4.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ko)
-[![ru-RU translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ru-RU&style=flat&logo=crowdin&query=%24.progress.5.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ru)
-[![th-TH translation](https://img.shields.io/badge/dynamic/json?color=blue&label=th-TH&style=flat&logo=crowdin&query=%24.progress.6.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/th)
-[![vi-VN translation](https://img.shields.io/badge/dynamic/json?color=blue&label=vi-VN&style=flat&logo=crowdin&query=%24.progress.7.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/vi)
-[![zh-CN translation](https://img.shields.io/badge/dynamic/json?color=blue&label=zh-CN&style=flat&logo=crowdin&query=%24.progress.8.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/zh-CN)
-[![zh-TW translation](https://img.shields.io/badge/dynamic/json?color=blue&label=zh-TW&style=flat&logo=crowdin&query=%24.progress.9.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/zh-TW)
-
-Starward uses [Crowdin](https://crowdin.com/project/starward) for in-app text localization work. You can contribute by helping us translate and proofread content in your local language. We look forward to having more people join us.
+In-app text continues to use the language resources maintained by the upstream Starward project. Contributions to translations can be made through the upstream [Crowdin project](https://crowdin.com/project/starward); this fork does not maintain a separate translation platform.
 
 [Localization Guide](./docs/Localization.md)
 
 
 ## Development
 
-To compile the project locally, you need to install Visual Studio 2022 and select the following workloads:
+To compile the project locally, you need:
 
--  .NET Desktop Development
--  C++ Desktop Development
--  Universal Windows Platform Development
+- Visual Studio 2022 with the following workloads:
+  - .NET Desktop Development
+  - C++ Desktop Development
+  - Universal Windows Platform Development
+- .NET SDK 11 and Windows App SDK 1.8.
+
+Common commands:
+
+```powershell
+# Build the app and launcher
+pwsh -NoProfile -File .\build.ps1 -Architecture x64 -Version <version>
+
+# Build MSIX, installer, and portable package
+dotnet run publish.cs -- compile --version <version> --arch x64
+dotnet run publish.cs -- pack --version <version> --arch x64
+dotnet run publish.cs -- manifest --version <version> --arch x64
+```
 
 
 ## Donation
 
-Development is not easy. If you think Starward useful, you cloud donate me at https://donate.scighost.com.
+Starward-N is a community fork. If you find Starward useful, please consider supporting the upstream author at https://donate.scighost.com.
 
 
 ## Thanks
 
-<picture>
-    <source srcset="https://github.com/Scighost/Starward/assets/61003590/9d369ec3-ab7c-408f-88c2-11bfe4453208" type="image/avif" />
-    <img src="https://github.com/Scighost/Starward/assets/61003590/44552992-e2c5-451f-9c2a-73176e8e4e93" width="240px" />
-</picture>
+First of all, thanks to [@Scighost](https://github.com/Scighost) and all contributors and translators of the upstream Starward project. Starward-N would not exist without their work.
 
-First of all, I would like to express my sincerest thanks to all the contributors and translators of this project. Starward can only become better because of you.
+Thanks to [@neon-nyan](https://github.com/neon-nyan), whose project [Collapse](https://github.com/neon-nyan/Collapse) provided the original inspiration and design reference.
 
-Then, I want to express my special thanks to [@neon-nyan](https://github.com/neon-nyan). The inspiration and design for this project come directly from his project [Collapse](https://github.com/neon-nyan/Collapse). I have gained a lot of knowledge from the Collapse code, and with such a valuable reference, my development process has been much smoother.
+Thanks to [@Lightczx](https://github.com/Lightczx), the main developer of [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), for his assistance to the upstream project.
 
-Next, a big thanks to the main developer of [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao), [@Lightczx](https://github.com/Lightczx). His assistance has been invaluable during the development of Starward.
-
-Additionally, thanks [CloudFlare](https://www.cloudflare.com/) for providing free CDN services and [SignPath Foundation](https://signpath.org/) for providing free code signing for open-source projects.
+Thanks to [CloudFlare](https://www.cloudflare.com/) for free CDN services, and to [SignPath Foundation](https://signpath.org/) for free code signing for open-source projects.
 
 <img alt="cloudflare" height="72px" src="https://github.com/user-attachments/assets/c1fba88e-4cd1-45df-b681-bf5634215f41" />&nbsp;&nbsp;&nbsp;&nbsp;<img alt="signpath foundation" height="72px" src="https://github.com/user-attachments/assets/052c654a-13fa-4e7a-8f1d-9f57c83f438b" />
 

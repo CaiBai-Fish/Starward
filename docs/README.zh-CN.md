@@ -1,14 +1,16 @@
-# Starward
+# Starward-N
 
 > **Starward** 出自星穹铁道开服前的宣传语———愿此行，终抵群星 (May This Journey Lead Us **Starward**)。
 
-Starward 是一个为了解决 HoYoPlay (米哈游启动器) 的缺点而开发的开源第三方启动器，支持米哈游 PC 端的所有游戏，目标是完全替代官方启动器。除了启动器的基本功能外，我还会根据个人需求增加一些拓展功能，比如：
+Starward-N 是基于 [Scighost/Starward](https://github.com/Scighost/Starward) 的开源第三方游戏启动器，集中管理米哈游、鹰角、蛮啾与 Yostar 渠道游戏的安装、启动、更新与账号记录。除了启动器的基本功能外，还包含：
 
 -  记录游戏时间
 -  切换游戏账号
 -  浏览游戏截图
 -  保存抽卡记录
--  切换游戏服务器
+-  第三方游戏安装，支持断点续传、暂停与继续
+-  崩坏：星穹铁道的差分宇宙与货币战争战绩
+-  开机自启、静默启动与游戏启动后的窗口行为
 
 更多功能留给您自行探索。
 
@@ -21,63 +23,67 @@ Starward 是一个为了解决 HoYoPlay (米哈游启动器) 的缺点而开发�
 - 已安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2)
 - 已安装 [WebP 映像扩展](https://apps.microsoft.com/detail/9pg2dk419drg)
 - 为了更好的使用体验，请在系统设置中开启**透明效果**和**动画效果**
+
 >[WebP 映像扩展](https://apps.microsoft.com/detail/9pg2dk419drg) 一般情况下系统自带，如果程序无法正常显示背景图片请自行检查是否安装。
 
-然后在 [GitHub Release](https://github.com/Scighost/Starward/releases) 下载对应 CPU 架构的压缩包，解压后运行 `Starward.exe` 并按提示操作。
+在[下载页](https://www.ax-server.top/starward-n)获取安装包或便携版：
+
+- `Starward_Setup_<版本>_x64.exe`：安装包，支持自动更新。
+- `Starward_Portable_<版本>_x64.7z`：便携版，解压后运行，无需安装。
+
+以上均为 x64 构建。便携版解压后运行 `Starward.exe` 并按提示操作。
 
 
 ## 本地化
 
-[![de-DE translation](https://img.shields.io/badge/dynamic/json?color=blue&label=de-DE&style=flat&logo=crowdin&query=%24.progress.0.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/de)
-[![en-US translation](https://img.shields.io/badge/any_text-100%25-blue?logo=crowdin&label=en-US)](https://crowdin.com/project/starward)
-[![it-IT translation](https://img.shields.io/badge/dynamic/json?color=blue&label=it-IT&style=flat&logo=crowdin&query=%24.progress.2.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/it)
-[![ja-JP translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ja-JP&style=flat&logo=crowdin&query=%24.progress.3.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ja)
-[![ko-KR translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ko-KR&style=flat&logo=crowdin&query=%24.progress.4.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ko)
-[![ru-RU translation](https://img.shields.io/badge/dynamic/json?color=blue&label=ru-RU&style=flat&logo=crowdin&query=%24.progress.5.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/ru)
-[![th-TH translation](https://img.shields.io/badge/dynamic/json?color=blue&label=th-TH&style=flat&logo=crowdin&query=%24.progress.6.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/th)
-[![vi-VN translation](https://img.shields.io/badge/dynamic/json?color=blue&label=vi-VN&style=flat&logo=crowdin&query=%24.progress.7.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/vi)
-[![zh-CN translation](https://img.shields.io/badge/dynamic/json?color=blue&label=zh-CN&style=flat&logo=crowdin&query=%24.progress.8.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/zh-CN)
-[![zh-TW translation](https://img.shields.io/badge/dynamic/json?color=blue&label=zh-TW&style=flat&logo=crowdin&query=%24.progress.9.data.translationProgress&url=https%3A%2F%2Fbadges.awesome-crowdin.com%2Fstats-15878835-595799.json)](https://crowdin.com/project/starward/zh-TW)
-
-Starward 使用 [Crowdin](https://crowdin.com/project/starward) 进行应用内文本的本地化工作，你可以帮助我们翻译和校对本地语言，我们期待有更多的人加入。
+应用内文本继续使用上游 Starward 维护的语言资源。翻译与校对可以通过上游的 [Crowdin 项目](https://crowdin.com/project/starward)参与；本 fork 不单独维护翻译平台。
 
 [本地化指南](./Localization.zh-CN.md)
 
 
 ## 开发
 
-在本地编译应用，你需要安装 Visual Studio 2022 并选择以下负载：
+在本地编译应用，你需要：
 
--  .NET 桌面开发
--  使用 C++ 的桌面开发
--  通用 Windows 平台开发
+- Visual Studio 2022，并选择以下负载：
+  - .NET 桌面开发
+  - 使用 C++ 的桌面开发
+  - 通用 Windows 平台开发
+- .NET SDK 11 与 Windows App SDK 1.8。
+
+常用命令：
+
+```powershell
+# 构建主程序与启动器
+pwsh -NoProfile -File .\build.ps1 -Architecture x64 -Version <版本>
+
+# 构建 MSIX、安装器与便携包
+dotnet run publish.cs -- compile --version <版本> --arch x64
+dotnet run publish.cs -- pack --version <版本> --arch x64
+dotnet run publish.cs -- manifest --version <版本> --arch x64
+```
 
 
 ## 赞助
 
-开发不易，如果你觉得 Starward 好用，可以在 https://donate.scighost.com 赞助我。
+Starward-N 是基于上游的社区 fork。如果 Starward 对你有帮助，可以考虑在 https://donate.scighost.com 支持上游作者。
 
 
 ## 致谢
 
-<picture>
-    <source srcset="https://github.com/Scighost/Starward/assets/61003590/9d369ec3-ab7c-408f-88c2-11bfe4453208" type="image/avif" />
-    <img src="https://github.com/Scighost/Starward/assets/61003590/44552992-e2c5-451f-9c2a-73176e8e4e93" width="240px" />
-</picture>
+首先，感谢 [@Scighost](https://github.com/Scighost) 以及上游 Starward 的所有贡献者和翻译者。没有他们的工作，就不会有 Starward-N。
 
-首先，我要向本项目的所有贡献者和翻译者致以最诚挚的感谢，有了你们，Starward 才能变得更好。
+特别感谢 [@neon-nyan](https://github.com/neon-nyan)，本项目的灵感和设计来源于他的项目 [Collapse](https://github.com/neon-nyan/Collapse)。
 
-然后，我要特别感谢 [@neon-nyan](https://github.com/neon-nyan)，本项目的灵感和设计正是来源于他的项目 [Collapse](https://github.com/neon-nyan/Collapse)。我也从 Collapse 的代码中学到了很多知识，有此珠玉在前，我的开发过程顺利了很多。
+感谢 [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao) 的主要开发者 [@Lightczx](https://github.com/Lightczx) 对上游项目的帮助。
 
-其次，感谢[胡桃工具箱](https://github.com/DGP-Studio/Snap.Hutao)的主要开发者 [@Lightczx](https://github.com/Lightczx)，Starward 的开发过程中得到了他的很多帮助。
-
-我还要感谢 [CloudFlare](https://www.cloudflare.com/) 提供的免费 CDN，以及 [SignPath Foundation](https://signpath.org/) 为开源项目提供免费的代码签名服务。
+感谢 [CloudFlare](https://www.cloudflare.com/) 提供免费的 CDN 服务，感谢 [SignPath Foundation](https://signpath.org/) 为开源项目提供免费的代码签名。
 
 <img alt="cloudflare" height="72px" src="https://github.com/user-attachments/assets/c1fba88e-4cd1-45df-b681-bf5634215f41" />&nbsp;&nbsp;&nbsp;&nbsp;<img alt="signpath foundation" height="72px" src="https://github.com/user-attachments/assets/052c654a-13fa-4e7a-8f1d-9f57c83f438b" />
 
-以及本项目中使用的[第三方库](./docs/ThirdParty.md)。
+以及本项目使用的[第三方库](./ThirdParty.md)。
 
 
 ## 截图
 
-<img width="1200" src="https://github.com/user-attachments/assets/ddd51a20-9705-4112-a454-75b07b7a6f8f" />
+<img width="1200" src="https://github.com/user-attachments/assets/d1704d44-fadd-4672-aade-c09584b7f16c" />
