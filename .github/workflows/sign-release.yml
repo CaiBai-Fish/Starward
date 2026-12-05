@@ -1,0 +1,96 @@
+name: Sign Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (e.g. 0.1.2)
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-and-sign:
+    # 未配置 SignPath 凭据时跳过，不影响日常构建
+    if: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+    runs-on: windows-2025-vs2026
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Install UPX
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/upx/upx/releases/download/v5.2.0/upx-5.2.0-win64.zip -OutFile $env:RUNNER_TEMP/upx.zip
+          Expand-Archive -Path $env:RUNNER_TEMP/upx.zip -DestinationPath $env:RUNNER_TEMP/upx
+          Move-Item -Path $env:RUNNER_TEMP/upx/upx-5.2.0-win64/upx.exe -Destination C:/Windows/System32/upx.exe -Force
+
+      - name: Build pub_res
+        shell: pwsh
+        run: dotnet run publish.cs -- res
+
+      - name: Build app and MSIX
+        shell: pwsh
+        run: dotnet run publish.cs -- compile --version ${{ inputs.version }} --arch x64
+
+      - name: Pack installer
+        shell: pwsh
+        run: dotnet run publish.cs -- pack --version ${{ inputs.version }} --arch x64
+
+      - name: Collect unsigned artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publish/sign | Out-Null
+          Copy-Item "publish/x64/Starward/app-${{ inputs.version }}/Starward-N.exe" publish/sign/ -Force
+          Copy-Item "publish/pub_res/Starward_x64_${{ inputs.version }}.exe" publish/sign/Starward_x64.exe -Force
+          Copy-Item "publish/pub_res/Starward.Setup_x64_${{ inputs.version }}.exe" publish/sign/Starward.Setup_x64.exe -Force
+          Copy-Item "publish/release/package/Starward_Setup_${{ inputs.version }}_x64.exe" publish/sign/ -Force
+          Get-ChildItem publish/sign | Select-Object Name, Length
+
+      - name: Upload unsigned artifact
+        id: upload-unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: starward-n-unsigned-${{ inputs.version }}
+          path: publish/sign
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: publish/sign-signed
+          wait-for-completion-timeout-in-seconds: 3600
+
+      - name: Upload signed artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: starward-n-signed-${{ inputs.version }}
+          path: publish/sign-signed
+          if-no-files-found: error
+
+      - name: Verify signatures
+        shell: pwsh
+        run: |
+          Get-ChildItem publish/sign-signed -Filter *.exe | ForEach-Object {
+            $sig = Get-AuthenticodeSignature $_.FullName
+            Write-Host "$($_.Name): $($sig.Status) / $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { exit 1 }
+          }
