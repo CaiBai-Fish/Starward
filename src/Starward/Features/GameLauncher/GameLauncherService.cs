@@ -633,8 +633,12 @@ internal partial class GameLauncherService
                         return parsed;
                     }
                 }
-                // 官方启动器写入的版本文件是加密的，无法读取时返回 null，
-                // 由调用方跳过更新判断，避免把导入的游戏误判为需要重新安装。
+                // 官方启动器安装的游戏：config.ini 为 AES-256-CBC 加密，解密后读取 version
+                if (Version.TryParse(HypergryphConfig.ReadVersion(installPath), out Version? configVersion))
+                {
+                    return configVersion;
+                }
+                // 两种来源都不可读时返回 null，由调用方跳过更新判断
                 return null;
             }
             if (gameBiz.Value is "azurpromilia_cn")
