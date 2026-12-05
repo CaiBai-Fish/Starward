@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <sf:WindowBase x:Class="Starward.Features.ViewHost.WelcomeWindow"
                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,7 +8,7 @@
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:sf="using:Starward.Features"
                xmlns:sh="using:Starward.Helpers"
-               Title="Starward"
+               Title="Starward-N"
                x:DefaultBindMode="OneWay"
                mc:Ignorable="d">
 

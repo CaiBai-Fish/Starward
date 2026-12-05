@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>您的操作系统版本低于 Windows 10 1809 (Build 17763)，请升级到最新版本的 Windows 以继续安装 Starward。</value>
+    <value>您的操作系统版本低于 Windows 10 1809 (Build 17763)，请升级到最新版本的 Windows 以继续安装 Starward-N。</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>已有安装程序正在运行</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Starward 安装程序</value>
+    <value>Starward-N 安装程序</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward，启动！</value>
+    <value>Starward-N，启动！</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>米家游戏启动器</value>
@@ -151,7 +151,7 @@
     <value>安装过程中发生错误</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Starward 卸载程序</value>
+    <value>Starward-N 卸载程序</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>卸载完成</value>
@@ -181,7 +181,7 @@
     <value>可安全删除所有文件</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Starward 更新程序</value>
+    <value>Starward-N 更新程序</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>更新</value>
@@ -193,7 +193,7 @@
     <value>更新过程中发生错误</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>检测到 Starward ({0}) 正在运行，是否强制关闭？</value>
+    <value>检测到 Starward-N ({0}) 正在运行，是否强制关闭？</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>我已阅读并同意《隐私政策》</value>

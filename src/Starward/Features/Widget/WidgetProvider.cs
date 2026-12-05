@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Dispatching;
+using Microsoft.UI.Dispatching;
 using Microsoft.Windows.Widgets.Providers;
 using Starward.Core.GameRecord;
 using System;
@@ -237,7 +237,7 @@ public sealed class WidgetProvider : IWidgetProvider
             }
             catch (Exception ex)
             {
-                Serilog.Log.Error(ex, "Open Starward from widget failed");
+                Serilog.Log.Error(ex, "Open Starward-N from widget failed");
             }
         }
         else if (string.Equals(verb, WidgetActionVerbs.OpenGameRecord, StringComparison.Ordinal))

@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>Phiên bản hệ điều hành của bạn thấp hơn Windows 10 1809 (Build 17763). Vui lòng nâng cấp lên phiên bản Windows mới nhất để tiếp tục cài đặt Starward.</value>
+    <value>Phiên bản hệ điều hành của bạn thấp hơn Windows 10 1809 (Build 17763). Vui lòng nâng cấp lên phiên bản Windows mới nhất để tiếp tục cài đặt Starward-N.</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>Đã có chương trình cài đặt đang chạy.</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Trình cài đặt Starward</value>
+    <value>Trình cài đặt Starward-N</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward, khởi động!</value>
+    <value>Starward-N, khởi động!</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>Trình khởi chạy game miHoYo</value>
@@ -151,7 +151,7 @@
     <value>Đã xảy ra lỗi trong quá trình cài đặt</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Trình gỡ cài đặt Starward</value>
+    <value>Trình gỡ cài đặt Starward-N</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>Gỡ cài đặt hoàn tất</value>
@@ -181,7 +181,7 @@
     <value>Tất cả tệp có thể được xóa an toàn</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Trình cập nhật Starward</value>
+    <value>Trình cập nhật Starward-N</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>Cập nhật</value>
@@ -193,7 +193,7 @@
     <value>Đã xảy ra lỗi trong quá trình cập nhật</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>Đã phát hiện Starward ({0}) đang chạy. Bạn có muốn buộc đóng không?</value>
+    <value>Đã phát hiện Starward-N ({0}) đang chạy. Bạn có muốn buộc đóng không?</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>Tôi đã đọc và đồng ý với Chính sách quyền riêng tư</value>

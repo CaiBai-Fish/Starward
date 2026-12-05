@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>La versión de su sistema operativo es inferior a Windows 10 1809 (Build 17763). Por favor, actualice a la última versión de Windows para continuar instalando Starward.</value>
+    <value>La versión de su sistema operativo es inferior a Windows 10 1809 (Build 17763). Por favor, actualice a la última versión de Windows para continuar instalando Starward-N.</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>Ya hay un programa de instalación en ejecución.</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Instalador de Starward</value>
+    <value>Instalador de Starward-N</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>¡Starward, lanzar!</value>
+    <value>¡Starward-N, lanzar!</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>Lanzador de juegos de miHoYo</value>
@@ -151,7 +151,7 @@
     <value>Se produjo un error durante la instalación</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Desinstalador de Starward</value>
+    <value>Desinstalador de Starward-N</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>Desinstalación completada</value>
@@ -181,7 +181,7 @@
     <value>Todos los archivos se pueden eliminar de forma segura</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Actualizador de Starward</value>
+    <value>Actualizador de Starward-N</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>Actualizar</value>
@@ -193,7 +193,7 @@
     <value>Se produjo un error durante la actualización</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>Se detectó que Starward ({0}) está en ejecución. ¿Desea forzar el cierre?</value>
+    <value>Se detectó que Starward-N ({0}) está en ejecución. ¿Desea forzar el cierre?</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>He leído y acepto la Política de privacidad</value>

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
@@ -23,7 +23,7 @@ internal class UrlProtocolService
         string exe;
         if (AppConfig.IsPortable)
         {
-            exe = AppConfig.StarwardPortableLauncherExecutePath ?? Path.Join(Path.GetDirectoryName(AppContext.BaseDirectory.TrimEnd('\\', '/')), "Starward.exe");
+            exe = AppConfig.StarwardPortableLauncherExecutePath ?? Path.Join(Path.GetDirectoryName(AppContext.BaseDirectory.TrimEnd('\\', '/')), "Starward-N.exe");
         }
         else
         {
@@ -32,9 +32,9 @@ internal class UrlProtocolService
         string command = $"""
             "{exe}" "%1"
             """;
-        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward", "", "URL:Starward Protocol");
+        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward", "", "URL:Starward-N Protocol");
         Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward", "URL Protocol", "");
-        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward\DefaultIcon", "", "Starward.exe,1");
+        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward\DefaultIcon", "", "Starward-N.exe,1");
         Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Starward\Shell\Open\Command", "", command);
     }
 
@@ -46,9 +46,9 @@ internal class UrlProtocolService
         string command = $"""
             "{exe}" "%1"
             """;
-        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login", "", "URL:Starward Protocol");
+        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login", "", "URL:Starward-N Protocol");
         Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login", "URL Protocol", "");
-        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login\DefaultIcon", "", "Starward.exe,1");
+        Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login\DefaultIcon", "", "Starward-N.exe,1");
         Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\starward-hyp-login\Shell\Open\Command", "", command);
     }
 
@@ -113,7 +113,7 @@ internal class UrlProtocolService
         catch (Exception ex)
         {
             log.LogError(ex, "Handle url protocol");
-            User32.MessageBox(HWND.NULL, ex.Message, "Starward");
+            User32.MessageBox(HWND.NULL, ex.Message, AppConfig.AppName);
             return true;
         }
         return false;

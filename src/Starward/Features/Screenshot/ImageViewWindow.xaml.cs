@@ -41,7 +41,7 @@ public sealed partial class ImageViewWindow : WindowBase
 
     private void InitializeWindow()
     {
-        Title = "Starward Screenshots Viewer";
+        Title = "Starward-N Screenshots Viewer";
         AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;

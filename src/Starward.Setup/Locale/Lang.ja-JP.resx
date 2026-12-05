@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>お使いのOSバージョンがWindows 10 1809 (Build 17763)より低いです。Starwardのインストールを続行するには、Windowsを最新バージョンにアップグレードしてください。</value>
+    <value>お使いのOSバージョンがWindows 10 1809 (Build 17763)より低いです。Starward-Nのインストールを続行するには、Windowsを最新バージョンにアップグレードしてください。</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>セットアッププログラムがすでに実行中です</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Starward インストーラー</value>
+    <value>Starward-N インストーラー</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward、起動！</value>
+    <value>Starward-N、起動！</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>miHoYo ゲームランチャー</value>
@@ -151,7 +151,7 @@
     <value>インストール中にエラーが発生しました</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Starward アンインストーラー</value>
+    <value>Starward-N アンインストーラー</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>アンインストール完了</value>
@@ -181,7 +181,7 @@
     <value>すべてのファイルを安全に削除できます</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Starward アップデーター</value>
+    <value>Starward-N アップデーター</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>更新</value>
@@ -193,7 +193,7 @@
     <value>更新中にエラーが発生しました</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>Starward ({0}) が実行中です。強制終了しますか？</value>
+    <value>Starward-N ({0}) が実行中です。強制終了しますか？</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>プライバシーポリシーを読み、同意します</value>

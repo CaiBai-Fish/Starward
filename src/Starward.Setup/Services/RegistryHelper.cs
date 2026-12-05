@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 
 namespace Starward.Setup.Services;
 
@@ -7,11 +7,11 @@ public static class RegistryHelper
 
     public static void WriteUninstallInfo(string folder, string version, long size)
     {
-        string exe = Path.Combine(folder, "Starward.exe");
+        string exe = Path.Combine(folder, "Starward-N.exe");
         string setupExe = Path.Combine(folder, "Starward.Setup.exe");
         using var subkey = Registry.LocalMachine.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Starward");
         subkey.SetValue("Publisher", "Scighost", RegistryValueKind.String);
-        subkey.SetValue("DisplayName", "Starward", RegistryValueKind.String);
+        subkey.SetValue("DisplayName", "Starward-N", RegistryValueKind.String);
         subkey.SetValue("DisplayIcon", exe, RegistryValueKind.String);
         subkey.SetValue("DisplayVersion", version, RegistryValueKind.String);
         subkey.SetValue("InstallLocation", folder, RegistryValueKind.String);
@@ -31,11 +31,11 @@ public static class RegistryHelper
     public static void WriteUrlProtocol(string folder)
     {
         Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\Starward", false);
-        Registry.SetValue(@"HKEY_LOCAL_MACHINE\Software\Classes\Starward", "", "URL:Starward Protocol");
+        Registry.SetValue(@"HKEY_LOCAL_MACHINE\Software\Classes\Starward", "", "URL:Starward-N Protocol");
         Registry.SetValue(@"HKEY_LOCAL_MACHINE\Software\Classes\Starward", "URL Protocol", "");
         Registry.SetValue(@"HKEY_LOCAL_MACHINE\Software\Classes\Starward\DefaultIcon", "", "Starward.exe,1");
         Registry.SetValue(@"HKEY_LOCAL_MACHINE\Software\Classes\Starward\Shell\Open\Command", "", $"""
-            "{Path.Combine(folder, "Starward.exe")}" "%1"
+            "{Path.Combine(folder, "Starward-N.exe")}" "%1"
             """);
     }
 

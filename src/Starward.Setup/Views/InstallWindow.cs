@@ -109,7 +109,7 @@ public class InstallWindow : WindowBase
                 new TextBlock().FontWeight(FontWeight.Bold)
                                .FontSize(28)
                                .Foreground(Theme.Palette.Accent)
-                               .Text("Starward"),
+                               .Text("Starward-N"),
                 new TextBlock().FontSize(14)
                                .Foreground(Theme.Palette.DisabledAccent)
                                .Text(Lang.GameLauncherForMiHoYo)));
@@ -250,15 +250,15 @@ public class InstallWindow : WindowBase
         try
         {
             string? folder = RegistryHelper.GetInstallLocation();
-            if (!Directory.Exists(folder) || !string.Equals(new DirectoryInfo(folder).Name, "Starward", StringComparison.OrdinalIgnoreCase))
+            if (!Directory.Exists(folder) || !string.Equals(new DirectoryInfo(folder).Name, "Starward-N", StringComparison.OrdinalIgnoreCase))
             {
-                folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Starward");
+                folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Starward-N");
             }
             SetInstallFolder(folder);
         }
         catch
         {
-            SetInstallFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Starward"));
+            SetInstallFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Starward-N"));
         }
     }
 
@@ -286,9 +286,9 @@ public class InstallWindow : WindowBase
             string? folder = FileDialog.SelectFolder(new FolderDialogOptions { Owner = this });
             if (Directory.Exists(folder))
             {
-                if (new DirectoryInfo(folder).Name is not "Starward")
+                if (new DirectoryInfo(folder).Name is not "Starward-N")
                 {
-                    folder = Path.Combine(folder, "Starward");
+                    folder = Path.Combine(folder, "Starward-N");
                 }
                 SetInstallFolder(folder);
                 if (DriveHelper.IsDeviceRemovableOrOnUSB(folder))
@@ -322,7 +322,7 @@ public class InstallWindow : WindowBase
         const double MB = 1 << 20;
         try
         {
-            if (!string.Equals(new DirectoryInfo(InstallFolder.Value).Name, "Starward", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(new DirectoryInfo(InstallFolder.Value).Name, "Starward-N", StringComparison.OrdinalIgnoreCase))
             {
                 if (SilentMode)
                 {
@@ -445,11 +445,11 @@ public class InstallWindow : WindowBase
     {
         try
         {
-            string exe = Path.Combine(InstallFolder.Value, "Starward.exe");
+            string exe = Path.Combine(InstallFolder.Value, "Starward-N.exe");
             if (File.Exists(exe))
             {
                 Process.Start("explorer", $"""
-                    "{Path.Combine(InstallFolder.Value, "Starward.exe")}"
+                    "{Path.Combine(InstallFolder.Value, "Starward-N.exe")}"
                     """);
                 Environment.Exit(0);
             }
@@ -466,13 +466,13 @@ public class InstallWindow : WindowBase
 
     private void CreateShortcut()
     {
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Starward");
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Starward-N");
         Directory.CreateDirectory(folder);
-        CreateShortcutInternal(Path.Combine(folder, "Starward.lnk"));
+        CreateShortcutInternal(Path.Combine(folder, "Starward-N.lnk"));
         try
         {
             // 创建桌面快捷方式可能被安全软件拦截
-            CreateShortcutInternal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Starward.lnk"));
+            CreateShortcutInternal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Starward-N.lnk"));
         }
         catch { }
     }
@@ -482,7 +482,7 @@ public class InstallWindow : WindowBase
     {
         using var shortcut = new WindowsShortcut
         {
-            Path = Path.Combine(InstallFolder.Value, "Starward.exe"),
+            Path = Path.Combine(InstallFolder.Value, "Starward-N.exe"),
             WorkingDirectory = InstallFolder.Value,
         };
         shortcut.Save(shortcutPath);
@@ -494,7 +494,7 @@ public class InstallWindow : WindowBase
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://github.com/Scighost/Starward/blob/main/docs/Privacy.md",
+            FileName = "https://github.com/CaiBai-Fish/Starward/blob/main/docs/Privacy.md",
             UseShellExecute = true,
         });
     }

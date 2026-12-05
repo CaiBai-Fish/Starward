@@ -55,6 +55,16 @@ public static partial class AppConfig
     }
 
     /// <summary>
+    /// 当前选择使用的鹰角账号（终末地数据/抽卡账号）
+    /// </summary>
+    public static string? EndfieldCurrentAccountKey
+    {
+        get => GetValue<string?>();
+        set => SetValue(value ?? "");
+    }
+
+
+    /// <summary>
     /// 主窗口关闭选项，隐藏/退出
     /// </summary>
     public static MainWindowCloseOption CloseWindowOption
@@ -451,6 +461,20 @@ public static partial class AppConfig
     public static void SetEnableDX12(GameId gameId, bool? value)
     {
         SetValue(value, "EnableDX12", gameId.ToString());
+    }
+
+
+    /// <summary>
+    /// 启用 DX11（仅终末地）
+    /// </summary>
+    public static bool? GetEnableDX11(GameId gameId)
+    {
+        return GetValue<bool>(default, "EnableDX11", gameId.ToString());
+    }
+
+    public static void SetEnableDX11(GameId gameId, bool? value)
+    {
+        SetValue(value, "EnableDX11", gameId.ToString());
     }
 
 

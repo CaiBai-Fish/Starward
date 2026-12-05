@@ -81,7 +81,7 @@ public class UpdateWindow : WindowBase
             new TextBlock().FontWeight(FontWeight.Bold)
                            .FontSize(24)
                            .Foreground(Theme.Palette.Accent)
-                           .Text("Starward"),
+                           .Text("Starward-N"),
             new TextBlock().FontSize(13)
                            .Foreground(Theme.Palette.DisabledAccent)
                            .Text(Lang.GameLauncherForMiHoYo),
@@ -199,7 +199,7 @@ public class UpdateWindow : WindowBase
 
             if (string.IsNullOrWhiteSpace(oldVersion))
             {
-                string exe = Path.Combine(installFolder, "Starward.exe");
+                string exe = Path.Combine(installFolder, "Starward-N.exe");
                 if (File.Exists(exe))
                 {
                     oldVersion = FileVersionInfo.GetVersionInfo(exe).ProductVersion;
@@ -284,11 +284,11 @@ public class UpdateWindow : WindowBase
     {
         try
         {
-            string exe = Path.Combine(InstallFolder, "Starward.exe");
+            string exe = Path.Combine(InstallFolder, "Starward-N.exe");
             if (File.Exists(exe))
             {
                 Process.Start("explorer", $"""
-                    "{Path.Combine(InstallFolder, "Starward.exe")}"
+                    "{Path.Combine(InstallFolder, "Starward-N.exe")}"
                     """);
                 Environment.Exit(0);
             }

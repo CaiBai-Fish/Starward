@@ -8994,5 +8994,419 @@ namespace Starward.Language {
                 return ResourceManager.GetString("ZZZGachaService_ImportSignalSearchRecordsSuccessfully", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 Divergent Universe 的本地化字符串。
+        /// </summary>
+        public static string HoyolabToolboxPage_RogueTourn {
+            get {
+                return ResourceManager.GetString("HoyolabToolboxPage_RogueTourn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Fitting Level 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_SeasonLevel {
+            get {
+                return ResourceManager.GetString("RogueTournPage_SeasonLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Weekly Extra Fitting Value 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_WeeklyScore {
+            get {
+                return ResourceManager.GetString("RogueTournPage_WeeklyScore", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Current Star Level 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_CurrentStarLevel {
+            get {
+                return ResourceManager.GetString("RogueTournPage_CurrentStarLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Reward Status 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_RewardStatus {
+            get {
+                return ResourceManager.GetString("RogueTournPage_RewardStatus", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Possibility Gallery 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_PossibilityGallery {
+            get {
+                return ResourceManager.GetString("RogueTournPage_PossibilityGallery", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Steady Array 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_SeasonTask {
+            get {
+                return ResourceManager.GetString("RogueTournPage_SeasonTask", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Titans 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_TitanProgress {
+            get {
+                return ResourceManager.GetString("RogueTournPage_TitanProgress", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Weekly First Clear 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_WeeklyFirstClear {
+            get {
+                return ResourceManager.GetString("RogueTournPage_WeeklyFirstClear", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Claimed 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Claimed {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Claimed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Unclaimed 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Unclaimed {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Unclaimed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Normal Calculation 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_NormalCalculation {
+            get {
+                return ResourceManager.GetString("RogueTournPage_NormalCalculation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Periodic Calculation 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_WeeklyCalculation {
+            get {
+                return ResourceManager.GetString("RogueTournPage_WeeklyCalculation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Current 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_CurrentWeek {
+            get {
+                return ResourceManager.GetString("RogueTournPage_CurrentWeek", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Previous 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_LastWeek {
+            get {
+                return ResourceManager.GetString("RogueTournPage_LastWeek", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Exploration Team 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Team {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Team", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Persona 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Persona {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Persona", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Weighted Curios 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_WeightedCurios {
+            get {
+                return ResourceManager.GetString("RogueTournPage_WeightedCurios", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Expanded Equations 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Formulas {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Formulas", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Stages 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_Rooms {
+            get {
+                return ResourceManager.GetString("RogueTournPage_Rooms", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 No challenge records 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_NoRecord {
+            get {
+                return ResourceManager.GetString("RogueTournPage_NoRecord", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Theme 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_SeasonTitle {
+            get {
+                return ResourceManager.GetString("RogueTournPage_SeasonTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Currency Wars 的本地化字符串。
+        /// </summary>
+        public static string HoyolabToolboxPage_GridFight {
+            get {
+                return ResourceManager.GetString("HoyolabToolboxPage_GridFight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Promotion Level 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_SeasonLevel {
+            get {
+                return ResourceManager.GetString("GridFightPage_SeasonLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Weekly Score 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_WeeklyScore {
+            get {
+                return ResourceManager.GetString("GridFightPage_WeeklyScore", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Rank 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Division {
+            get {
+                return ResourceManager.GetString("GridFightPage_Division", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Data Bank 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_DataBank {
+            get {
+                return ResourceManager.GetString("GridFightPage_DataBank", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Bond Link 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_TraitLink {
+            get {
+                return ResourceManager.GetString("GridFightPage_TraitLink", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Expected Profit 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_ExpectedProfit {
+            get {
+                return ResourceManager.GetString("GridFightPage_ExpectedProfit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Standard Game 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_ModeStandard {
+            get {
+                return ResourceManager.GetString("GridFightPage_ModeStandard", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Quick Game 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_ModePromotion {
+            get {
+                return ResourceManager.GetString("GridFightPage_ModePromotion", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Team HP 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_TeamHp {
+            get {
+                return ResourceManager.GetString("GridFightPage_TeamHp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Total Economy 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_TotalCoin {
+            get {
+                return ResourceManager.GetString("GridFightPage_TotalCoin", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Lineup Value 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_LineupCoin {
+            get {
+                return ResourceManager.GetString("GridFightPage_LineupCoin", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Front 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_FrontRoles {
+            get {
+                return ResourceManager.GetString("GridFightPage_FrontRoles", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Back 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_BackRoles {
+            get {
+                return ResourceManager.GetString("GridFightPage_BackRoles", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Trial 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Trial {
+            get {
+                return ResourceManager.GetString("GridFightPage_Trial", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Bonds 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Traits {
+            get {
+                return ResourceManager.GetString("GridFightPage_Traits", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Investment Environment 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Portals {
+            get {
+                return ResourceManager.GetString("GridFightPage_Portals", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Protagonist Aura 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_SpotLights {
+            get {
+                return ResourceManager.GetString("GridFightPage_SpotLights", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Investment Strategy 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Augments {
+            get {
+                return ResourceManager.GetString("GridFightPage_Augments", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Damage Stats 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_Damage {
+            get {
+                return ResourceManager.GetString("GridFightPage_Damage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 No records 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_NoRecord {
+            get {
+                return ResourceManager.GetString("GridFightPage_NoRecord", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Challenge Records 的本地化字符串。
+        /// </summary>
+        public static string GridFightPage_ArchiveRecord {
+            get {
+                return ResourceManager.GetString("GridFightPage_ArchiveRecord", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Latest Weekly Clear 的本地化字符串。
+        /// </summary>
+        public static string RogueTournPage_LatestWeeklyDifficulty {
+            get {
+                return ResourceManager.GetString("RogueTournPage_LatestWeeklyDifficulty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Failed to load the changelog. 的本地化字符串。
+        /// </summary>
+        public static string UpdatePage_ChangelogLoadFailed {
+            get {
+                return ResourceManager.GetString("UpdatePage_ChangelogLoadFailed", resourceCulture);
+            }
+        }
     }
 }

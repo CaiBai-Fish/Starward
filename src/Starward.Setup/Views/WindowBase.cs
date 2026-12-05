@@ -191,7 +191,7 @@ public class WindowBase : Window
             }
         }
         catch { }
-        var ps = Process.GetProcessesByName("Starward").Where(p => p.Id != Environment.ProcessId).Where(x => x.MainModule?.FileName.StartsWith(baseFolder ?? "") ?? true);
+        var ps = Process.GetProcessesByName("Starward-N").Where(p => p.Id != Environment.ProcessId).Where(x => x.MainModule?.FileName.StartsWith(baseFolder ?? "") ?? true);
         if (ps.Any())
         {
             bool close = await MessageBox.AskYesNoAsync(string.Format(Lang.StarwardIsRunningForceClose, string.Join(",", ps.Select(x => x.Id))), PromptIconKind.Warning, owner: this);

@@ -196,7 +196,7 @@
     <value>Batal</value>
   </data>
   <data name="SelectDirectoryPage_FirstUse" xml:space="preserve">
-    <value>Sepertinya ini pertama kalinya kamu menggunakan {Starward}.</value>
+    <value>Sepertinya ini pertama kalinya kamu menggunakan {Starward-N}.</value>
   </data>
   <data name="SelectGamePage_GoToLauncher" xml:space="preserve">
     <value>Buka Launcher</value>
@@ -205,7 +205,7 @@
     <value>Pilih Folder</value>
   </data>
   <data name="SelectGamePage_SomeGame" xml:space="preserve">
-    <value>{Starward} mendukung beberapa game {miHoYo/HoYoverse}. Silakan pilih game tujuanmu di bawah ini; kamu juga dapat mengubahnya kapan saja setelah masuk ke launcher.</value>
+    <value>{Starward-N} mendukung beberapa game {miHoYo/HoYoverse}. Silakan pilih game tujuanmu di bawah ini; kamu juga dapat mengubahnya kapan saja setelah masuk ke launcher.</value>
   </data>
   <data name="SelectGamePage_TheLastStep" xml:space="preserve">
     <value>Langkah terakhir ~</value>
@@ -938,7 +938,7 @@ menutup aplikasi saat proses ekstrak dapat merusak file game.</value>
     <value>Penafian</value>
   </data>
   <data name="HoyolabToolboxPage_DisclaimerContent" xml:space="preserve">
-    <value>Fitur di halaman ini mengharuskan kamu masuk ke akun Hyperion/HoYoLAB. Starward akan menyimpan kredensial login (Cookie) dan bertindak atas namamu untuk mengirim permintaan ke server miHoYo. Cara ini berisiko, dan kami tidak bertanggung jawab jika akunmu menjadi tidak normal atau diblokir akibatnya.
+    <value>Fitur di halaman ini mengharuskan kamu masuk ke akun Hyperion/HoYoLAB. Starward-N akan menyimpan kredensial login (Cookie) dan bertindak atas namamu untuk mengirim permintaan ke server miHoYo. Cara ini berisiko, dan kami tidak bertanggung jawab jika akunmu menjadi tidak normal atau diblokir akibatnya.
 
 Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
   </data>
@@ -1178,7 +1178,7 @@ Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
     <value>Protokol URL (Eksperimental)</value>
   </data>
   <data name="SettingPage_URLProtocolDesc" xml:space="preserve">
-    <value>Aplikasi lain dapat menggunakan sebagian fitur Starward melalui protokol URL.</value>
+    <value>Aplikasi lain dapat menggunakan sebagian fitur Starward-N melalui protokol URL.</value>
   </data>
   <data name="SettingPage_RegisterURLProtocol" xml:space="preserve">
     <value>Daftarkan Protokol URL</value>
@@ -1278,7 +1278,7 @@ Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
     <value>Uji Jaringan</value>
   </data>
   <data name="SelectLanguagePage_AreYouAbleToReceiveUpdatesForStarward" xml:space="preserve">
-    <value>Apakah kamu dapat menerima pembaruan Starward?</value>
+    <value>Apakah kamu dapat menerima pembaruan Starward-N?</value>
   </data>
   <data name="SelectDirectoryPage_PleaseSelectAFolderToStoreYourPersonalData" xml:space="preserve">
     <value>Silakan pilih folder untuk menyimpan data pribadimu. Folder ini sangat penting!</value>
@@ -1299,7 +1299,7 @@ Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
     <value>Pure Fiction</value>
   </data>
   <data name="AppearanceSettingPage_HelpUsTranslateStarward" xml:space="preserve">
-    <value>Bantu terjemahkan Starward</value>
+    <value>Bantu terjemahkan Starward-N</value>
   </data>
   <data name="FileSettingPage_Cache" xml:space="preserve">
     <value>Cache</value>
@@ -1828,10 +1828,10 @@ Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
     <value>Pemberitahuan Ketidakcocokan</value>
   </data>
   <data name="PreDownloadDialog_IncompatibilityNoticeContent" xml:space="preserve">
-    <value>File prainstalasi Starward dan HoYoPlay (miHoYo Launcher) tidak kompatibel dan tidak dapat saling mengenali.</value>
+    <value>File prainstalasi Starward-N dan HoYoPlay (miHoYo Launcher) tidak kompatibel dan tidak dapat saling mengenali.</value>
   </data>
   <data name="WelcomeView_DearPlayerWelcomeToStarward" xml:space="preserve">
-    <value>Halo, Pemain! Selamat datang di Starward!</value>
+    <value>Halo, Pemain! Selamat datang di Starward-N!</value>
   </data>
   <data name="WelcomeView_WelcomeToStarwardDescription" xml:space="preserve">
     <value>Launcher ini dirancang khusus untuk game HoYoverse, membantumu mengelola game dengan mudah dan menikmati pengalaman yang lebih baik.</value>
@@ -1855,16 +1855,16 @@ Apakah kamu menerima risikonya dan ingin melanjutkan?</value>
     <value>Terpasang</value>
   </data>
   <data name="WelcomeView_StarwardStart" xml:space="preserve">
-    <value>Starward, Mulai!</value>
+    <value>Starward-N, Mulai!</value>
   </data>
   <data name="GameSelector_ClickToSelectOrSwitchGame" xml:space="preserve">
     <value>Klik untuk memilih atau mengganti game.</value>
   </data>
   <data name="GameLauncherSettingDialog_UninstallGameUserDataFolderWarning" xml:space="preserve">
-    <value>Folder data Starward berada di dalam folder game dan akan ikut terhapus. Ubah lokasi folder data di halaman pengaturan, lalu coba lagi.</value>
+    <value>Folder data Starward-N berada di dalam folder game dan akan ikut terhapus. Ubah lokasi folder data di halaman pengaturan, lalu coba lagi.</value>
   </data>
   <data name="GameLauncherSettingDialog_UninstallGameStarwardProgramFolderWarning" xml:space="preserve">
-    <value>Program Starward berada di dalam folder game dan akan ikut terhapus bersama game. Pindahkan program keluar dari folder game, lalu coba lagi.</value>
+    <value>Program Starward-N berada di dalam folder game dan akan ikut terhapus bersama game. Pindahkan program keluar dari folder game, lalu coba lagi.</value>
   </data>
   <data name="CloudGameButton_CloudGame" xml:space="preserve">
     <value>Cloud Game</value>
@@ -2152,7 +2152,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Rentang Dinamis Tinggi</value>
   </data>
   <data name="WelcomeView_IfStarwardTakesALongTimeToStartItIsRecommendedToDisableSmartAppControlInWindowsSecurity" xml:space="preserve">
-    <value>Jika Starward membutuhkan waktu lama untuk memulai, disarankan untuk menonaktifkan Smart App Control di Windows Security.</value>
+    <value>Jika Starward-N membutuhkan waktu lama untuk memulai, disarankan untuk menonaktifkan Smart App Control di Windows Security.</value>
   </data>
   <data name="WelcomeView_OpenWindowsSecurity" xml:space="preserve">
     <value>Buka Windows Security</value>
@@ -2161,7 +2161,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Pelajari Lebih Lanjut</value>
   </data>
   <data name="WelcomeView_NetworkErrorYouCanContinueUsingStarwardButYouWonTReceiveFutureUpdates" xml:space="preserve">
-    <value>Terjadi kesalahan jaringan. Kamu tetap dapat menggunakan Starward, tetapi tidak akan menerima pembaruan di masa mendatang.</value>
+    <value>Terjadi kesalahan jaringan. Kamu tetap dapat menggunakan Starward-N, tetapi tidak akan menerima pembaruan di masa mendatang.</value>
   </data>
   <data name="MainView_CheckSystemProxy_SystemProxyIsEnabled" xml:space="preserve">
     <value>Proxy sistem diaktifkan.</value>
@@ -2344,7 +2344,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Ganti Folder</value>
   </data>
   <data name="HotkeySetting_SingleKeyShortcutsTips" xml:space="preserve">
-    <value>Jika kamu mendaftarkan pintasan satu tombol (F1-F12), Starward harus dijalankan dengan hak administrator; jika tidak, pintasan mungkin tidak berfungsi di dalam game.</value>
+    <value>Jika kamu mendaftarkan pintasan satu tombol (F1-F12), Starward-N harus dijalankan dengan hak administrator; jika tidak, pintasan mungkin tidak berfungsi di dalam game.</value>
   </data>
   <data name="SettingPage_KeyboardShortcuts" xml:space="preserve">
     <value>Pintasan Papan Ketik</value>
@@ -2383,10 +2383,10 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Hanya kontroler dengan protokol Xbox yang didukung. Kompatibilitas dengan jenis kontroler lain tidak dijamin.</value>
   </data>
   <data name="GamepadControlSetting_SimulateInputDesc" xml:space="preserve">
-    <value>Simulasikan input papan ketik dan mouse menggunakan kontroler game. Fitur ini memerlukan Starward berjalan dengan hak administrator agar berfungsi dengan benar di dalam game.</value>
+    <value>Simulasikan input papan ketik dan mouse menggunakan kontroler game. Fitur ini memerlukan Starward-N berjalan dengan hak administrator agar berfungsi dengan benar di dalam game.</value>
   </data>
   <data name="GamepadControlSetting_LongPressGuideButtonDesc" xml:space="preserve">
-    <value>Tekan dan tahan tombol Guide untuk membuka jendela utama Starward.</value>
+    <value>Tekan dan tahan tombol Guide untuk membuka jendela utama Starward-N.</value>
   </data>
   <data name="GamepadControlSetting_BothThumbsticksDesc" xml:space="preserve">
     <value>Tekan kedua tombol stik secara bersamaan untuk mengaktifkan simulasi papan ketik dan mouse dengan kontroler.</value>
@@ -2398,7 +2398,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>• Saat memetakan tombol Guide, pintasan bawaan Xbox Game Bar akan dinonaktifkan. Perangkat lunak lain (seperti Steam Big Picture Mode) juga dapat merespons tombol Guide. Jika terjadi konflik, kamu harus menonaktifkan fitur tersebut secara manual.</value>
   </data>
   <data name="GamepadControlSetting_ButtonMappingKeyboardDesc" xml:space="preserve">
-    <value>• Saat memetakan ke tombol papan ketik, masukkan nama tombol sesuai yang tertera di papan ketik, dipisahkan dengan spasi. Misalnya, untuk memetakan tombol ke "Ctrl + Alt + F1", masukkan: "Ctrl Alt F1". Untuk tombol numpad, tambahkan Pad sebelum tombol, seperti: Pad8, Pad+ . Fitur ini memerlukan Starward berjalan dengan hak administrator agar berfungsi dengan benar di dalam game.</value>
+    <value>• Saat memetakan ke tombol papan ketik, masukkan nama tombol sesuai yang tertera di papan ketik, dipisahkan dengan spasi. Misalnya, untuk memetakan tombol ke "Ctrl + Alt + F1", masukkan: "Ctrl Alt F1". Untuk tombol numpad, tambahkan Pad sebelum tombol, seperti: Pad8, Pad+ . Fitur ini memerlukan Starward-N berjalan dengan hak administrator agar berfungsi dengan benar di dalam game.</value>
   </data>
   <data name="GamepadControlSetting_ButtonMappingShareDesc" xml:space="preserve">
     <value>Tombol Share masih memicu tangkapan layar Xbox Game Bar, dan saat ini belum ada solusi yang baik.</value>
@@ -2958,7 +2958,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Progres Mingguan</value>
   </data>
   <data name="Widget_StarwardDailyNote" xml:space="preserve">
-    <value>Starward · Catatan Harian</value>
+    <value>Starward-N · Catatan Harian</value>
   </data>
   <data name="Widget_Updated" xml:space="preserve">
     <value>Diperbarui </value>
@@ -3003,7 +3003,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Tidak ada akun game</value>
   </data>
   <data name="Widget_OpenStarwardBindAHoYoLABAccountAndRefreshTheDailyNoteFirst" xml:space="preserve">
-    <value>Buka Starward, tautkan akun HoYoLAB, dan segarkan catatan harian terlebih dahulu.</value>
+    <value>Buka Starward-N, tautkan akun HoYoLAB, dan segarkan catatan harian terlebih dahulu.</value>
   </data>
   <data name="Widget_AccountRemoved" xml:space="preserve">
     <value>Akun dihapus</value>
@@ -3015,7 +3015,7 @@ Kamu dipersilakan mengirimkan data hasil ekspor ke repositori berikut:</value>
     <value>Catatan harian tidak tersedia</value>
   </data>
   <data name="Widget_StarwardDataServiceIsNotAvailable" xml:space="preserve">
-    <value>Layanan data Starward tidak tersedia.</value>
+    <value>Layanan data Starward-N tidak tersedia.</value>
   </data>
   <data name="Widget_ParametricTransformer" xml:space="preserve">
     <value>Transformer Parametrik</value>

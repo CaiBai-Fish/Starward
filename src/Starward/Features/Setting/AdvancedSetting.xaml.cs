@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32;
@@ -136,7 +136,7 @@ public sealed partial class AdvancedSetting : PageBase
         };
         if (await dialog.ShowAsync() is ContentDialogResult.Primary)
         {
-            await Launcher.LaunchUriAsync(new Uri("https://starward.scighost.com"));
+            await Launcher.LaunchUriAsync(new Uri("https://github.com/CaiBai-Fish/Starward/releases"));
         }
     }
 

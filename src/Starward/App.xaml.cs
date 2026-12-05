@@ -47,7 +47,7 @@ public partial class App : Application
         {
             string logFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward", "log");
             Directory.CreateDirectory(logFolder);
-            logFile = Path.Combine(logFolder, $"Starward_{DateTime.Now:yyMMdd}.log");
+            logFile = Path.Combine(logFolder, $"Starward-N_{DateTime.Now:yyMMdd}.log");
         }
         var sb = new StringBuilder();
         sb.AppendLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] App Crash:");

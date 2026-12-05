@@ -1,4 +1,4 @@
-using Starward.Core.Gacha;
+﻿using Starward.Core.Gacha;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -36,7 +36,7 @@ internal class GachaLogExportFile<T> where T : GachaLogItem
         public string ExportTimestamp { get; set; }
 
         [JsonPropertyName("export_app")]
-        public string ExportApp { get; set; } = "Starward";
+        public string ExportApp { get; set; } = "Starward-N";
 
         [JsonPropertyName("export_app_version")]
         public string ExportAppVersion { get; set; } = AppConfig.AppVersion ?? "";

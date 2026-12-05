@@ -168,7 +168,7 @@ public sealed partial class ScreenshotPage : PageBase
             List<ScreenshotItem> screenshots = new();
             foreach (var folderItem in _folders)
             {
-                var files = Directory.GetFiles(folderItem.Folder);
+                var files = Directory.GetFiles(folderItem.Folder, "*", SearchOption.AllDirectories);
                 foreach (var file in files)
                 {
                     string name = Path.GetFileName(file);
@@ -210,7 +210,7 @@ public sealed partial class ScreenshotPage : PageBase
                 GameBiz.nap => @"ScreenShot",
                 _ => null,
             };
-            if (name is null || relativePath is null)
+            if (relativePath is null && name is null)
             {
                 var config = await _hoyoplayService.GetGameConfigAsync(CurrentGameId);
                 if (config is not null)
@@ -228,10 +228,21 @@ public sealed partial class ScreenshotPage : PageBase
             Directory.CreateDirectory(folder);
             backupFolder = folder;
             string? installPath = GameLauncherService.GetGameInstallPath(CurrentGameId);
-            folder = Path.Join(installPath, relativePath);
-            if (Directory.Exists(folder))
+            if (!string.IsNullOrWhiteSpace(relativePath) && !string.IsNullOrWhiteSpace(installPath))
             {
-                screenshotFolder = folder;
+                folder = Path.Join(installPath, relativePath);
+                if (Directory.Exists(folder))
+                {
+                    screenshotFolder = folder;
+                }
+            }
+            else
+            {
+                string? thirdPartyFolder = GetThirdPartyScreenshotFolder(CurrentGameBiz);
+                if (!string.IsNullOrWhiteSpace(thirdPartyFolder) && Directory.Exists(thirdPartyFolder))
+                {
+                    screenshotFolder = thirdPartyFolder;
+                }
             }
             return (backupFolder, screenshotFolder);
         }
@@ -243,10 +254,27 @@ public sealed partial class ScreenshotPage : PageBase
     }
 
 
+    /// <summary>
+    /// 第三方游戏的官方/游戏内截图目录。
+    /// 终末地截图保存在 Starward 数据目录的 Screenshots\Endfield；蓝色星原在系统的「图片\LSXY_PHOTO」。
+    /// </summary>
+    private static string? GetThirdPartyScreenshotFolder(GameBiz gameBiz)
+    {
+        return gameBiz.Value switch
+        {
+            "endfield_cn" or "endfield_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Starward-N", "Screenshots", "Endfield"),
+            "azurpromilia_cn" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LSXY_PHOTO"),
+            "arknights_cn" or "arknights_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Arknights_Screenshots"),
+            _ => null,
+        };
+    }
+
+
     private FileSystemWatcher CreateFileSystemWatcher(string folder)
     {
         var watcher = new FileSystemWatcher(folder);
         watcher.NotifyFilter = NotifyFilters.FileName;
+        watcher.IncludeSubdirectories = true;
         foreach (var item in ScreenshotHelper.WatcherFilters)
         {
             watcher.Filters.Add(item);

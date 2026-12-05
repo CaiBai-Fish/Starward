@@ -72,7 +72,7 @@ public class UninstallWindow : WindowBase
             new TextBlock().FontWeight(FontWeight.Bold)
                            .FontSize(24)
                            .Foreground(Theme.Palette.Accent)
-                           .Text("Starward"),
+                           .Text("Starward-N"),
             new TextBlock().FontSize(13)
                            .Foreground(Theme.Palette.DisabledAccent)
                            .Text(Lang.GameLauncherForMiHoYo));
@@ -292,7 +292,7 @@ public class UninstallWindow : WindowBase
 
                 if (CheckBox_CacheData.IsChecked is null or false)
                 {
-                    string cacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward");
+                    string cacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N");
                     if (Directory.Exists(cacheFolder))
                     {
                         Directory.Delete(cacheFolder, true);
@@ -332,12 +332,12 @@ public class UninstallWindow : WindowBase
 
     private static void ClearShortcut()
     {
-        string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Starward.lnk");
+        string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Starward-N.lnk");
         if (File.Exists(lnk))
         {
             File.Delete(lnk);
         }
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Starward");
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Starward-N");
         if (Directory.Exists(folder))
         {
             Directory.Delete(folder, true);

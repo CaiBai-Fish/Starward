@@ -1,4 +1,4 @@
-﻿#define _CRT_SECURE_NO_WARNINGS
+#define _CRT_SECURE_NO_WARNINGS
 
 #include <filesystem>
 #include <string>
@@ -22,7 +22,7 @@ int wmain(int argc, wchar_t* argv[])
 			std::string version_text = ini.Get("", "version", "");
 			if (!version_text.empty())
 			{
-				std::filesystem::path target_exe = base_folder / ("app-" + version_text) / "Starward.exe";
+				std::filesystem::path target_exe = base_folder / ("app-" + version_text) / "Starward-N.exe";
 				if (std::filesystem::exists(target_exe))
 				{
 					run_exe = target_exe;
@@ -46,7 +46,7 @@ int wmain(int argc, wchar_t* argv[])
 					continue;
 				}
 
-				std::filesystem::path exe = folder.path() / L"Starward.exe";
+				std::filesystem::path exe = folder.path() / L"Starward-N.exe";
 				if (std::filesystem::exists(exe))
 				{
 					std::filesystem::file_time_type time = std::filesystem::last_write_time(exe);
@@ -87,10 +87,10 @@ int wmain(int argc, wchar_t* argv[])
 	else
 	{
 		SetProcessDPIAware();
-		int ok = MessageBox(NULL, L"Starward files not found.\r\nWould you like to download it now?\r\nhttps://github.com/Scighost/Starward", L"Starward", MB_ICONWARNING | MB_OKCANCEL);
+		int ok = MessageBox(NULL, L"Starward-N files not found.\r\nWould you like to download it now?\r\nhttps://github.com/CaiBai-Fish/Starward", L"Starward-N", MB_ICONWARNING | MB_OKCANCEL);
 		if (ok == IDOK)
 		{
-			ShellExecute(NULL, NULL, L"https://github.com/Scighost/Starward", NULL, NULL, SW_SHOWNORMAL);
+			ShellExecute(NULL, NULL, L"https://github.com/CaiBai-Fish/Starward", NULL, NULL, SW_SHOWNORMAL);
 		}
 	}
 }

@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>Версия вашей операционной системы ниже Windows 10 1809 (сборка 17763). Пожалуйста, обновите Windows до последней версии, чтобы продолжить установку Starward.</value>
+    <value>Версия вашей операционной системы ниже Windows 10 1809 (сборка 17763). Пожалуйста, обновите Windows до последней версии, чтобы продолжить установку Starward-N.</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>Программа установки уже запущена.</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Установщик Starward</value>
+    <value>Установщик Starward-N</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward, запуск!</value>
+    <value>Starward-N, запуск!</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>Игровой лаунчер miHoYo</value>
@@ -151,7 +151,7 @@
     <value>Во время установки произошла ошибка</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Деинсталлятор Starward</value>
+    <value>Деинсталлятор Starward-N</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>Удаление завершено</value>
@@ -181,7 +181,7 @@
     <value>Все файлы можно безопасно удалить</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Обновление Starward</value>
+    <value>Обновление Starward-N</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>Обновить</value>
@@ -193,7 +193,7 @@
     <value>Во время обновления произошла ошибка</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>Обнаружено, что Starward ({0}) запущен. Принудительно закрыть?</value>
+    <value>Обнаружено, что Starward-N ({0}) запущен. Принудительно закрыть?</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>Я прочитал и согласен с Политикой конфиденциальности</value>

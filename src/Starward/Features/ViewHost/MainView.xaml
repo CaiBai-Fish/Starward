@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <UserControl x:Class="Starward.Features.ViewHost.MainView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -110,6 +110,19 @@
                     <NavigationViewItem.Content>
                         <Border Height="40">
                             <TextBlock x:Name="TextBlock_HoyolabToolbox" VerticalAlignment="Center" />
+                        </Border>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  森空岛工具箱  -->
+                <NavigationViewItem Name="NavigationViewItem_EndfieldToolbox"
+                                    Tag="EndfieldToolboxPage"
+                                    ToolTipService.ToolTip="森空岛工具箱">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xF133;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.Content>
+                        <Border Height="40">
+                            <TextBlock VerticalAlignment="Center" Text="森空岛工具箱" />
                         </Border>
                     </NavigationViewItem.Content>
                 </NavigationViewItem>

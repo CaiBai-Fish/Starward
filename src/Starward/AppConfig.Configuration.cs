@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using Starward.Features.Database;
 using Starward.GameInstall;
 using Starward.Helpers;
@@ -20,6 +20,12 @@ public static partial class AppConfig
     public static string? StarwardPortableLauncherExecutePath { get; private set; }
 
     public static string AppVersion { get; private set; }
+
+    public const string AppName = "Starward-N";
+
+    public const string UpdateRepositoryOwner = "CaiBai-Fish";
+
+    public const string UpdateRepositoryName = "Starward";
 
     public static InstallType InstallType { get; set; }
 
@@ -52,7 +58,7 @@ public static partial class AppConfig
             IsAppInRemovableStorage = DriveHelper.IsDeviceRemovableOrOnUSB(AppContext.BaseDirectory);
 
             string? parentFolder = new DirectoryInfo(AppContext.BaseDirectory).Parent?.FullName;
-            string portableExe = Path.Join(parentFolder, "Starward.exe");
+            string portableExe = Path.Join(parentFolder, "Starward-N.exe");
             string portableVersion = Path.Join(parentFolder, "version.ini");
 
             if (Directory.Exists(parentFolder) && (File.Exists(portableExe) || File.Exists(portableVersion)))
@@ -125,7 +131,7 @@ public static partial class AppConfig
         }
         catch (Exception ex)
         {
-            User32.MessageBox(HWND.NULL, $"{Lang.AppConfig_AnUnknownIssueOccurredDuringInitialization}\n{ex.Message}", "Starward", User32.MB_FLAGS.MB_OK);
+            User32.MessageBox(HWND.NULL, $"{Lang.AppConfig_AnUnknownIssueOccurredDuringInitialization}\n{ex.Message}", AppName, User32.MB_FLAGS.MB_OK);
             ClipboardHelper.SetText(ex.ToString());
             Environment.Exit(0);
         }
@@ -155,7 +161,7 @@ public static partial class AppConfig
             Serilog.Log.Error("No permission to folder: {Folder}", folder);
             return;
         }
-        User32.MessageBox(HWND.NULL, $"{Lang.NoPermissionWindow_NoPermissionToFolderRestartOrClose}\n{folder}", "Starward", User32.MB_FLAGS.MB_OK);
+        User32.MessageBox(HWND.NULL, $"{Lang.NoPermissionWindow_NoPermissionToFolderRestartOrClose}\n{folder}", AppName, User32.MB_FLAGS.MB_OK);
     }
 
 

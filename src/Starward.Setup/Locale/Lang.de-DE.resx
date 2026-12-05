@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>Ihre Betriebssystemversion ist älter als Windows 10 1809 (Build 17763). Bitte aktualisieren Sie Windows auf die neueste Version, um die Installation von Starward fortzusetzen.</value>
+    <value>Ihre Betriebssystemversion ist älter als Windows 10 1809 (Build 17763). Bitte aktualisieren Sie Windows auf die neueste Version, um die Installation von Starward-N fortzusetzen.</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>Ein Installationsprogramm wird bereits ausgeführt.</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>Starward-Installationsprogramm</value>
+    <value>Starward-N-Installationsprogramm</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward, starten!</value>
+    <value>Starward-N, starten!</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>miHoYo-Spielstarter</value>
@@ -151,7 +151,7 @@
     <value>Während der Installation ist ein Fehler aufgetreten</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>Starward-Deinstallationsprogramm</value>
+    <value>Starward-N-Deinstallationsprogramm</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>Deinstallation abgeschlossen</value>
@@ -181,7 +181,7 @@
     <value>Alle Dateien können sicher gelöscht werden.</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>Starward-Aktualisierungsprogramm</value>
+    <value>Starward-N-Aktualisierungsprogramm</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>Aktualisieren</value>
@@ -193,7 +193,7 @@
     <value>Während der Aktualisierung ist ein Fehler aufgetreten</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>Starward ({0}) wird ausgeführt. Soll es zwangsweise beendet werden?</value>
+    <value>Starward-N ({0}) wird ausgeführt. Soll es zwangsweise beendet werden?</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>Ich habe die Datenschutzerklärung gelesen und stimme ihr zu</value>

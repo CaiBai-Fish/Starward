@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="OSVersionLessThan17763" xml:space="preserve">
-    <value>เวอร์ชันระบบปฏิบัติการของคุณต่ำกว่า Windows 10 1809 (Build 17763) กรุณาอัปเกรดเป็น Windows เวอร์ชันล่าสุดเพื่อดำเนินการติดตั้ง Starward ต่อไป</value>
+    <value>เวอร์ชันระบบปฏิบัติการของคุณต่ำกว่า Windows 10 1809 (Build 17763) กรุณาอัปเกรดเป็น Windows เวอร์ชันล่าสุดเพื่อดำเนินการติดตั้ง Starward-N ต่อไป</value>
   </data>
   <data name="ASetupIsAlreadyRunning" xml:space="preserve">
     <value>มีโปรแกรมติดตั้งกำลังทำงานอยู่แล้ว</value>
   </data>
   <data name="StarwardSetup" xml:space="preserve">
-    <value>โปรแกรมติดตั้ง Starward</value>
+    <value>โปรแกรมติดตั้ง Starward-N</value>
   </data>
   <data name="StarwardLaunch" xml:space="preserve">
-    <value>Starward, เปิดใช้งาน!</value>
+    <value>Starward-N, เปิดใช้งาน!</value>
   </data>
   <data name="GameLauncherForMiHoYo" xml:space="preserve">
     <value>ตัวเปิดเกม miHoYo</value>
@@ -151,7 +151,7 @@
     <value>เกิดข้อผิดพลาดระหว่างการติดตั้ง</value>
   </data>
   <data name="StarwardUninstaller" xml:space="preserve">
-    <value>โปรแกรมถอนการติดตั้ง Starward</value>
+    <value>โปรแกรมถอนการติดตั้ง Starward-N</value>
   </data>
   <data name="UninstallationComplete" xml:space="preserve">
     <value>ถอนการติดตั้งเสร็จสมบูรณ์</value>
@@ -181,7 +181,7 @@
     <value>ไฟล์ทั้งหมดสามารถลบได้อย่างปลอดภัย</value>
   </data>
   <data name="StarwardUpdater" xml:space="preserve">
-    <value>โปรแกรมอัปเดต Starward</value>
+    <value>โปรแกรมอัปเดต Starward-N</value>
   </data>
   <data name="Update" xml:space="preserve">
     <value>อัปเดต</value>
@@ -193,7 +193,7 @@
     <value>เกิดข้อผิดพลาดระหว่างการอัปเดต</value>
   </data>
   <data name="StarwardIsRunningForceClose" xml:space="preserve">
-    <value>ตรวจพบว่า Starward ({0}) กำลังทำงานอยู่ ต้องการบังคับปิดหรือไม่?</value>
+    <value>ตรวจพบว่า Starward-N ({0}) กำลังทำงานอยู่ ต้องการบังคับปิดหรือไม่?</value>
   </data>
   <data name="IHaveReadAndAgreeToThePrivacyPolicy" xml:space="preserve">
     <value>ฉันได้อ่านและยอมรับนโยบายความเป็นส่วนตัว</value>

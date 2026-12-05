@@ -1,4 +1,4 @@
-using Starward.Core.Gacha.Genshin;
+﻿using Starward.Core.Gacha.Genshin;
 using Starward.Core.Gacha.StarRail;
 using Starward.Core.Gacha.ZZZ;
 using System;
@@ -74,7 +74,7 @@ public class UIGF4FileInfo
     public UIGF4FileInfo()
     {
         ExportTimestamp = DateTimeOffset.Now.ToUnixTimeSeconds();
-        ExportApp = "Starward";
+        ExportApp = "Starward-N";
         ExportAppVersion = AppConfig.AppVersion;
     }
 

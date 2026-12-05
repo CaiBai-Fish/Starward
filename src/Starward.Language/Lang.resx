@@ -196,7 +196,7 @@
     <value>Cancel</value>
   </data>
   <data name="SelectDirectoryPage_FirstUse" xml:space="preserve">
-    <value>It seems to be your first time using {Starward}.</value>
+    <value>It seems to be your first time using {Starward-N}.</value>
   </data>
   <data name="SelectGamePage_GoToLauncher" xml:space="preserve">
     <value>Go to Launcher</value>
@@ -205,7 +205,7 @@
     <value>Select Folder</value>
   </data>
   <data name="SelectGamePage_SomeGame" xml:space="preserve">
-    <value>{Starward} supports some {miHoYo/HoYoverse} games, please select your target below, you can also change it at any time after entering the launcher.</value>
+    <value>{Starward-N} supports some {miHoYo/HoYoverse} games, please select your target below, you can also change it at any time after entering the launcher.</value>
   </data>
   <data name="SelectGamePage_TheLastStep" xml:space="preserve">
     <value>The last step ~</value>
@@ -938,7 +938,7 @@ closing the program during decompression will cause game file corruption.</value
     <value>Disclaimer</value>
   </data>
   <data name="HoyolabToolboxPage_DisclaimerContent" xml:space="preserve">
-    <value>The features of this page requires you to log in to your Hyperion/HoYoLAB account, and Starward will save your login credentials (Cookie) and impersonate you to send requests to miHoYo's server. This method is risky and we are not responsible if your account is abnormal or banned as a result.
+    <value>The features of this page requires you to log in to your Hyperion/HoYoLAB account, and Starward-N will save your login credentials (Cookie) and impersonate you to send requests to miHoYo's server. This method is risky and we are not responsible if your account is abnormal or banned as a result.
 
 Do you accept the risk and continue to use it?</value>
   </data>
@@ -1178,7 +1178,7 @@ Do you accept the risk and continue to use it?</value>
     <value>URL Protocol (Experimental)</value>
   </data>
   <data name="SettingPage_URLProtocolDesc" xml:space="preserve">
-    <value>Other software can use some of Starward's features through the URL protocol.</value>
+    <value>Other software can use some of Starward-N's features through the URL protocol.</value>
   </data>
   <data name="SettingPage_RegisterURLProtocol" xml:space="preserve">
     <value>Register URL Protocol</value>
@@ -1278,7 +1278,7 @@ Do you accept the risk and continue to use it?</value>
     <value>Network Test</value>
   </data>
   <data name="SelectLanguagePage_AreYouAbleToReceiveUpdatesForStarward" xml:space="preserve">
-    <value>Are you able to receive updates for Starward?</value>
+    <value>Are you able to receive updates for Starward-N?</value>
   </data>
   <data name="SelectDirectoryPage_PleaseSelectAFolderToStoreYourPersonalData" xml:space="preserve">
     <value>Please select a folder to store your personal data, it is very important!</value>
@@ -1299,7 +1299,7 @@ Do you accept the risk and continue to use it?</value>
     <value>Pure Fiction</value>
   </data>
   <data name="AppearanceSettingPage_HelpUsTranslateStarward" xml:space="preserve">
-    <value>Help us translate Starward</value>
+    <value>Help us translate Starward-N</value>
   </data>
   <data name="FileSettingPage_Cache" xml:space="preserve">
     <value>Cache</value>
@@ -1828,10 +1828,10 @@ Do you accept the risk and continue to use it?</value>
     <value>Incompatibility Notice</value>
   </data>
   <data name="PreDownloadDialog_IncompatibilityNoticeContent" xml:space="preserve">
-    <value>The pre-install files of Starward and HoYoPlay (miHoYo Launcher) are incompatible and cannot recognize each other.</value>
+    <value>The pre-install files of Starward-N and HoYoPlay (miHoYo Launcher) are incompatible and cannot recognize each other.</value>
   </data>
   <data name="WelcomeView_DearPlayerWelcomeToStarward" xml:space="preserve">
-    <value>Dear Player, welcome to Starward!</value>
+    <value>Dear Player, welcome to Starward-N!</value>
   </data>
   <data name="WelcomeView_WelcomeToStarwardDescription" xml:space="preserve">
     <value>This is a launcher designed specifically for HoYoverse games, helping you easily manage your games and enjoy a better experience.</value>
@@ -1855,16 +1855,16 @@ Do you accept the risk and continue to use it?</value>
     <value>Installed</value>
   </data>
   <data name="WelcomeView_StarwardStart" xml:space="preserve">
-    <value>Starward, Start!</value>
+    <value>Starward-N, Start!</value>
   </data>
   <data name="GameSelector_ClickToSelectOrSwitchGame" xml:space="preserve">
     <value>Click to select or switch game.</value>
   </data>
   <data name="GameLauncherSettingDialog_UninstallGameUserDataFolderWarning" xml:space="preserve">
-    <value>The Starward data folder is inside the game folder and will be deleted along with it. Please change the data folder location in the settings page and try again.</value>
+    <value>The Starward-N data folder is inside the game folder and will be deleted along with it. Please change the data folder location in the settings page and try again.</value>
   </data>
   <data name="GameLauncherSettingDialog_UninstallGameStarwardProgramFolderWarning" xml:space="preserve">
-    <value>The Starward program is inside the game folder and will be deleted along with the game. Please move the program out of the game folder and try again.</value>
+    <value>The Starward-N program is inside the game folder and will be deleted along with the game. Please move the program out of the game folder and try again.</value>
   </data>
   <data name="CloudGameButton_CloudGame" xml:space="preserve">
     <value>Cloud Game</value>
@@ -2152,7 +2152,7 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>High Dynamic Range</value>
   </data>
   <data name="WelcomeView_IfStarwardTakesALongTimeToStartItIsRecommendedToDisableSmartAppControlInWindowsSecurity" xml:space="preserve">
-    <value>If Starward takes a long time to start, it is recommended to disable Smart App Control in Windows Security.</value>
+    <value>If Starward-N takes a long time to start, it is recommended to disable Smart App Control in Windows Security.</value>
   </data>
   <data name="WelcomeView_OpenWindowsSecurity" xml:space="preserve">
     <value>Open Windows Security</value>
@@ -2161,7 +2161,7 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>Learn More</value>
   </data>
   <data name="WelcomeView_NetworkErrorYouCanContinueUsingStarwardButYouWonTReceiveFutureUpdates" xml:space="preserve">
-    <value>Network error. You can continue using Starward, but you won't receive future updates.</value>
+    <value>Network error. You can continue using Starward-N, but you won't receive future updates.</value>
   </data>
   <data name="MainView_CheckSystemProxy_SystemProxyIsEnabled" xml:space="preserve">
     <value>System proxy is enabled.</value>
@@ -2344,7 +2344,7 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>Change Folder</value>
   </data>
   <data name="HotkeySetting_SingleKeyShortcutsTips" xml:space="preserve">
-    <value>If you register single-key shortcuts (F1–F12), you need to run Starward with administrator privileges; otherwise, the shortcuts may not work in the game.</value>
+    <value>If you register single-key shortcuts (F1–F12), you need to run Starward-N with administrator privileges; otherwise, the shortcuts may not work in the game.</value>
   </data>
   <data name="SettingPage_KeyboardShortcuts" xml:space="preserve">
     <value>Keyboard Shortcuts</value>
@@ -2383,10 +2383,10 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>Only Xbox protocol controllers are supported. Compatibility with other types of controllers is not guaranteed.</value>
   </data>
   <data name="GamepadControlSetting_SimulateInputDesc" xml:space="preserve">
-    <value>Simulate keyboard and mouse input using a game controller. This feature requires Starward to run with administrator privileges to work correctly in games.</value>
+    <value>Simulate keyboard and mouse input using a game controller. This feature requires Starward-N to run with administrator privileges to work correctly in games.</value>
   </data>
   <data name="GamepadControlSetting_LongPressGuideButtonDesc" xml:space="preserve">
-    <value>Press and hold the Guide button to open the Starward main window.</value>
+    <value>Press and hold the Guide button to open the Starward-N main window.</value>
   </data>
   <data name="GamepadControlSetting_BothThumbsticksDesc" xml:space="preserve">
     <value>Press both thumbstick buttons simultaneously to activate controller-based keyboard and mouse simulation.</value>
@@ -2398,7 +2398,7 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>• When mapping the Guide button, the default Xbox Game Bar shortcut will be disabled. Other software (such as Steam Big Picture Mode) may also respond to the Guide button. If conflicts occur, you must manually disable those features.</value>
   </data>
   <data name="GamepadControlSetting_ButtonMappingKeyboardDesc" xml:space="preserve">
-    <value>• When mapping to keyboard keys, enter the key names as they appear on the keyboard, separated by spaces. For example, to map a button to "Ctrl + Alt + F1", input: "Ctrl Alt F1". For numpad keys, add Pad before the key, such as: Pad8, Pad+ . This feature requires Starward to run with administrator privileges to work correctly in games.</value>
+    <value>• When mapping to keyboard keys, enter the key names as they appear on the keyboard, separated by spaces. For example, to map a button to "Ctrl + Alt + F1", input: "Ctrl Alt F1". For numpad keys, add Pad before the key, such as: Pad8, Pad+ . This feature requires Starward-N to run with administrator privileges to work correctly in games.</value>
   </data>
   <data name="GamepadControlSetting_ButtonMappingShareDesc" xml:space="preserve">
     <value>The Share button still triggers Xbox Game Bar screenshots, and there's currently no good solution.</value>
@@ -3000,7 +3000,7 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>No game account</value>
   </data>
   <data name="Widget_OpenStarwardBindAHoYoLABAccountAndRefreshTheDailyNoteFirst" xml:space="preserve">
-    <value>Open Starward, bind a HoYoLAB account and refresh the daily note first.</value>
+    <value>Open Starward-N, bind a HoYoLAB account and refresh the daily note first.</value>
   </data>
   <data name="Widget_AccountRemoved" xml:space="preserve">
     <value>Account removed</value>
@@ -3027,10 +3027,10 @@ You are welcome to submit the exported data to the following repository:</value>
     <value>This server does not support daily notes.</value>
   </data>
   <data name="Widget_StarwardDailyNote" xml:space="preserve">
-    <value>Starward · Daily Note</value>
+    <value>Starward-N · Daily Note</value>
   </data>
   <data name="Widget_StarwardDataServiceIsNotAvailable" xml:space="preserve">
-    <value>Starward data service is not available.</value>
+    <value>Starward-N data service is not available.</value>
   </data>
   <data name="Widget_ReservePower" xml:space="preserve">
     <value>Reserve Power</value>
@@ -3127,5 +3127,143 @@ You are welcome to submit the exported data to the following repository:</value>
   </data>
   <data name="AdvancedSetting_ItIsAlreadyAnInstalledVersionOrRunningOnARemovableStorageDeviceSoNoConversionIsNeeded" xml:space="preserve">
     <value>It is already an installed version or running on a removable storage device, so no conversion is needed.</value>
+  </data>
+  <data name="HoyolabToolboxPage_RogueTourn" xml:space="preserve">
+    <value>Divergent Universe</value>
+  </data>
+  <data name="RogueTournPage_SeasonLevel" xml:space="preserve">
+    <value>Fitting Level</value>
+  </data>
+  <data name="RogueTournPage_WeeklyScore" xml:space="preserve">
+    <value>Weekly Extra Fitting Value</value>
+  </data>
+  <data name="RogueTournPage_CurrentStarLevel" xml:space="preserve">
+    <value>Current Star Level</value>
+  </data>
+  <data name="RogueTournPage_RewardStatus" xml:space="preserve">
+    <value>Reward Status</value>
+  </data>
+  <data name="RogueTournPage_PossibilityGallery" xml:space="preserve">
+    <value>Possibility Gallery</value>
+  </data>
+  <data name="RogueTournPage_SeasonTask" xml:space="preserve">
+    <value>Steady Array</value>
+  </data>
+  <data name="RogueTournPage_TitanProgress" xml:space="preserve">
+    <value>Titans</value>
+  </data>
+  <data name="RogueTournPage_WeeklyFirstClear" xml:space="preserve">
+    <value>Weekly First Clear</value>
+  </data>
+  <data name="RogueTournPage_Claimed" xml:space="preserve">
+    <value>Claimed</value>
+  </data>
+  <data name="RogueTournPage_Unclaimed" xml:space="preserve">
+    <value>Unclaimed</value>
+  </data>
+  <data name="RogueTournPage_NormalCalculation" xml:space="preserve">
+    <value>Normal Calculation</value>
+  </data>
+  <data name="RogueTournPage_WeeklyCalculation" xml:space="preserve">
+    <value>Periodic Calculation</value>
+  </data>
+  <data name="RogueTournPage_CurrentWeek" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="RogueTournPage_LastWeek" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="RogueTournPage_Team" xml:space="preserve">
+    <value>Exploration Team</value>
+  </data>
+  <data name="RogueTournPage_Persona" xml:space="preserve">
+    <value>Persona</value>
+  </data>
+  <data name="RogueTournPage_WeightedCurios" xml:space="preserve">
+    <value>Weighted Curios</value>
+  </data>
+  <data name="RogueTournPage_Formulas" xml:space="preserve">
+    <value>Expanded Equations</value>
+  </data>
+  <data name="RogueTournPage_Rooms" xml:space="preserve">
+    <value>Stages</value>
+  </data>
+  <data name="RogueTournPage_NoRecord" xml:space="preserve">
+    <value>No challenge records</value>
+  </data>
+  <data name="RogueTournPage_SeasonTitle" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="HoyolabToolboxPage_GridFight" xml:space="preserve">
+    <value>Currency Wars</value>
+  </data>
+  <data name="GridFightPage_SeasonLevel" xml:space="preserve">
+    <value>Promotion Level</value>
+  </data>
+  <data name="GridFightPage_WeeklyScore" xml:space="preserve">
+    <value>Weekly Score</value>
+  </data>
+  <data name="GridFightPage_Division" xml:space="preserve">
+    <value>Rank</value>
+  </data>
+  <data name="GridFightPage_DataBank" xml:space="preserve">
+    <value>Data Bank</value>
+  </data>
+  <data name="GridFightPage_TraitLink" xml:space="preserve">
+    <value>Bond Link</value>
+  </data>
+  <data name="GridFightPage_ExpectedProfit" xml:space="preserve">
+    <value>Expected Profit</value>
+  </data>
+  <data name="GridFightPage_ModeStandard" xml:space="preserve">
+    <value>Standard Game</value>
+  </data>
+  <data name="GridFightPage_ModePromotion" xml:space="preserve">
+    <value>Quick Game</value>
+  </data>
+  <data name="GridFightPage_TeamHp" xml:space="preserve">
+    <value>Team HP</value>
+  </data>
+  <data name="GridFightPage_TotalCoin" xml:space="preserve">
+    <value>Total Economy</value>
+  </data>
+  <data name="GridFightPage_LineupCoin" xml:space="preserve">
+    <value>Lineup Value</value>
+  </data>
+  <data name="GridFightPage_FrontRoles" xml:space="preserve">
+    <value>Front</value>
+  </data>
+  <data name="GridFightPage_BackRoles" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="GridFightPage_Trial" xml:space="preserve">
+    <value>Trial</value>
+  </data>
+  <data name="GridFightPage_Traits" xml:space="preserve">
+    <value>Bonds</value>
+  </data>
+  <data name="GridFightPage_Portals" xml:space="preserve">
+    <value>Investment Environment</value>
+  </data>
+  <data name="GridFightPage_SpotLights" xml:space="preserve">
+    <value>Protagonist Aura</value>
+  </data>
+  <data name="GridFightPage_Augments" xml:space="preserve">
+    <value>Investment Strategy</value>
+  </data>
+  <data name="GridFightPage_Damage" xml:space="preserve">
+    <value>Damage Stats</value>
+  </data>
+  <data name="GridFightPage_NoRecord" xml:space="preserve">
+    <value>No records</value>
+  </data>
+  <data name="GridFightPage_ArchiveRecord" xml:space="preserve">
+    <value>Challenge Records</value>
+  </data>
+  <data name="RogueTournPage_LatestWeeklyDifficulty" xml:space="preserve">
+    <value>Latest Weekly Clear</value>
+  </data>
+  <data name="UpdatePage_ChangelogLoadFailed" xml:space="preserve">
+    <value>Failed to load the changelog. Check your network connection and try again.</value>
   </data>
 </root>

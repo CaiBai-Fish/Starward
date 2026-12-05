@@ -39,7 +39,7 @@ public sealed partial class MainWindow : WindowBase
 
     private void InitializeMainWindow()
     {
-        Title = "Starward";
+        Title = AppConfig.AppName;
         AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
