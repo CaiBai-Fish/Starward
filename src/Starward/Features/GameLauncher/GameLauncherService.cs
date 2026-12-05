@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Net;
@@ -53,6 +53,9 @@ internal partial class GameLauncherService
     private readonly ManjuuLauncherClient _manjuuLauncherClient = AppConfig.GetService<ManjuuLauncherClient>();
 
     private readonly YostarGameClient _yostarGameClient = AppConfig.GetService<YostarGameClient>();
+
+
+    private readonly YostarGameInstallService _yostarGameInstallService = AppConfig.GetService<YostarGameInstallService>();
 
 
     private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
@@ -252,6 +255,38 @@ internal partial class GameLauncherService
     /// </summary>
     public async Task StartThirdPartyDownloadAsync(GameBiz gameBiz, string installPath, CancellationToken cancellationToken = default)
     {
+        if (gameBiz.Value is "arknights_global")
+        {
+            GameInstallProgress yostarProgress = new()
+            {
+                LauncherConfig = new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
+                GameId = new GameId(gameBiz.Value, gameBiz),
+                InstallPath = installPath,
+                Operation = GameInstallOperation.Install,
+                Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                State = RunnerState.Running,
+                Step = RunnerStep.Pending,
+                ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes,
+            };
+            _thirdPartyInstallTasks[gameBiz.Value] = yostarProgress;
+            try
+            {
+                WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(yostarProgress));
+                await _yostarGameInstallService.DownloadAsync(installPath, yostarProgress, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                yostarProgress.State = RunnerState.Error;
+                yostarProgress.ErrorMessage = ex.Message;
+                throw;
+            }
+            finally
+            {
+                _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, yostarProgress));
+            }
+            return;
+        }
+
         List<HypergryphPackagePart> parts = [];
         string? latestVersion = null;
         if (gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn")

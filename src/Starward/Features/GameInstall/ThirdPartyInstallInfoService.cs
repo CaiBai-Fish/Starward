@@ -139,6 +139,9 @@ public class ThirdPartyInstallInfoService
             if (gameId.GameBiz.Value is "arknights_global")
             {
                 YostarGameConfig config = await _yostarGameClient.GetGameConfigAsync(cancellation);
+                YostarCdnInfo cdn = await _yostarGameClient.GetCdnAsync(cancellation);
+                string manifestUrl = await _yostarGameClient.GetManifestUrlAsync(config.LatestVersion, config.LatestFilePath, cancellation);
+                YostarManifest manifest = await _yostarGameClient.GetManifestAsync(manifestUrl, cancellation);
                 return new GamePackage
                 {
                     GameId = gameId,
@@ -147,7 +150,12 @@ public class ThirdPartyInstallInfoService
                         Major = new GamePackageResource
                         {
                             Version = config.LatestVersion,
-                            GamePackages = [],
+                            GamePackages = manifest.Files.Select(file => new GamePackageFile
+                            {
+                                Url = YostarGameClient.BuildFileUrl(cdn.PrimaryCdn, manifest.Source, file.Path),
+                                Size = file.Size,
+                                DecompressedSize = file.Size,
+                            }).ToList(),
                             AudioPackages = [],
                             ResListUrl = "",
                         },

@@ -12,7 +12,40 @@ public sealed class YostarGameConfig
 
     public string StartExeName { get; set; } = "";
 
+    public List<string> StartParams { get; set; } = [];
+
     public string DecompressionSize { get; set; } = "";
+
+    public string UninstallScript { get; set; } = "";
+
+
+    public bool IsEmpty => string.IsNullOrWhiteSpace(LatestVersion);
+}
+
+
+public sealed class YostarCdnInfo
+{
+    public string PrimaryCdn { get; set; } = "";
+
+    public string BackupCdn { get; set; } = "";
+}
+
+
+public sealed class YostarManifest
+{
+    public string Source { get; set; } = "";
+
+    public List<YostarManifestFile> Files { get; set; } = [];
+}
+
+
+public sealed class YostarManifestFile
+{
+    public string Path { get; set; } = "";
+
+    public string Hash { get; set; } = "";
+
+    public long Size { get; set; }
 }
 
 

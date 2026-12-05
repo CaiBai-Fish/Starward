@@ -31,6 +31,12 @@ public static class YostarGameConstants
 
     public const string GameDirectoryName = "Arknights_EN";
 
+    public const string StartExeName = "Arknights";
+
+    public const string ManifestFileName = "manifest.json";
+
+    public const string ConfigFileName = "game-launcher-config.json";
+
 
     public static YostarGameProfile ArknightsEN { get; } = new(
         "arknights_global",

@@ -18,6 +18,9 @@ public sealed class YostarGameClient
     }
 
 
+    public HttpClient HttpClient => _httpClient;
+
+
     private static string CreateAuthorization(string data = "")
     {
         long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -127,5 +130,86 @@ public sealed class YostarGameClient
     {
         JsonElement data = await GetDataAsync("/api/launcher/base/config", cancellationToken);
         return data.TryGetProperty("launcher_background_img", out JsonElement background) ? background.GetString() : null;
+    }
+
+
+    /// <summary>
+    /// 下载 CDN（主/备）。
+    /// </summary>
+    public async Task<YostarCdnInfo> GetCdnAsync(CancellationToken cancellationToken = default)
+    {
+        JsonElement data = await GetDataAsync("/api/launcher/advanced/game/download/cdn", cancellationToken);
+        return new YostarCdnInfo
+        {
+            PrimaryCdn = data.TryGetProperty("primary_cdn", out JsonElement primary) ? primary.GetString() ?? "" : "",
+            BackupCdn = data.TryGetProperty("back_up_cdn", out JsonElement backup) ? backup.GetString() ?? "" : "",
+        };
+    }
+
+
+    /// <summary>
+    /// 获取 manifest 的临时签名 URL。
+    /// </summary>
+    public async Task<string> GetManifestUrlAsync(string version, string filePath, CancellationToken cancellationToken = default)
+    {
+        string url = $"/api/launcher/game/config/json?version={Uri.EscapeDataString(version)}&file_path={Uri.EscapeDataString(filePath)}";
+        JsonElement data = await GetDataAsync(url, cancellationToken);
+        return data.TryGetProperty("url", out JsonElement manifestUrl) ? manifestUrl.GetString() ?? "" : "";
+    }
+
+
+    /// <summary>
+    /// 拉取 manifest（静态 CDN 文件，无需签名头）。
+    /// </summary>
+    public async Task<YostarManifest> GetManifestAsync(string url, CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        JsonElement root = document.RootElement;
+        YostarManifest manifest = new()
+        {
+            Source = root.TryGetProperty("source", out JsonElement source) ? source.GetString() ?? "" : "",
+        };
+        if (root.TryGetProperty("file", out JsonElement files) && files.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement item in files.EnumerateArray())
+            {
+                string sizeText = item.TryGetProperty("size", out JsonElement size)
+                    ? (size.ValueKind is JsonValueKind.String ? size.GetString() ?? "0" : size.GetRawText())
+                    : "0";
+                manifest.Files.Add(new YostarManifestFile
+                {
+                    Path = item.TryGetProperty("path", out JsonElement path) ? path.GetString() ?? "" : "",
+                    Hash = item.TryGetProperty("hash", out JsonElement hash) ? hash.GetString() ?? "" : "",
+                    Size = long.TryParse(sizeText, out long parsed) ? parsed : 0,
+                });
+            }
+        }
+        return manifest;
+    }
+
+
+    public async Task<YostarManifest> GetLatestManifestAsync(CancellationToken cancellationToken = default)
+    {
+        YostarGameConfig config = await GetGameConfigAsync(cancellationToken);
+        string url = await GetManifestUrlAsync(config.LatestVersion, config.LatestFilePath, cancellationToken);
+        return await GetManifestAsync(url, cancellationToken);
+    }
+
+
+    public static string BuildFileUrl(string cdn, string source, string path)
+    {
+        // manifest 中存在包含 '#' 等字符的资源文件名，必须编码最后一段，否则会被当作 fragment。
+        string relative = $"{source.Trim('/')}/{path.TrimStart('/')}";
+        int index = relative.LastIndexOf('/');
+        if (index < 0)
+        {
+            return $"{cdn.TrimEnd('/')}/{Uri.EscapeDataString(relative)}";
+        }
+        string directory = relative[..index];
+        string fileName = relative[(index + 1)..];
+        return $"{cdn.TrimEnd('/')}/{directory}/{Uri.EscapeDataString(fileName)}";
     }
 }
