@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using Starward.Helpers;
@@ -160,7 +160,7 @@ internal class SetupService
         string updateFolder = Path.Combine(AppConfig.CacheFolder, "update");
         Directory.CreateDirectory(updateFolder);
 
-        string updaterCacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward", "update");
+        string updaterCacheFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "update");
         if (!string.Equals(updateFolder, updaterCacheFolder, StringComparison.OrdinalIgnoreCase))
         {
             _logger.LogWarning("Update cache folder ({folder}) differs from the updater cache folder ({updaterFolder}), the updater may download the files again.", updateFolder, updaterCacheFolder);

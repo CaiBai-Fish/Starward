@@ -55,7 +55,7 @@ public class UpdateService : DownloadService
 
         CopySetupFile(installFolder);
 
-        string updateFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Starward\update");
+        string updateFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Starward-N\update");
         if (Directory.Exists(updateFolder))
         {
             Directory.Delete(updateFolder, true);
@@ -98,7 +98,7 @@ public class UpdateService : DownloadService
 
     private async Task DownloadDiffFilesAsync(string installFolder, CancellationToken cancellation = default)
     {
-        string updateFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Starward\update");
+        string updateFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Starward-N\update");
         Directory.CreateDirectory(updateFolder);
 
         TotalBytes = ReleaseManifest.DiffSize;

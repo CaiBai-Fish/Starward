@@ -47,7 +47,7 @@ public class DownloadService
     {
         string ver = typeof(DownloadService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
         _httpClient = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher };
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", $"Starward.Setup/{ver}");
+        _httpClient.DefaultRequestHeaders.Add("User-Agent", $"Starward-N.Setup/{ver}");
         _httpClient.DefaultRequestHeaders.Add("X-Sw-Device-Id", DeviceId.ToString());
         _httpClient.DefaultRequestHeaders.Add("X-Sw-Session-Id", SessionId.ToString());
         _releaseClient = new ReleaseClient(_httpClient);

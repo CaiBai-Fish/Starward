@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
@@ -6,10 +6,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
-using NuGet.Versioning;
+using Markdig;
 using Starward.Features.Setting;
 using Starward.Setup.Core;
-using Starward.Setup.Core.Github;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -18,7 +17,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Graphics;
@@ -61,7 +59,7 @@ public sealed partial class UpdateWindow : WindowBase
     private void InitializeWindow()
     {
         AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
-        Title = "Starward · Update";
+        Title = $"{AppConfig.AppName} · Update";
         RootGrid.RequestedTheme = ShouldAppsUseDarkMode() ? ElementTheme.Dark : ElementTheme.Light;
         SystemBackdrop = new DesktopAcrylicBackdrop();
         AdaptTitleBarButtonColorToActuallTheme();
@@ -166,7 +164,7 @@ public sealed partial class UpdateWindow : WindowBase
             {
                 var url = fe.Tag switch
                 {
-                    "release" => $"https://github.com/Scighost/Starward/releases/tag/{NewVersion.Version}",
+                    "release" => $"https://github.com/CaiBai-Fish/Starward/releases/tag/{NewVersion.Version}",
                     "package" => NewVersion.PackageUrl,
                     _ => null,
                 };
@@ -505,9 +503,9 @@ public sealed partial class UpdateWindow : WindowBase
 
             await webview.EnsureCoreWebView2Async();
             string ua = webview.CoreWebView2.Settings.UserAgent;
-            if (!ua.Contains("Starward"))
+            if (!ua.Contains(AppConfig.AppName))
             {
-                webview.CoreWebView2.Settings.UserAgent = $"{ua} Starward/{AppConfig.AppVersion}";
+                webview.CoreWebView2.Settings.UserAgent = $"{ua} {AppConfig.AppName}/{AppConfig.AppVersion}";
             }
             webview.CoreWebView2.Profile.PreferredColorScheme = ShouldAppsUseDarkMode() ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
             webview.CoreWebView2.DOMContentLoaded -= CoreWebView2_DOMContentLoaded;
@@ -530,12 +528,9 @@ public sealed partial class UpdateWindow : WindowBase
         catch (Exception ex) when (ex is HttpRequestException or SocketException or IOException)
         {
             _logger.LogError(ex, "Load recent update content");
-            string tag = NewVersion?.Version ?? AppConfig.AppVersion;
-            webview.Source = new Uri($"https://github.com/Scighost/Starward/releases/tag/{tag}");
-            webview.Visibility = Visibility.Visible;
+            TextBlock_Error.Text = Lang.UpdatePage_ChangelogLoadFailed;
             StackPanel_Loading.Visibility = Visibility.Collapsed;
-            StackPanel_Error.Visibility = Visibility.Collapsed;
-            AppConfig.LastAppVersion = AppConfig.AppVersion;
+            StackPanel_Error.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
@@ -550,109 +545,80 @@ public sealed partial class UpdateWindow : WindowBase
 
     private async Task<string> GetReleaseContentMarkdownAsync()
     {
-        bool showPrerelease = false;
-        NuGetVersion? startVersion, endVersion;
-        if (NewVersion is null)
+        try
         {
-            _ = NuGetVersion.TryParse(AppConfig.LastAppVersion, out startVersion);
-            _ = NuGetVersion.TryParse(AppConfig.AppVersion, out endVersion);
-        }
-        else
-        {
-            _ = NuGetVersion.TryParse(AppConfig.AppVersion, out startVersion);
-            _ = NuGetVersion.TryParse(NewVersion.Version, out endVersion);
-        }
-        startVersion ??= new NuGetVersion(0, 0, 0);
-        endVersion ??= new NuGetVersion(int.MaxValue, int.MaxValue, int.MaxValue);
-        if (endVersion.IsPrerelease)
-        {
-            showPrerelease = true;
-            if (startVersion.IsPrerelease)
+            string markdown = await _releaseClient.GetChangelogAsync();
+            if (!string.IsNullOrWhiteSpace(markdown))
             {
-                if (startVersion.Patch - 1 >= 0)
-                {
-                    startVersion = new NuGetVersion(startVersion.Major, startVersion.Minor, startVersion.Patch - 1);
-                }
-                else if (startVersion.Minor - 1 >= 0)
-                {
-                    startVersion = new NuGetVersion(startVersion.Major, startVersion.Minor - 1, int.MaxValue);
-                }
-                else if (startVersion.Major - 1 >= 0)
-                {
-                    startVersion = new NuGetVersion(startVersion.Major - 1, int.MaxValue, int.MaxValue);
-                }
+                return markdown;
             }
         }
-
-        var releases = await _releaseClient.GetGithubReleaseAsync(1, 20);
-        var markdown = new StringBuilder();
-        int count = 0;
-        foreach (var release in releases)
+        catch (Exception ex)
         {
-            if (NuGetVersion.TryParse(release.TagName, out var version))
-            {
-                if (version >= startVersion && version <= endVersion)
-                {
-                    // 只显示最新的几个连续的预览版，最新稳定版之前的预览版不显示
-                    if (!version.IsPrerelease && !release.Prerelease)
-                    {
-                        showPrerelease = false;
-                    }
-                    if (!(showPrerelease ^ version.IsPrerelease))
-                    {
-                        AppendReleaseToStringBuilder(release, markdown);
-                        count++;
-                    }
-                }
-            }
-            else
-            {
-                AppendReleaseToStringBuilder(release, markdown);
-                count++;
-            }
-            if (count >= 10)
-            {
-                break;
-            }
+            _logger.LogWarning(ex, "Load changelog from remote branch, fallback to built-in changelog.");
         }
-        if (markdown.Length == 0)
-        {
-            try
-            {
-                var r = await _releaseClient.GetGithubReleaseAsync(NewVersion?.Version ?? AppConfig.AppVersion);
-                if (r is not null)
-                {
-                    AppendReleaseToStringBuilder(r, markdown);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex);
-                if (releases.FirstOrDefault() is GithubRelease r)
-                {
-                    AppendReleaseToStringBuilder(r, markdown);
-                }
-            }
-        }
-        return markdown.ToString();
+        return DefaultChangelog;
     }
 
 
+    private const string DefaultChangelog = """
+        # Starward-N 更新日志
 
-    private static void AppendReleaseToStringBuilder(GithubRelease release, StringBuilder stringBuilder)
-    {
-        stringBuilder.AppendLine($"# {release.Name}");
-        stringBuilder.AppendLine();
-        stringBuilder.AppendLine(release.Body);
-        stringBuilder.AppendLine("<br>");
-        stringBuilder.AppendLine();
-    }
+        ## 0.1.0
+        2026-12-05
+
+        基于 Starward 0.19.3 的首个 Starward-N 版本。
+
+        ### 新增
+
+        #### 项目与更新
+        - 项目更名为 Starward-N，主程序改为 `Starward-N.exe`，版本号重置为 0.1.0
+        - 更新检查改用 `update-release-metadata` 分支维护元数据
+        - 更新日志改用独立 `changelog` 分支，客户端使用 Markdig 本地渲染 Markdown
+        - 首次启动直接显示更新日志，不再跳转 GitHub Release 页面
+
+        #### 明日方舟
+        - 接入国服与国际服（Yostar）的安装、启动和公告
+        - 新增账号记录：干员、基建、剿灭、危机合约、卫戍协议、集成战略、活动战绩
+        - 新增抽卡记录与日常便笺（理智、任务、基建）
+        - 补充卫戍协议、集成战略、活动战绩入口图标
+
+        #### 明日方舟：终末地
+        - 接入国服与国际服的安装、启动和公告
+        - 新增账号记录、工具箱、抽卡记录与日常便笺
+        - 账号记录页右上角新增刷新按钮，内嵌模式保留工具栏
+        - 增加 Token 保护与账号缓存
+
+        #### 蓝色星原：旅谣
+        - 接入 Manjuu 启动器接口与内置游戏清单，支持安装与启动参数（当前为占位实现）
+
+        #### 崩坏：星穹铁道
+        - 新增差分宇宙战绩：常规演算、周期演算、挑战记录，以及角色、流派、奇物、方程、祝福、房间和赛季信息
+        - 新增货币战争战绩：职级徽章、战绩归档、阵容角色、装备、羁绊、策略、环境、光环、SSS 评级和伤害统计
+
+        #### 启动器与游戏管理
+        - 新增第三方游戏安装信息、安装包解压与安装流程
+        - 游戏选择器支持 Hypergryph、Yostar、Manjuu 多平台
+        - 完善多游戏公告、背景、启动参数和账号切换
+        - 增强数据库自动备份、数据迁移与恢复
+        - 调整主界面、后台服务和日常便笺界面
+
+        ### 修复
+        - 修复明日方舟卫戍协议、集成战略、活动战绩入口图标缺失
+        - 修复差分宇宙无记录时详情空 section 仍显示
+        - 修复货币战争页面 XAML 初始化报错
+        - 修复终末地账号记录内嵌时刷新按钮不可见
+        - 修复首次启动更新日志显示 Release tag 页
+        - 修复更新日志因 GitHub API 403 退化为纯文本
+        - 修复 0.1.0 被误判为可升级到上游 0.18.x
+        - 修复应用名、窗口标题和更新日志中残留的 Starward 文案
+        """;
 
 
 
     private async Task<string> RenderMarkdownAsync(string markdown)
     {
-        string html = await _releaseClient.RenderGithubMarkdownAsync(markdown);
+        string html = Markdown.ToHtml(markdown, new MarkdownPipelineBuilder().UseAdvancedExtensions().Build());
         var cssFile = Path.Combine(AppContext.BaseDirectory, @"Assets\Web\github-markdown.css");
         string? css = null;
         if (File.Exists(cssFile))

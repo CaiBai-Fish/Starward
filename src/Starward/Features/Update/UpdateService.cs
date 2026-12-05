@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using NuGet.Versioning;
 using Polly;
 using Polly.Retry;
@@ -201,7 +201,7 @@ internal class UpdateService
     {
         try
         {
-            _logger.LogInformation("Prepare for update starward");
+            _logger.LogInformation("Prepare for update Starward-N");
             State = UpdateState.Pending;
             _targetPath = targetPath;
             _releaseManifest = manifest;
@@ -269,17 +269,17 @@ internal class UpdateService
             DeleteUpdateCacheFolder();
             await Task.Delay(1000, cancellationToken);
             State = UpdateState.Finish;
-            _logger.LogInformation("Update Starward finished");
+            _logger.LogInformation("Update Starward-N finished");
         }
         catch (OperationCanceledException)
         {
-            _logger.LogInformation("Update Starward canceled, restore version.ini");
+            _logger.LogInformation("Update Starward-N canceled, restore version.ini");
             State = UpdateState.Stop;
             RestoreVersionIni();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Update Starward failed, restore version.ini");
+            _logger.LogError(ex, "Update Starward-N failed, restore version.ini");
             State = UpdateState.Error;
             ErrorMessage = ex.Message;
             RestoreVersionIni();
@@ -348,19 +348,19 @@ internal class UpdateService
         }
         list = list.DistinctBy(x => x.Id).ToList();
 
-        _logger.LogInformation("Update Starward, downloading {count} files, file size: {size}", _releaseManifest.DiffFileCount, Progress_TotalBytes);
+        _logger.LogInformation("Update Starward-N, downloading {count} files, file size: {size}", _releaseManifest.DiffFileCount, Progress_TotalBytes);
         await Parallel.ForEachAsync(list, cancellationToken, async (item, token) =>
         {
             await _polly.ExecuteAsync(async (pollyToken) => await DownloadReleaseFileAsync(item, pollyToken), token);
         });
-        _logger.LogInformation("Update Starward, downloading files finished");
+        _logger.LogInformation("Update Starward-N, downloading files finished");
     }
 
 
 
     private async Task PatchAndVerifyAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Update Starward, patching and verifying files");
+        _logger.LogInformation("Update Starward-N, patching and verifying files");
         await Parallel.ForEachAsync(_releaseManifest.Files, cancellationToken, async (releaseFile, token) =>
         {
             try

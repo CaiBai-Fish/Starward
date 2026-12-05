@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Runtime.InteropServices;
@@ -10,7 +10,7 @@ namespace Starward.Features.Update;
 public class LogUploadClient
 {
 
-    public static Uri DefaultBaseAddress { get; set; } = new("https://starward-log.scighost.com");
+    public static Uri DefaultBaseAddress { get; set; } = new("https://log.ax-server.top/starward-n");
 
 
     private readonly HttpClient _httpClient;

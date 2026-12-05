@@ -35,6 +35,9 @@ public class GithubAsset
     [JsonPropertyName("download_count")]
     public int DownloadCount { get; set; }
 
+    [JsonPropertyName("digest")]
+    public string? Digest { get; set; }
+
     [JsonPropertyName("created_at")]
     public DateTimeOffset CreatedAt { get; set; }
 

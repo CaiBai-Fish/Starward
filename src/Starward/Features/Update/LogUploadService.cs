@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Timers;
 
@@ -6,6 +6,13 @@ namespace Starward.Features.Update;
 
 internal static class LogUploadService
 {
+
+    /// <summary>
+    /// 日志上传服务端（https://log.ax-server.top/starward-n）尚未部署，先关闭自动上传。
+    /// 服务端实现 POST /event/upload 后改为 true。
+    /// </summary>
+    public static readonly bool Enabled = false;
+
 
     private static LogUploadClient _client;
 
@@ -18,6 +25,10 @@ internal static class LogUploadService
 
     public static void Start()
     {
+        if (!Enabled)
+        {
+            return;
+        }
         try
         {
             _timer = new Timer(TimeSpan.FromMinutes(5));
@@ -42,9 +53,9 @@ internal static class LogUploadService
             {
                 _client = AppConfig.GetService<LogUploadClient>();
 #if DEBUG
-                _client.AppName = "Starward.Debug";
+                _client.AppName = "Starward-N.Debug";
 #else
-                _client.AppName = "Starward";
+                _client.AppName = "Starward-N";
 #endif
                 _client.AppVersion = AppConfig.AppVersion;
                 _client.DeviceId = AppConfig.DeviceId.ToString();

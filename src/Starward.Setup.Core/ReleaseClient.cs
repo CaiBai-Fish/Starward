@@ -1,4 +1,4 @@
-﻿using Starward.Setup.Core.Github;
+using Starward.Setup.Core.Github;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,7 +16,21 @@ namespace Starward.Setup.Core;
 
 public class ReleaseClient
 {
-    public static Uri DefaultBaseAddress { get; set; } = new("https://starward-release.scighost.com");
+    public const string RepositoryOwner = "CaiBai-Fish";
+
+    public const string RepositoryName = "Starward";
+
+    private const string Repository = RepositoryOwner + "/" + RepositoryName;
+
+    private const string MetadataBranch = "update-release-metadata";
+
+    private const string MetadataRawPrefix = $"https://raw.githubusercontent.com/{Repository}/{MetadataBranch}/";
+
+    private const string ChangelogBranch = "changelog";
+
+    private const string ChangelogRawUrl = $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md";
+
+    public static Uri DefaultBaseAddress { get; set; } = new("https://api.github.com");
 
 
     private readonly HttpClient _httpClient;
@@ -44,44 +58,56 @@ public class ReleaseClient
 
     public async Task<ReleaseInfo> GetLatestReleaseInfoAsync(bool isPrerelease, string currentVersion, CancellationToken cancellationToken = default)
     {
-        var url = isPrerelease switch
-        {
-            false => $"/release/latest?version={currentVersion}",
-            true => $"/release/latest-preview?version={currentVersion}",
-        };
-        var info = await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.ReleaseInfo, cancellationToken).ConfigureAwait(false);
-        return info ?? throw new NullReferenceException($"Cannot get json content from '{url}'.");
+        string file = isPrerelease ? "release/latest-preview" : "release/latest";
+        var info = await _httpClient.GetFromJsonAsync(MetadataRawPrefix + file, ReleaseJsonContext.Default.ReleaseInfo, cancellationToken).ConfigureAwait(false);
+        return info ?? throw new NullReferenceException($"Cannot get release metadata from '{MetadataRawPrefix + file}'.");
     }
 
 
     public async Task<ReleaseInfoDetail> GetLatestReleaseInfoDetailAsync(bool isPrerelease, string currentVersion, Architecture arch, InstallType type, CancellationToken cancellationToken = default)
     {
-        var url = isPrerelease switch
-        {
-            false => $"/release/latest?version={currentVersion}",
-            true => $"/release/latest-preview?version={currentVersion}",
-        };
-        var info = await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.ReleaseInfo, cancellationToken).ConfigureAwait(false);
+        string file = isPrerelease ? "release/latest-preview" : "release/latest";
+        var info = await _httpClient.GetFromJsonAsync(MetadataRawPrefix + file, ReleaseJsonContext.Default.ReleaseInfo, cancellationToken).ConfigureAwait(false);
         if (info is null)
         {
-            throw new NullReferenceException($"Cannot get json content from '{url}'.");
+            throw new NullReferenceException($"Cannot get release metadata from '{MetadataRawPrefix + file}'.");
         }
         string key = $"{arch}-{type}".ToLower();
         if (info.Releases?.TryGetValue(key, out var value) ?? false)
         {
+            if (value.PackageUrl?.Contains("starward-static.scighost.com", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                // 上游元数据仍指向官方 OSS，Starward-N 不能据此自动更新。
+                return NoUpdate(info.Version, arch, type);
+            }
             return value;
         }
-        else
+        return NoUpdate(info.Version, arch, type);
+    }
+
+
+    private static ReleaseInfoDetail NoUpdate(string version, Architecture arch, InstallType type)
+    {
+        return new ReleaseInfoDetail
         {
-            throw new PlatformNotSupportedException($"Platform ({arch}, {type}) is not supported.");
-        }
+            Version = version,
+            Architecture = arch,
+            InstallType = type,
+            DisableAutoUpdate = true,
+        };
     }
 
     public async Task<ReleaseInfo> GetReleaseInfoAsync(string version, CancellationToken cancellationToken = default)
     {
-        var url = $"/release/version/{version}";
+        string url = $"{MetadataRawPrefix}release/version/{version}";
         var info = await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.ReleaseInfo, cancellationToken).ConfigureAwait(false);
         return info ?? throw new NullReferenceException($"Cannot get json content from '{url}'.");
+    }
+
+
+    public async Task<string> GetChangelogAsync(CancellationToken cancellationToken = default)
+    {
+        return await _httpClient.GetStringAsync(ChangelogRawUrl, cancellationToken).ConfigureAwait(false);
     }
 
 
@@ -99,7 +125,7 @@ public class ReleaseClient
 
     public async Task<GithubRelease?> GetGithubLatestReleaseAsync(CancellationToken cancellationToken = default)
     {
-        const string url = "https://api.github.com/repos/Scighost/Starward/releases?page=1&per_page=1";
+        string url = $"https://api.github.com/repos/{Repository}/releases?page=1&per_page=1";
         var list = await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.ListGithubRelease, cancellationToken).ConfigureAwait(false);
         return list?.FirstOrDefault();
     }
@@ -108,7 +134,7 @@ public class ReleaseClient
 
     public async Task<List<GithubRelease>> GetGithubReleaseAsync(int page, int perPage, CancellationToken cancellationToken = default)
     {
-        string url = $"https://api.github.com/repos/Scighost/Starward/releases?page={page}&per_page={perPage}";
+        string url = $"https://api.github.com/repos/{Repository}/releases?page={page}&per_page={perPage}";
         var list = await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.ListGithubRelease, cancellationToken).ConfigureAwait(false);
         return list ?? new List<GithubRelease>();
     }
@@ -117,7 +143,7 @@ public class ReleaseClient
 
     public async Task<GithubRelease?> GetGithubReleaseAsync(string tag, CancellationToken cancellationToken = default)
     {
-        string url = $"https://api.github.com/repos/Scighost/Starward/releases/tags/{tag}";
+        string url = $"https://api.github.com/repos/{Repository}/releases/tags/{tag}";
         return await _httpClient.GetFromJsonAsync(url, ReleaseJsonContext.Default.GithubRelease, cancellationToken).ConfigureAwait(false);
     }
 
@@ -129,7 +155,7 @@ public class ReleaseClient
         {
             Text = markdown,
             Mode = "gfm",
-            Context = "Scighost/Starward",
+            Context = Repository,
         };
         var content = new StringContent(JsonSerializer.Serialize(request, ReleaseJsonContext.Default.GithubMarkdownRequest), Encoding.UTF8, "application/json");
         var response = await _httpClient.PostAsync(url, content, cancellationToken).ConfigureAwait(false);
