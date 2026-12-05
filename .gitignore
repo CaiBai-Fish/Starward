@@ -400,3 +400,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 .idea/
+
+# Reverse-engineering test artifacts (skland APK, frida, jadx)
+tests/
