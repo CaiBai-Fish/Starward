@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using Windows.ApplicationModel;
 using Windows.Management.Deployment;
@@ -8,7 +8,7 @@ namespace Starward.Setup.Services;
 public static class PackageService
 {
 
-    public const string PackageName = "Scighost.Starward";
+    public const string PackageName = "CaiBaiFish.StarwardN";
 
     public const string MsixFileName = "Starward.Package.msix";
 

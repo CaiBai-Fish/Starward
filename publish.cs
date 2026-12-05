@@ -390,14 +390,14 @@ async Task<string> BuildIdentityPackageAsync(string releaseVersion, string appOu
               IgnorableNamespaces="uap uap3 uap10 com rescap desktop6">
 
               <Identity
-                Name="Scighost.Starward"
-                Publisher="CN=SignPath Foundation, O=SignPath Foundation, L=Lewes, S=Delaware, C=US"
+                Name="CaiBaiFish.StarwardN"
+                Publisher="CN=CaiBaiFish"
                 Version="1.0.0.0"
                 ProcessorArchitecture="neutral" />
 
               <Properties>
-                <DisplayName>Starward</DisplayName>
-                <PublisherDisplayName>Scighost</PublisherDisplayName>
+                <DisplayName>Starward-N</DisplayName>
+                <PublisherDisplayName>CaiBaiFish</PublisherDisplayName>
                 <Logo>Assets\icon.png</Logo>
                 <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
                 <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
@@ -435,14 +435,14 @@ async Task<string> BuildIdentityPackageAsync(string releaseVersion, string appOu
 
               <Applications>
                 <Application
-                  Id="Starward"
-                  Executable="Starward.exe"
+                  Id="StarwardN"
+                  Executable="Starward-N.exe"
                   uap10:TrustLevel="mediumIL"
                   uap10:RuntimeBehavior="win32App">
                   <uap:VisualElements
                     AppListEntry="none"
-                    DisplayName="Starward"
-                    Description="Starward"
+                    DisplayName="Starward-N"
+                    Description="Starward-N"
                     BackgroundColor="transparent"
                     Square150x150Logo="Assets\icon.png"
                     Square44x44Logo="Assets\icon.png" />
@@ -451,7 +451,7 @@ async Task<string> BuildIdentityPackageAsync(string releaseVersion, string appOu
                     <com:Extension Category="windows.comServer">
                       <com:ComServer>
                         <com:ExeServer
-                          Executable="Starward.exe"
+                          Executable="Starward-N.exe"
                           Arguments="-WidgetComServer"
                           DisplayName="ms-resource:Resources/WidgetComServerDisplayName">
                           <com:Class
@@ -480,7 +480,7 @@ async Task<string> BuildIdentityPackageAsync(string releaseVersion, string appOu
                                 DisplayName="&#x200B;"
                                 Description="&#x200B;"
                                 AllowMultiple="true"
-                                AdditionalInfoUri="https://starward.scighost.com">
+                                AdditionalInfoUri="https://github.com/CaiBai-Fish/Starward">
                                 <Capabilities>
                                   <Capability>
                                     <Size Name="medium" />
@@ -492,7 +492,7 @@ async Task<string> BuildIdentityPackageAsync(string releaseVersion, string appOu
                                   </Icons>
                                   <Screenshots>
                                     <Screenshot Path="Assets\Widget\WidgetScreenshot.png"
-                                      DisplayAltText="Starward" />
+                                      DisplayAltText="Starward-N" />
                                   </Screenshots>
                                   <DarkMode />
                                   <LightMode />
@@ -1328,13 +1328,49 @@ public class BuildClient
     public async Task<BuildResource> PrepareBuildResourceAsync()
     {
         Console.WriteLine("Preparing build resources...");
-        BuildResource res = await GetBuildResourceAsync();
         Directory.CreateDirectory("publish/pub_res/");
+
+        // Starward-N 使用本地构建的引导安装器与启动器，避免下载上游 Starward 的产物。
+        ReleaseSetup? setupX64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_x64.exe", "Starward.Setup.exe");
+        ReleaseSetup? setupArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward.Setup_arm64.exe", "Starward.Setup.exe");
+        ReleaseSetup? launcherX64 = TryCreateLocalBuildResource("publish/pub_res/Starward_x64.exe", "Starward.exe");
+        ReleaseSetup? launcherArm64 = TryCreateLocalBuildResource("publish/pub_res/Starward_arm64.exe", "Starward.exe");
+        if (setupX64 is not null && launcherX64 is not null)
+        {
+            Console.WriteLine("Using local build resources from publish/pub_res.");
+            return new BuildResource
+            {
+                Tag = "",
+                SetupX64 = setupX64,
+                SetupArm64 = setupArm64 ?? setupX64,
+                LauncherX64 = launcherX64,
+                LauncherArm64 = launcherArm64 ?? launcherX64,
+            };
+        }
+
+        BuildResource res = await GetBuildResourceAsync();
         await DownloadFileAndCheckHashAsync(res.SetupX64.Url, "publish/pub_res/Starward.Setup_x64.exe", res.SetupX64.Hash);
         await DownloadFileAndCheckHashAsync(res.SetupArm64.Url, "publish/pub_res/Starward.Setup_arm64.exe", res.SetupArm64.Hash);
         await DownloadFileAndCheckHashAsync(res.LauncherX64.Url, "publish/pub_res/Starward_x64.exe", res.LauncherX64.Hash);
         await DownloadFileAndCheckHashAsync(res.LauncherArm64.Url, "publish/pub_res/Starward_arm64.exe", res.LauncherArm64.Hash);
         return res;
+    }
+
+
+    private static ReleaseSetup? TryCreateLocalBuildResource(string path, string fileName)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+        byte[] bytes = File.ReadAllBytes(path);
+        return new ReleaseSetup
+        {
+            FileName = fileName,
+            Size = bytes.Length,
+            Hash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
+            Url = "",
+        };
     }
 
 
