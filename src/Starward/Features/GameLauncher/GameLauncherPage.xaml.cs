@@ -691,7 +691,7 @@ public sealed partial class GameLauncherPage : PageBase
             {
                 GameState = GameState.GameIsRunning;
                 GameProcess = process;
-                WeakReferenceMessenger.Default.Send(new GameStartedMessage { Process = process });
+                WeakReferenceMessenger.Default.Send(new GameStartedMessage { Process = process, GameId = CurrentGameId });
             }
         }
         catch (OperationCanceledException) when (UnloadCancellationToken.IsCancellationRequested) { }

@@ -6,7 +6,7 @@
 		<LangVersion>preview</LangVersion>
 		<RootNamespace>Starward</RootNamespace>
 		<AssemblyName>Starward-N</AssemblyName>
-		<Version>0.1.0</Version>
+		<Version>0.1.4</Version>
 		<Product>Starward-N</Product>
 		<AssemblyTitle>Starward-N</AssemblyTitle>
 		<Nullable>enable</Nullable>
@@ -94,6 +94,17 @@
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
+
+	<!-- 覆盖 Starward.Assets 包内的应用图标（包内 Assets/icon.png 为旧图标） -->
+	<Target Name="OverridePackageIcon" BeforeTargets="AssignTargetPaths" Condition="Exists('Assets\app-icon.png')">
+		<ItemGroup>
+			<Content Remove="@(Content)" Condition="'%(Content.Link)' == 'Assets\icon.png'" />
+			<Content Include="Assets\app-icon.png">
+				<Link>Assets\icon.png</Link>
+				<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+			</Content>
+		</ItemGroup>
+	</Target>
 
 	<Target Name="RemoveDlls" AfterTargets="Publish">
 		<Delete Files="$(PublishDir)DirectML.dll" />

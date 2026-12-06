@@ -4,13 +4,17 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Starward.Core.HoYoPlay;
 using Starward.Features.Background;
 using Starward.Features.GameLauncher;
 using Starward.Features.Overlay;
 using Starward.Features.Screenshot;
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using Vanara.PInvoke;
 using Windows.Graphics;
 
@@ -26,6 +30,12 @@ public sealed partial class MainWindow : WindowBase
 
 
     private readonly DispatcherQueue _uiDispatcherQueue;
+
+
+    private readonly GameLauncherService _gameLauncherService = AppConfig.GetService<GameLauncherService>();
+
+
+    private CancellationTokenSource? _gameExitMonitorCts;
 
 
     public MainWindow()
@@ -96,19 +106,108 @@ public sealed partial class MainWindow : WindowBase
         {
             this.Minimize();
         }
-        if (action is StartGameAction.HideAndRestoreOnExit && message.Process is { } process)
+        if (action is StartGameAction.HideAndRestoreOnExit)
+        {
+            MonitorGameExit(message);
+        }
+    }
+
+
+    /// <summary>
+    /// 等待游戏进程真正退出后恢复窗口。
+    /// 部分游戏（如蓝色星原）启动时会先运行引导进程，再拉起正式进程，
+    /// 直接监听启动时返回的 Process.Exited 会在引导进程退出时误触发恢复，
+    /// 因此改为按游戏进程名轮询，直到没有游戏进程在运行。
+    /// </summary>
+    private void MonitorGameExit(GameStartedMessage message)
+    {
+        if (message.Process is null && message.GameId is null)
+        {
+            return;
+        }
+        _gameExitMonitorCts?.Cancel();
+        CancellationTokenSource cts = _gameExitMonitorCts = new CancellationTokenSource();
+        GameId? gameId = message.GameId;
+        Process? startedProcess = message.Process;
+        _ = Task.Run(async () =>
         {
             try
             {
-                process.EnableRaisingEvents = true;
-                process.Exited += (_, _) => _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
-                if (process.HasExited)
+                // 宽限期：等待游戏进程出现（引导进程退出、正式进程拉起需要时间）
+                bool detected = false;
+                int missingTicks = 0;
+                for (int i = 0; i < 60 && !cts.IsCancellationRequested; i++)
+                {
+                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+                    {
+                        detected = true;
+                        break;
+                    }
+                    missingTicks++;
+                    bool startedExited = false;
+                    try
+                    {
+                        startedExited = startedProcess is not null && startedProcess.HasExited;
+                    }
+                    catch { }
+                    if (startedExited && missingTicks >= 20)
+                    {
+                        // 启动进程已退出且长时间没有新进程，视为启动失败
+                        break;
+                    }
+                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
+                }
+                if (!detected)
+                {
+                    _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
+                    return;
+                }
+                // 跟踪：连续两次确认没有游戏进程后才恢复，避免进程重启的间隙误判
+                while (!cts.IsCancellationRequested)
+                {
+                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
+                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+                    {
+                        continue;
+                    }
+                    await Task.Delay(1500, cts.Token).ConfigureAwait(false);
+                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+                    {
+                        continue;
+                    }
+                    break;
+                }
+                if (!cts.IsCancellationRequested)
                 {
                     _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
                 }
             }
+            catch (OperationCanceledException) { }
+            catch { }
+        });
+    }
+
+
+    private async Task<bool> IsGameRunningAsync(GameId? gameId, Process? startedProcess)
+    {
+        try
+        {
+            if (startedProcess is not null && !startedProcess.HasExited)
+            {
+                return true;
+            }
+        }
+        catch { }
+        if (gameId is not null)
+        {
+            try
+            {
+                Process? process = await _gameLauncherService.GetGameProcessAsync(gameId, CancellationToken.None).ConfigureAwait(false);
+                return process is not null;
+            }
             catch { }
         }
+        return false;
     }
 
 

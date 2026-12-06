@@ -403,3 +403,5 @@ FodyWeavers.xsd
 
 # Reverse-engineering test artifacts (skland APK, frida, jadx)
 tests/
+# 本地发布流程文档，不入库
+docs/ReleaseProcess.md
