@@ -22,6 +22,9 @@ public sealed partial class PlayTimeButton : UserControl
     private readonly ILogger<PlayTimeButton> _logger = AppConfig.GetLogger<PlayTimeButton>();
 
 
+    private DispatcherTimer? _playTimeRefreshTimer;
+
+
 
     public PlayTimeButton()
     {
@@ -35,6 +38,60 @@ public sealed partial class PlayTimeButton : UserControl
 
 
     private void UserControl_Loaded(object sender, RoutedEventArgs e)
+    {
+        InitializePlayTime();
+        StartPlayTimeRefreshTimer();
+    }
+
+
+
+    private void UserControl_Unloaded(object sender, RoutedEventArgs e)
+    {
+        StopPlayTimeRefreshTimer();
+    }
+
+
+
+    /// <summary>
+    /// 游戏时长由独立的记录进程在游戏退出后写入数据库，
+    /// 主进程收不到通知，因此定时读取以刷新显示。
+    /// </summary>
+    private void StartPlayTimeRefreshTimer()
+    {
+        try
+        {
+            _playTimeRefreshTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            _playTimeRefreshTimer.Tick -= PlayTimeRefreshTimer_Tick;
+            _playTimeRefreshTimer.Tick += PlayTimeRefreshTimer_Tick;
+            _playTimeRefreshTimer.Start();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Start play time refresh timer");
+        }
+    }
+
+
+
+    private void StopPlayTimeRefreshTimer()
+    {
+        try
+        {
+            if (_playTimeRefreshTimer is { IsEnabled: true })
+            {
+                _playTimeRefreshTimer.Stop();
+                _playTimeRefreshTimer.Tick -= PlayTimeRefreshTimer_Tick;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Stop play time refresh timer");
+        }
+    }
+
+
+
+    private void PlayTimeRefreshTimer_Tick(object? sender, object e)
     {
         InitializePlayTime();
     }

@@ -51,7 +51,12 @@ internal sealed class ManjuuGameInstallService
     {
         _logger = logger;
         _client = client;
-        _httpClient = new HttpClient
+        // 默认 HttpClientHandler 会在构造时访问证书存储，部分环境下会长时间阻塞，
+        // 这里改用 SocketsHttpHandler，避免启动阶段卡在服务容器实例化。
+        _httpClient = new HttpClient(new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+        })
         {
             Timeout = TimeSpan.FromMinutes(60),
         };

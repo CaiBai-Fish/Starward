@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers;
 using System.Diagnostics;
 using System.IO;
@@ -37,8 +37,6 @@ internal static class FileCache
         });
         _httpClient = new HttpClient(new SocketsHttpHandler
         {
-            EnableMultipleHttp2Connections = true,
-            EnableMultipleHttp3Connections = true,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         })
         {
