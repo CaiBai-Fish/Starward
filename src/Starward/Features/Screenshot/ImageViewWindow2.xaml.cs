@@ -28,6 +28,9 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.Graphics.DirectX;
+using Windows.Foundation.Collections;
+using Windows.Media.Core;
+using Windows.Media.Playback;
 using Windows.Storage;
 using Windows.System;
 using Windows.UI;
@@ -57,7 +60,19 @@ public sealed partial class ImageViewWindow2 : Window
         WindowHandle = (IntPtr)AppWindow.Id.Value;
         InitializeWindow();
         InitializeResource();
+        InitializeMediaPlayer();
+        RootGrid.AddHandler(UIElement.KeyDownEvent, new Microsoft.UI.Xaml.Input.KeyEventHandler(RootGrid_KeyDown), true);
         WeakReferenceMessenger.Default.Register<LanguageChangedMessage>(this, (_, _) => this.Bindings.Update());
+    }
+
+
+    private void InitializeMediaPlayer()
+    {
+        _mediaPlayer.AutoPlay = true;
+        _mediaPlayer.CommandManager.IsEnabled = true;
+        _mediaPlayer.MediaOpened += MediaPlayer_MediaOpened;
+        _mediaPlayer.MediaFailed += MediaPlayer_MediaFailed;
+        MediaPlayerElement_Video.SetMediaPlayer(_mediaPlayer);
     }
 
 
@@ -99,6 +114,17 @@ public sealed partial class ImageViewWindow2 : Window
             WeakReferenceMessenger.Default.UnregisterAll(this);
             _loadImageCts?.Cancel();
             _loadImageCts?.Dispose();
+            _mediaPlayer.MediaOpened -= MediaPlayer_MediaOpened;
+            _mediaPlayer.MediaFailed -= MediaPlayer_MediaFailed;
+            if (_playbackItem is not null)
+            {
+                _playbackItem.AudioTracksChanged -= PlaybackItem_AudioTracksChanged;
+                _playbackItem = null;
+            }
+            _mediaPlayer.Pause();
+            _mediaPlayer.Source = null;
+            _mediaPlayer.Dispose();
+            MediaPlayerElement_Video.SetMediaPlayer(null);
             CanvasSwapChainPanel_Image.SwapChain = null;
             CanvasSwapChainPanel_Image.RemoveFromVisualTree();
             CanvasSwapChainPanel_Image = null;
@@ -113,7 +139,6 @@ public sealed partial class ImageViewWindow2 : Window
             CurrentScreenshot = null;
 
             RootGrid.Loaded -= RootGrid_Loaded;
-            RootGrid.KeyDown -= RootGrid_KeyDown;
             RootGrid.Unloaded -= RootGrid_Unloaded;
             RootGrid.SizeChanged -= Grid_SizeChanged;
             ScrollViewer_Image.DoubleTapped -= ScrollViewer_Image_DoubleTapped;
@@ -156,6 +181,7 @@ public sealed partial class ImageViewWindow2 : Window
     {
         try
         {
+            StopVideo();
             CurrentFilePath = "";
             CurrentFileName = "";
             CurrentPixelSizeText = "-";
@@ -198,6 +224,40 @@ public sealed partial class ImageViewWindow2 : Window
 
 
     public string CurrentFileSizeText { get; set => SetProperty(ref field, value); }
+
+
+    public string CurrentDurationText { get; set => SetProperty(ref field, value); }
+
+
+    /// <summary>
+    /// 当前显示的是否为视频文件。
+    /// </summary>
+    public bool IsVideoFile
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(IsImageFile));
+                OnPropertyChanged(nameof(DeleteFileConfirmText));
+            }
+        }
+    }
+
+
+    public bool IsImageFile => !IsVideoFile;
+
+
+    public bool HasMultipleAudioTracks { get; set => SetProperty(ref field, value); }
+
+
+    public string AudioTracksText => Lang.ResourceManager.GetString("ImageViewWindow2_AudioTracks") ?? "音轨";
+
+
+    public string DeleteFileConfirmText => IsVideoFile
+        ? (Lang.ResourceManager.GetString("ImageViewWindow2_DeleteVideoFile") ?? "删除视频文件")
+        : Lang.ImageViewWindow2_DeleteImageFile;
 
 
     public ScreenshotItem? CurrentScreenshot { get; set => SetProperty(ref field, value); }
@@ -562,6 +622,12 @@ public sealed partial class ImageViewWindow2 : Window
 
     private double _lastUIScale;
 
+    private readonly MediaPlayer _mediaPlayer = new();
+
+    private MediaPlaybackItem? _playbackItem;
+
+    private bool _audioTrackInitialized;
+
     private ColorPrimaries ImageColorPrimaries { get => field ?? ColorPrimaries.BT709; set; }
 
 
@@ -620,6 +686,12 @@ public sealed partial class ImageViewWindow2 : Window
     {
         try
         {
+            if (ScreenshotHelper.IsSupportedVideoExtension(filePath))
+            {
+                await LoadVideoAsync(filePath, null);
+                return;
+            }
+            StopVideo();
             if (File.Exists(filePath))
             {
                 ProgressBar_ImageLoading.Visibility = Visibility.Visible;
@@ -669,6 +741,12 @@ public sealed partial class ImageViewWindow2 : Window
     {
         try
         {
+            if (ScreenshotHelper.IsSupportedVideoExtension(file.Name))
+            {
+                await LoadVideoAsync(file.Path, file);
+                return;
+            }
+            StopVideo();
             ProgressBar_ImageLoading.Visibility = Visibility.Visible;
             _loadImageCts?.Cancel();
             _loadImageCts = new();
@@ -708,6 +786,265 @@ public sealed partial class ImageViewWindow2 : Window
             TextBlock_DisplayImageError.Text = ex.Message;
             _logger.LogError(ex, "Failed to load image");
         }
+    }
+
+
+    private async Task LoadVideoAsync(string filePath, IStorageFile? storageFile)
+    {
+        try
+        {
+            ProgressBar_ImageLoading.Visibility = Visibility.Visible;
+            _loadImageCts?.Cancel();
+            _loadImageCts = new();
+            CurrentFilePath = filePath;
+            CurrentFileName = storageFile?.Name ?? Path.GetFileName(filePath);
+            IsVideoFile = true;
+            _audioTrackInitialized = false;
+            HasMultipleAudioTracks = false;
+            CurrentDurationText = "";
+            CurrentPixelSizeText = "-";
+            CurrentFileSizeText = storageFile is null
+                ? GetSizeText(new FileInfo(filePath).Length)
+                : GetSizeText((long)(await storageFile.GetBasicPropertiesAsync()).Size);
+            _sourceBitmap?.Dispose();
+            _sourceBitmap = null!;
+            CanvasSwapChainPanel_Image.Visibility = Visibility.Collapsed;
+            Grid_EditImage.Visibility = Visibility.Collapsed;
+            StackPanel_NoImage.Visibility = Visibility.Collapsed;
+            StackPanel_DisplayImageError.Visibility = Visibility.Collapsed;
+            MediaPlayerElement_Video.Visibility = Visibility.Visible;
+            MediaSource mediaSource = storageFile is null
+                ? MediaSource.CreateFromUri(new Uri(Path.GetFullPath(filePath)))
+                : MediaSource.CreateFromStorageFile(storageFile);
+            var playbackItem = new MediaPlaybackItem(mediaSource);
+            playbackItem.AudioTracksChanged += PlaybackItem_AudioTracksChanged;
+            _playbackItem = playbackItem;
+            _mediaPlayer.Source = playbackItem;
+            _mediaPlayer.Play();
+            ProgressBar_ImageLoading.Visibility = Visibility.Collapsed;
+            await Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            ProgressBar_ImageLoading.Visibility = Visibility.Collapsed;
+            MediaPlayerElement_Video.Visibility = Visibility.Collapsed;
+            StackPanel_DisplayImageError.Visibility = Visibility.Visible;
+            TextBlock_DisplayImageError.Text = ex.Message;
+            _logger.LogError(ex, "Failed to load video: {FilePath}", filePath);
+        }
+    }
+
+
+    /// <summary>
+    /// 停止视频播放并隐藏播放器，用于切换到图片或关闭窗口。
+    /// </summary>
+    private void StopVideo()
+    {
+        try
+        {
+            if (!IsVideoFile)
+            {
+                MediaPlayerElement_Video.Visibility = Visibility.Collapsed;
+                return;
+            }
+            _mediaPlayer.Pause();
+            _mediaPlayer.Source = null;
+            if (_playbackItem is not null)
+            {
+                _playbackItem.AudioTracksChanged -= PlaybackItem_AudioTracksChanged;
+                _playbackItem = null;
+            }
+            MediaPlayerElement_Video.Visibility = Visibility.Collapsed;
+            IsVideoFile = false;
+            HasMultipleAudioTracks = false;
+            CurrentDurationText = "";
+        }
+        catch { }
+    }
+
+
+    private void MediaPlayer_MediaOpened(MediaPlayer sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            try
+            {
+                UpdateAudioTrackState();
+                if (!IsVideoFile)
+                {
+                    return;
+                }
+                var session = sender.PlaybackSession;
+                uint width = session.NaturalVideoWidth;
+                uint height = session.NaturalVideoHeight;
+                if (width > 0 && height > 0)
+                {
+                    CurrentPixelSizeText = $"{width} x {height}";
+                }
+                CurrentDurationText = FormatDuration(session.NaturalDuration);
+                ImageInformationText = string.Join("  ·  ",
+                    new[] { CurrentPixelSizeText, CurrentDurationText }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            }
+            catch { }
+        });
+    }
+
+
+    private void PlaybackItem_AudioTracksChanged(MediaPlaybackItem sender, IVectorChangedEventArgs args)
+    {
+        DispatcherQueue.TryEnqueue(UpdateAudioTrackState);
+    }
+
+
+    private void UpdateAudioTrackState()
+    {
+        try
+        {
+            if (!IsVideoFile || _playbackItem is null)
+            {
+                HasMultipleAudioTracks = false;
+                return;
+            }
+            int count = _playbackItem.AudioTracks.Count;
+            // Media Foundation 默认会选中最后一条音轨，NVIDIA 录屏的最后一条通常是静音的麦克风轨。
+            // 首次可用时切回第一条（游戏音轨）。如果列表已经报告选中第一条，
+            // 底层音频渲染仍可能停留在默认轨，需要先切到另一条再切回，声音才会真正输出。
+            if (count > 0 && !_audioTrackInitialized)
+            {
+                _audioTrackInitialized = true;
+                if (count > 1)
+                {
+                    // 首次打开时 Media Foundation 可能已经在默认音轨上完成音频渲染，
+                    // 仅把 SelectedIndex 设为 0 不会重新绑定，需要先切到另一条再切回。
+                    _playbackItem.AudioTracks.SelectedIndex = _playbackItem.AudioTracks.SelectedIndex == 0 ? 1 : 0;
+                    _ = ForceSelectFirstAudioTrackAsync();
+                }
+                else
+                {
+                    _playbackItem.AudioTracks.SelectedIndex = 0;
+                }
+            }
+            HasMultipleAudioTracks = count > 1;
+            _logger.LogInformation("Video audio tracks: {Count}, selected: {Index}",
+                count, _playbackItem.AudioTracks.SelectedIndex);
+        }
+        catch { }
+    }
+
+
+    private void MenuFlyout_AudioTracks_Opening(object sender, object e)
+    {
+        try
+        {
+            MenuFlyout_AudioTracks.Items.Clear();
+            if (_playbackItem is null)
+            {
+                return;
+            }
+            int count = _playbackItem.AudioTracks.Count;
+            int selected = _playbackItem.AudioTracks.SelectedIndex;
+            for (int i = 0; i < count; i++)
+            {
+                var item = new RadioMenuFlyoutItem
+                {
+                    Text = $"{AudioTracksText} {i + 1}",
+                    GroupName = "VideoAudioTracks",
+                    IsChecked = i == selected,
+                    Tag = i,
+                };
+                item.Click += AudioTrackItem_Click;
+                MenuFlyout_AudioTracks.Items.Add(item);
+            }
+        }
+        catch { }
+    }
+
+
+    private void AudioTrackItem_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (sender is RadioMenuFlyoutItem { Tag: int index } && _playbackItem is not null
+                && index >= 0 && index < _playbackItem.AudioTracks.Count)
+            {
+                _playbackItem.AudioTracks.SelectedIndex = index;
+            }
+        }
+        catch { }
+    }
+
+
+    /// <summary>
+    /// 延迟切回目标音轨。首次打开视频时 Media Foundation 可能已在默认音轨上完成音频渲染，
+    /// 立即设置 SelectedIndex 不会重新绑定，切换一次后才能正常输出。
+    /// </summary>
+    private async Task ForceSelectFirstAudioTrackAsync()
+    {
+        try
+        {
+            await Task.Delay(120);
+            if (_playbackItem is null || _playbackItem.AudioTracks.Count < 2)
+            {
+                return;
+            }
+            _playbackItem.AudioTracks.SelectedIndex = 1;
+            await Task.Delay(80);
+            _playbackItem.AudioTracks.SelectedIndex = 0;
+            _logger.LogInformation("Force switch video audio track to 0");
+        }
+        catch { }
+    }
+
+
+    private void MediaPlayer_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            try
+            {
+                if (!IsVideoFile)
+                {
+                    return;
+                }
+                ProgressBar_ImageLoading.Visibility = Visibility.Collapsed;
+                CanvasSwapChainPanel_Image.Visibility = Visibility.Collapsed;
+                StackPanel_NoImage.Visibility = Visibility.Collapsed;
+                StackPanel_DisplayImageError.Visibility = Visibility.Visible;
+                TextBlock_DisplayImageError.Text = args.ErrorMessage;
+                _logger.LogWarning("Failed to play video: {Error}", args.ErrorMessage);
+            }
+            catch { }
+        });
+    }
+
+
+    /// <summary>
+    /// 全屏切换后重新挂载播放器，避免部分环境下视频表面丢失。
+    /// </summary>
+    private void RestoreVideoSurface()
+    {
+        try
+        {
+            if (!IsVideoFile)
+            {
+                return;
+            }
+            var state = _mediaPlayer.PlaybackSession.PlaybackState;
+            MediaPlayerElement_Video.SetMediaPlayer(null);
+            MediaPlayerElement_Video.SetMediaPlayer(_mediaPlayer);
+            if (state is MediaPlaybackState.Playing or MediaPlaybackState.Buffering)
+            {
+                _mediaPlayer.Play();
+            }
+        }
+        catch { }
+    }
+
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        int total = Math.Max(0, (int)duration.TotalSeconds);
+        return total >= 3600 ? $"{total / 3600}:{total % 3600 / 60:00}:{total % 60:00}" : $"{total / 60}:{total % 60:00}";
     }
 
 
@@ -936,7 +1273,7 @@ public sealed partial class ImageViewWindow2 : Window
                 if (Directory.Exists(folder))
                 {
                     var list = Directory.GetFiles(folder)
-                                        .Where(ScreenshotHelper.IsSupportedExtension)
+                                        .Where(ScreenshotHelper.IsSupportedMediaFile)
                                         .Select(x => new ScreenshotItem(x))
                                         .OrderByDescending(x => x.CreationTime)
                                         .ToList();
@@ -999,8 +1336,11 @@ public sealed partial class ImageViewWindow2 : Window
     {
         try
         {
-            var files = await FileDialogHelper.PickMultipleFilesAsync(Content.XamlRoot);
-            var items = files.Where(ScreenshotHelper.IsSupportedExtension).Select(x => new ScreenshotItem(x)).ToList();
+            var files = await FileDialogHelper.PickMultipleFilesAsync(Content.XamlRoot,
+                ("Image", ".jpg"), ("Image", ".png"), ("Image", ".jxr"), ("Image", ".webp"),
+                ("Image", ".heic"), ("Image", ".avif"), ("Image", ".jxl"),
+                ("Video", ".mp4"), ("Video", ".mkv"), ("Video", ".webm"));
+            var items = files.Where(ScreenshotHelper.IsSupportedMediaFile).Select(x => new ScreenshotItem(x)).ToList();
             if (items.Count == 0)
             {
                 return;
@@ -1084,6 +1424,24 @@ public sealed partial class ImageViewWindow2 : Window
 
     private async void MenuFlyoutItem_CopyFile_Click(object sender, RoutedEventArgs e)
     {
+        await CopyFileToClipboardAsync();
+    }
+
+
+    private void MenuFlyoutItem_CopyPath_Click(object sender, RoutedEventArgs e)
+    {
+        CopyFilePathToClipboard();
+    }
+
+
+    private async void MenuFlyoutItem_CopyImage_Click(object sender, RoutedEventArgs e)
+    {
+        await CopyImageToClipboardAsync();
+    }
+
+
+    private async Task CopyFileToClipboardAsync()
+    {
         try
         {
             if (File.Exists(CurrentFilePath))
@@ -1104,7 +1462,7 @@ public sealed partial class ImageViewWindow2 : Window
     }
 
 
-    private void MenuFlyoutItem_CopyPath_Click(object sender, RoutedEventArgs e)
+    private void CopyFilePathToClipboard()
     {
         try
         {
@@ -1125,10 +1483,15 @@ public sealed partial class ImageViewWindow2 : Window
     }
 
 
-    private async void MenuFlyoutItem_CopyImage_Click(object sender, RoutedEventArgs e)
+    private async Task CopyImageToClipboardAsync()
     {
         try
         {
+            if (IsVideoFile)
+            {
+                await CopyFileToClipboardAsync();
+                return;
+            }
             if (File.Exists(CurrentFilePath))
             {
                 var file = await StorageFile.GetFileFromPathAsync(CurrentFilePath);
@@ -1250,6 +1613,7 @@ public sealed partial class ImageViewWindow2 : Window
                 RowDefinition_3.Height = new GridLength(48);
                 ColumnDefinition_1.Width = new GridLength(0, GridUnitType.Auto);
                 StackPanel_FullScreenWindowCaption.Visibility = Visibility.Collapsed;
+                RestoreVideoSurface();
             }
         }
         catch { }
@@ -1271,7 +1635,7 @@ public sealed partial class ImageViewWindow2 : Window
         try
         {
             var items = await e.DataView.GetStorageItemsAsync();
-            if (items.Count == 1 && items[0] is StorageFile { Path: "" } image && ScreenshotHelper.IsSupportedExtension(image.FileType))
+            if (items.Count == 1 && items[0] is StorageFile { Path: "" } image && ScreenshotHelper.IsSupportedMediaFile(image.FileType))
             {
                 // 从浏览器或其他应用拖入的非本地文件图片
                 await LoadImageAsync(image);
@@ -1286,14 +1650,14 @@ public sealed partial class ImageViewWindow2 : Window
             var list = new List<string>();
             foreach (var item in items)
             {
-                if (item is StorageFile { Path: not "" } file && ScreenshotHelper.IsSupportedExtension(file.FileType))
+                if (item is StorageFile { Path: not "" } file && ScreenshotHelper.IsSupportedMediaFile(file.FileType))
                 {
                     list.Add(file.Path);
                 }
                 else if (item is StorageFolder folder)
                 {
                     var files = await folder.GetFilesAsync();
-                    list.AddRange(files.Where(x => ScreenshotHelper.IsSupportedExtension(x.FileType)).Select(x => x.Path));
+                    list.AddRange(files.Where(x => ScreenshotHelper.IsSupportedMediaFile(x.FileType)).Select(x => x.Path));
                 }
             }
             var screenshotItems = list.Select(x => new ScreenshotItem(x)).ToList();
@@ -1402,22 +1766,84 @@ public sealed partial class ImageViewWindow2 : Window
 
     private void RootGrid_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
+        bool ctrl = IsKeyDown(VirtualKey.Control);
+        bool shift = IsKeyDown(VirtualKey.Shift);
+        bool alt = IsKeyDown(VirtualKey.Menu);
         if (e.Key is VirtualKey.Escape)
         {
+            e.Handled = true;
             Close();
-        }
-        else if (e.Key is VirtualKey.Left or VirtualKey.Up)
-        {
-            LoadPreviewImage();
-        }
-        else if (e.Key is VirtualKey.Right or VirtualKey.Down)
-        {
-            LoadNextImage();
         }
         else if (e.Key is VirtualKey.F11)
         {
+            e.Handled = true;
             FullScreen();
         }
+        else if (e.Key is VirtualKey.Space && IsVideoFile)
+        {
+            e.Handled = true;
+            ToggleVideoPlayback();
+        }
+        else if (ctrl && e.Key is VirtualKey.C)
+        {
+            e.Handled = true;
+            if (shift)
+            {
+                CopyFilePathToClipboard();
+            }
+            else if (alt || IsVideoFile)
+            {
+                _ = CopyFileToClipboardAsync();
+            }
+            else
+            {
+                _ = CopyImageToClipboardAsync();
+            }
+        }
+        else if (ctrl && e.Key is VirtualKey.O)
+        {
+            e.Handled = true;
+            MenuFlyoutItem_OpenNewFile_Click(sender, e);
+        }
+        else if (ctrl && e.Key is VirtualKey.S && IsImageFile)
+        {
+            e.Handled = true;
+            Button_ExportImage_Click(sender, e);
+        }
+        else if (!ctrl && !alt && e.Key is VirtualKey.Left or VirtualKey.Up)
+        {
+            e.Handled = true;
+            LoadPreviewImage();
+        }
+        else if (!ctrl && !alt && e.Key is VirtualKey.Right or VirtualKey.Down)
+        {
+            e.Handled = true;
+            LoadNextImage();
+        }
+    }
+
+
+    private static bool IsKeyDown(VirtualKey key)
+    {
+        return Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+    }
+
+
+    private void ToggleVideoPlayback()
+    {
+        try
+        {
+            if (_mediaPlayer.PlaybackSession.PlaybackState is MediaPlaybackState.Playing or MediaPlaybackState.Buffering)
+            {
+                _mediaPlayer.Pause();
+            }
+            else
+            {
+                _mediaPlayer.Play();
+            }
+        }
+        catch { }
     }
 
 
@@ -1534,6 +1960,12 @@ public sealed partial class ImageViewWindow2 : Window
     public static string AddOne(int value)
     {
         return (value + 1).ToString();
+    }
+
+
+    public static Visibility VisibilityHelper(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? Visibility.Collapsed : Visibility.Visible;
     }
 
 

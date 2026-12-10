@@ -93,6 +93,20 @@
                 <ComboBoxItem Content="{x:Bind Text_HideAndRestoreOnExit}" />
             </ComboBox>
 
+            <!--  NVIDIA Overlay 图库  -->
+            <TextBlock Margin="0,20,0,0"
+                       FontSize="20"
+                       Text="{x:Bind Text_NvidiaOverlayGallery}" />
+            <TextBlock Margin="0,8,0,0"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{x:Bind Text_NvidiaOverlayGalleryDescription}"
+                       TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="ToggleSwitch_NvidiaOverlayGallery"
+                          Margin="0,4,0,0"
+                          OffContent="{x:Bind Text_EnableNvidiaOverlayGallery}"
+                          OnContent="{x:Bind Text_EnableNvidiaOverlayGallery}"
+                          Toggled="ToggleSwitch_NvidiaOverlayGallery_Toggled" />
+
             <MenuFlyoutSeparator Margin="0,20,0,0" />
 
             <!--  透明/动画效果  -->

@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
+using Starward.Features.Background;
 using Windows.Graphics.Imaging;
 
 namespace Starward.Features.Screenshot;
@@ -19,7 +20,31 @@ internal static class ScreenshotHelper
 
 
 
-    public static List<string> WatcherFilters { get; } = new List<string> { "*.jpg", "*.png", "*.jxr", "*.webp", "*.heic", "*.avif", "*.jxl" };
+    /// <summary>
+    /// 文件是否是可加入图库的视频（mp4、mkv、webm）。
+    /// </summary>
+    public static bool IsSupportedVideoExtension(string file)
+    {
+        return BackgroundService.FileIsSupportedVideo(file);
+    }
+
+
+
+    /// <summary>
+    /// 文件是否是可加入图库的图片或视频。
+    /// </summary>
+    public static bool IsSupportedMediaFile(string file)
+    {
+        return IsSupportedExtension(file) || IsSupportedVideoExtension(file);
+    }
+
+
+
+    public static List<string> WatcherFilters { get; } = new List<string>
+    {
+        "*.jpg", "*.png", "*.jxr", "*.webp", "*.heic", "*.avif", "*.jxl",
+        "*.mp4", "*.mkv", "*.webm",
+    };
 
 
 

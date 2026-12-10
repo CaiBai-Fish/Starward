@@ -118,6 +118,16 @@
                                 <ScaleTransform />
                             </sc:CachedImage.RenderTransform>
                         </sc:CachedImage>
+                        <!--  视频标记  -->
+                        <Border Width="44"
+                                Height="44"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="#66000000"
+                                CornerRadius="22"
+                                Visibility="{x:Bind IsVideo}">
+                            <FontIcon FontSize="20" Foreground="White" Glyph="&#xE768;" />
+                        </Border>
                         <!--  右键菜单  -->
                         <Grid.ContextFlyout>
                             <MenuFlyout>
@@ -160,6 +170,7 @@
                                 <!--  复制为 JPG  -->
                                 <MenuFlyoutItem x:Name="MenuFlyoutItem_CopyAsJPG"
                                                 Click="MenuFlyoutItem_CopyAsJPG_Click"
+                                                IsEnabled="{x:Bind IsImage}"
                                                 IsTextScaleFactorEnabled="False"
                                                 Text="{x:Bind lang:Lang.ImageViewWindow2_CopyAsJPG}">
                                     <MenuFlyoutItem.Icon>

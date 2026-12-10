@@ -16,7 +16,6 @@
         mc:Ignorable="d">
 
     <Grid x:Name="RootGrid"
-          KeyDown="RootGrid_KeyDown"
           Loaded="RootGrid_Loaded"
           SizeChanged="Grid_SizeChanged"
           Unloaded="RootGrid_Unloaded">
@@ -62,7 +61,8 @@
                     Padding="10,5,10,5"
                     BorderThickness="0"
                     Click="Button_EditImage_Click"
-                    Style="{ThemeResource AccentButtonStyle}">
+                    Style="{ThemeResource AccentButtonStyle}"
+                    Visibility="{x:Bind IsImageFile}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontFamily="{ThemeResource PhotoFluentIcons}"
                               FontSize="16"
@@ -73,6 +73,24 @@
                                IsTextScaleFactorEnabled="False"
                                Text="{x:Bind lang:Lang.Common_Edit}" />
                 </StackPanel>
+            </Button>
+            <!--  音轨选择  -->
+            <Button x:Name="Button_AudioTracks"
+                    Width="40"
+                    Height="36"
+                    Padding="0"
+                    Style="{ThemeResource DateTimePickerFlyoutButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind AudioTracksText}"
+                    Visibility="{x:Bind HasMultipleAudioTracks}">
+                <FontIcon FontSize="16"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                          Glyph="&#xE8D6;"
+                          IsTextScaleFactorEnabled="False" />
+                <Button.Flyout>
+                    <MenuFlyout x:Name="MenuFlyout_AudioTracks"
+                                Opening="MenuFlyout_AudioTracks_Opening"
+                                Placement="BottomEdgeAlignedLeft" />
+                </Button.Flyout>
             </Button>
             <!--  打开菜单  -->
             <Button x:Name="Button_OpenMenu"
@@ -160,7 +178,8 @@
                         <MenuFlyoutItem x:Name="MenuFlyoutItem_CopyImage"
                                         Click="MenuFlyoutItem_CopyImage_Click"
                                         IsTextScaleFactorEnabled="False"
-                                        Text="{x:Bind lang:Lang.ImageViewWindow2_CopyImage}">
+                                        Text="{x:Bind lang:Lang.ImageViewWindow2_CopyImage}"
+                                        Visibility="{x:Bind IsImageFile}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8B9;" IsTextScaleFactorEnabled="False" />
                             </MenuFlyoutItem.Icon>
@@ -182,7 +201,7 @@
                     <Flyout x:Name="Flyout_DeleteImage" Placement="BottomEdgeAlignedLeft">
                         <StackPanel Spacing="12">
                             <TextBlock IsTextScaleFactorEnabled="False"
-                                       Text="{x:Bind lang:Lang.ImageViewWindow2_DeleteImageFile}"
+                                       Text="{x:Bind DeleteFileConfirmText}"
                                        TextWrapping="Wrap" />
                             <Button x:Name="Button_DeleteImage"
                                     Click="Button_DeleteImage_Click"
@@ -242,6 +261,16 @@
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center" />
         </ScrollViewer>
+
+        <!--  视频播放器  -->
+        <MediaPlayerElement x:Name="MediaPlayerElement_Video"
+                            Grid.Row="1"
+                            Grid.ColumnSpan="2"
+                            AreTransportControlsEnabled="True"
+                            AutoPlay="True"
+                            Background="Transparent"
+                            Stretch="Uniform"
+                            Visibility="Collapsed" />
 
 
         <!--  上一张图  -->
@@ -552,6 +581,18 @@
                        IsTextScaleFactorEnabled="False"
                        Text="{x:Bind CurrentFileSizeText}"
                        Visibility="{x:Bind local:ImageViewWindow2.ObjectToVisibility(CurrentFileSizeText)}" />
+            <!--  视频时长  -->
+            <FontIcon Margin="12,0,4,0"
+                      FontSize="16"
+                      Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                      Glyph="&#xE823;"
+                      IsTextScaleFactorEnabled="False"
+                      Visibility="{x:Bind local:ImageViewWindow2.VisibilityHelper(CurrentDurationText)}" />
+            <TextBlock VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       IsTextScaleFactorEnabled="False"
+                       Text="{x:Bind CurrentDurationText}"
+                       Visibility="{x:Bind local:ImageViewWindow2.VisibilityHelper(CurrentDurationText)}" />
         </StackPanel>
 
 
@@ -562,7 +603,8 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
-                    Spacing="6">
+                    Spacing="6"
+                    Visibility="{x:Bind IsImageFile}">
             <!--  适应页面  -->
             <Button x:Name="Button_ZoomToFitFactor"
                     Width="40"

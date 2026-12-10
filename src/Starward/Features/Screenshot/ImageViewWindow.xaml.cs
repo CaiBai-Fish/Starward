@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Windowing;
@@ -100,11 +100,38 @@ public sealed partial class ImageViewWindow : WindowBase
             {
                 Close();
                 e.Handled = true;
+                return;
             }
             if (e.Key == VirtualKey.F11)
             {
                 FullScreen();
                 e.Handled = true;
+                return;
+            }
+            if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
+                    .HasFlag(CoreVirtualKeyStates.Down))
+            {
+                if (e.Key == VirtualKey.C)
+                {
+                    e.Handled = true;
+                    if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift)
+                            .HasFlag(CoreVirtualKeyStates.Down))
+                    {
+                        if (CurrentImage is not null)
+                        {
+                            ClipboardHelper.SetText(CurrentImage.FilePath);
+                        }
+                    }
+                    else
+                    {
+                        _ = CopyImageAsync();
+                    }
+                }
+                else if (e.Key == VirtualKey.O)
+                {
+                    e.Handled = true;
+                    _ = OpenFileAsync();
+                }
             }
         }
         catch { }

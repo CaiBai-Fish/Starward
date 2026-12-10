@@ -166,6 +166,16 @@ public static partial class AppConfig
         set => SetValue(value);
     }
 
+
+    /// <summary>
+    /// 图库加入 NVIDIA Overlay 中当前游戏的截图与录屏
+    /// </summary>
+    public static bool EnableNvidiaOverlayGallery
+    {
+        get => GetValue<bool>();
+        set => SetValue(value);
+    }
+
     public static int SpeedLimitKBPerSecond
     {
         get => GetValue(0);

@@ -34,6 +34,7 @@ public sealed partial class GeneralSetting : PageBase
         InitializeCloseWindowOption();
         InitializeStartupSettings();
         InitializeGameStartAction();
+        InitializeNvidiaOverlayGallery();
     }
 
 
@@ -265,6 +266,47 @@ public sealed partial class GeneralSetting : PageBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Change silent start");
+        }
+    }
+
+
+    public string Text_NvidiaOverlayGallery => Lang.ResourceManager.GetString("SettingPage_NvidiaOverlayGallery") ?? "NVIDIA Overlay 图库";
+
+    public string Text_NvidiaOverlayGalleryDescription => Lang.ResourceManager.GetString("SettingPage_NvidiaOverlayGalleryDescription") ?? "将 NVIDIA Overlay 中当前游戏的截图与录屏加入图库";
+
+    public string Text_EnableNvidiaOverlayGallery => Lang.ResourceManager.GetString("SettingPage_EnableNvidiaOverlayGallery") ?? "加入图库";
+
+
+    private bool _nvidiaOverlayGalleryInitialized;
+
+
+    private void InitializeNvidiaOverlayGallery()
+    {
+        try
+        {
+            ToggleSwitch_NvidiaOverlayGallery.IsOn = AppConfig.EnableNvidiaOverlayGallery;
+        }
+        catch { }
+        finally
+        {
+            _nvidiaOverlayGalleryInitialized = true;
+        }
+    }
+
+
+    private void ToggleSwitch_NvidiaOverlayGallery_Toggled(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!_nvidiaOverlayGalleryInitialized)
+            {
+                return;
+            }
+            AppConfig.EnableNvidiaOverlayGallery = ToggleSwitch_NvidiaOverlayGallery.IsOn;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Change NVIDIA Overlay gallery");
         }
     }
 

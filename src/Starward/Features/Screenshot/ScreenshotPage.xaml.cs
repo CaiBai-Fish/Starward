@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -165,6 +165,24 @@ public sealed partial class ScreenshotPage : PageBase
                 }
             }
 
+            if (AppConfig.EnableNvidiaOverlayGallery)
+            {
+                string? galleryRoot = NvidiaOverlayGallery.GetGalleryRoot();
+                if (galleryRoot is not null)
+                {
+                    foreach (string gameFolder in NvidiaOverlayGallery.FindGameFolders(galleryRoot, CurrentGameBiz))
+                    {
+                        string folder = Path.GetFullPath(gameFolder);
+                        if (Directory.Exists(folder) && _folders.FirstOrDefault(x => x.Folder == folder) is null)
+                        {
+                            var watcher = CreateFileSystemWatcher(folder);
+                            _watchers.Add(watcher);
+                            _folders.Add(new(folder) { Nvidia = true });
+                        }
+                    }
+                }
+            }
+
             List<ScreenshotItem> screenshots = new();
             foreach (var folderItem in _folders)
             {
@@ -176,7 +194,7 @@ public sealed partial class ScreenshotPage : PageBase
                     {
                         continue;
                     }
-                    if (ScreenshotHelper.IsSupportedExtension(file))
+                    if (ScreenshotHelper.IsSupportedMediaFile(file))
                     {
                         var item = new ScreenshotItem(file);
                         screenshots.Add(item);
@@ -297,7 +315,7 @@ public sealed partial class ScreenshotPage : PageBase
                 {
                     return;
                 }
-                if (ScreenshotHelper.IsSupportedExtension(e.FullPath) && File.Exists(e.FullPath))
+                if (ScreenshotHelper.IsSupportedMediaFile(e.FullPath) && File.Exists(e.FullPath))
                 {
                     await ScreenshotHelper.WaitForFileReleaseAsync(e.FullPath, CancellationToken.None);
                     var item = new ScreenshotItem(e.FullPath);
@@ -367,7 +385,7 @@ public sealed partial class ScreenshotPage : PageBase
     {
         try
         {
-            var list = MutliSelect ? GridView_Images.SelectedItems.Cast<ScreenshotItem>().ToList() : [];
+            var list = MutliSelect ? GridView_Images.SelectedItems.Cast<ScreenshotItem>().Where(x => x.IsImage).ToList() : [];
             new ImageBatchConvertWindow().Activate(list);
         }
         catch (Exception ex)
@@ -401,6 +419,19 @@ public sealed partial class ScreenshotPage : PageBase
     }
 
 
+    private void OpenItem(ScreenshotItem item)
+    {
+        try
+        {
+            _ = new ImageViewWindow2().ShowWindowAsync(this.XamlRoot.ContentIslandEnvironment.AppWindowId, item, _screenshotItems);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Open screenshot item");
+        }
+    }
+
+
     private void GridView_Images_ItemClick(object sender, ItemClickEventArgs e)
     {
         try
@@ -409,7 +440,7 @@ public sealed partial class ScreenshotPage : PageBase
             {
                 if (e.ClickedItem is ScreenshotItem item)
                 {
-                    _ = new ImageViewWindow2().ShowWindowAsync(this.XamlRoot.ContentIslandEnvironment.AppWindowId, item, _screenshotItems);
+                    OpenItem(item);
                 }
             }
         }
@@ -492,7 +523,7 @@ public sealed partial class ScreenshotPage : PageBase
         {
             if (sender is FrameworkElement { DataContext: ScreenshotItem item })
             {
-                _ = new ImageViewWindow2().ShowWindowAsync(this.XamlRoot.ContentIslandEnvironment.AppWindowId, item, _screenshotItems);
+                OpenItem(item);
             }
         }
         catch { }
@@ -560,6 +591,10 @@ public sealed partial class ScreenshotPage : PageBase
         {
             if (sender is FrameworkElement fe && fe.DataContext is ScreenshotItem item)
             {
+                if (item.IsVideo)
+                {
+                    return;
+                }
                 if (File.Exists(item.FilePath))
                 {
                     string jpgFilePath = await ScreenshotHelper.ConvertToJpgAsync(item.FilePath);

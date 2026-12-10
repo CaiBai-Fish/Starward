@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Starward.Features.Background;
 using Starward.Features.Codec;
 using System;
 using System.Collections.Generic;
@@ -6,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Windows.Storage;
 
 namespace Starward.Features.Screenshot;
 
@@ -15,6 +18,13 @@ public partial class ScreenshotItem : ObservableObject
     public string Name { get; set; }
 
     public string FilePath { get; set; }
+
+    /// <summary>
+    /// 是否为视频文件（录屏），视频使用播放器打开，不参与图片批处理与像素尺寸读取。
+    /// </summary>
+    public bool IsVideo { get; }
+
+    public bool IsImage => !IsVideo;
 
     public string FileName { get; set; }
 
@@ -30,6 +40,7 @@ public partial class ScreenshotItem : ObservableObject
     public ScreenshotItem(string file)
     {
         FilePath = file;
+        IsVideo = BackgroundService.FileIsSupportedVideo(file);
         FileName = Path.GetFileName(file);
         Name = Path.GetFileNameWithoutExtension(file);
         if (TryParseCreationTime(Name, out var time))
@@ -136,6 +147,14 @@ public partial class ScreenshotItem : ObservableObject
                 FileInfo = GetFileInfo(info);
                 _fileInfoSet = true;
             }
+            if (IsVideo)
+            {
+                if (await TryUpdateVideoInfoAsync())
+                {
+                    _updatedPixelSize = true;
+                }
+                return;
+            }
             (uint width, uint height) = await ImageLoader.GetImagePixelSizeAsync(FilePath);
             if (width > 0 && height > 0)
             {
@@ -144,6 +163,25 @@ public partial class ScreenshotItem : ObservableObject
             }
         }
         catch { }
+    }
+
+
+    private async Task<bool> TryUpdateVideoInfoAsync()
+    {
+        try
+        {
+            var file = await StorageFile.GetFileFromPathAsync(FilePath);
+            var properties = await file.Properties.GetVideoPropertiesAsync();
+            int seconds = (int)properties.Duration.TotalSeconds;
+            string duration = TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+            string pixel = properties.Width > 0 && properties.Height > 0 ? $"  {properties.Width} x {properties.Height}" : "";
+            FileInfo = $"{FileInfo}  {duration}{pixel}";
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
 }
