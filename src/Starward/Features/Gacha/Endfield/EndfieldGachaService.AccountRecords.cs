@@ -139,13 +139,19 @@ internal sealed partial class EndfieldGachaService
             }, failedCategories);
         }
 
+        // 月卡记录属于可选分类：接口不可用或没有数据时静默跳过，不参与失败提示。
         await FetchCategoryAsync("月卡记录", async () =>
         {
             progress?.Report("正在读取月卡记录");
             List<JsonElement> records = await FetchCustomerServicePagesAsync("monthly_card", "seqId",
                 loginToken, roleToken, account.ServerId, null, cancellationToken);
+            if (records.Count == 0)
+            {
+                _logger.LogInformation("Endfield monthly card records are empty, skipped.");
+                return;
+            }
             items.AddRange(records.Select(ParseMonthCardRecord));
-        }, failedCategories);
+        }, failedCategories, optional: true);
 
         await FetchCategoryAsync("邮件记录", async () =>
         {
@@ -173,7 +179,7 @@ internal sealed partial class EndfieldGachaService
         EndfieldAccountRecordSyncResult localResult = GetAccountRecords(account.AccountKey);
         return localResult with { FailedCategories = failedCategories.ToArray() };
 
-        async Task FetchCategoryAsync(string name, Func<Task> action, List<string> failures)
+        async Task FetchCategoryAsync(string name, Func<Task> action, List<string> failures, bool optional = false)
         {
             try
             {
@@ -190,6 +196,12 @@ internal sealed partial class EndfieldGachaService
             }
             catch (Exception ex)
             {
+                if (optional)
+                {
+                    _logger.LogInformation("Skipped optional Endfield customer-service category {Category}: {ErrorType}",
+                        name, ex.GetType().Name);
+                    return;
+                }
                 failures.Add(name);
                 _logger.LogWarning("Failed to sync Endfield customer-service category {Category}: {ErrorType}",
                     name, ex.GetType().Name);
