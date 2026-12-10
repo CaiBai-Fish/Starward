@@ -6,7 +6,7 @@
 		<LangVersion>preview</LangVersion>
 		<RootNamespace>Starward</RootNamespace>
 		<AssemblyName>Starward-N</AssemblyName>
-		<Version>0.1.4</Version>
+		<Version>0.1.5-preview.1</Version>
 		<Product>Starward-N</Product>
 		<AssemblyTitle>Starward-N</AssemblyTitle>
 		<Nullable>enable</Nullable>
