@@ -73,6 +73,12 @@ Starward-N 是基于上游的社区 fork。如果 Starward 对你有帮助，可
 
 感谢 [@Scighost](https://github.com/Scighost) 创造了上游 Starward 项目。没有他的工作，就不会有 Starward-N。
 
+鹰角游戏相关支持还参考了以下社区项目：
+
+- [Hi3Helper.Plugin.Endfield](https://github.com/misaka10843/Hi3Helper.Plugin.Endfield) 与 [Hi3Helper.Plugin.Arknights](https://github.com/misaka10843/Hi3Helper.Plugin.Arknights)：鹰角游戏本地版本读取采用其 `config.ini` 的 AES-256-CBC 解密方案。
+- [Hi3Helper.Plugin.Hypergryph](https://github.com/misaka10843/Hi3Helper.Plugin.Hypergryph)：终末地父进程伪装桥改编自其 `GameDecoyParentBridge`。
+- [Xel-Launcher](https://github.com/lTinchl/Xel-Launcher) 与 [EndfieldNoLauncher](https://github.com/BlockyDeer/endfield-nolauncher)：终末地启动辅助进程参考了其使用 `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS` 创建游戏进程的方式。
+
 
 ## 截图
 

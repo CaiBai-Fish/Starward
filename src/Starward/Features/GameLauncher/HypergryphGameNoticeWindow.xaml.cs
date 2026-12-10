@@ -85,55 +85,22 @@ public sealed partial class HypergryphGameNoticeWindow : WindowBase
     {
         this.InitializeComponent();
         SystemBackdrop = new TransparentBackdrop();
-        InitializeWindow();
+        GameNoticeWindowChrome.Initialize(this, "游戏公告");
     }
 
 
 
-    private void InitializeWindow()
-    {
-        try
-        {
-            Title = "游戏公告";
-            AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
-            AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
-            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-            AppWindow.TitleBar.SetDragRectangles([new RectInt32(0, 0, 0, 0)]);
-            AdaptTitleBarButtonColorToActuallTheme();
-            if (AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                presenter.IsMaximizable = false;
-                presenter.IsResizable = false;
-                presenter.SetBorderAndTitleBar(false, false);
-            }
-            nint style = User32.GetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_STYLE);
-            style &= ~(nint)(User32.WindowStyles.WS_CAPTION | User32.WindowStyles.WS_SYSMENU | User32.WindowStyles.WS_THICKFRAME | User32.WindowStyles.WS_DLGFRAME);
-            User32.SetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_STYLE, style);
-            User32.SetWindowPos(WindowHandle, nint.Zero, 0, 0, 0, 0, User32.SetWindowPosFlags.SWP_NOMOVE | User32.SetWindowPosFlags.SWP_NOSIZE | User32.SetWindowPosFlags.SWP_NOZORDER | User32.SetWindowPosFlags.SWP_FRAMECHANGED);
 
-        }
-        catch { }
-    }
 
 
 
     public new void Activate()
     {
-        try
+        if (!GameNoticeWindowChrome.AttachToParent(this, ParentWindowHandle))
         {
-            AppWindow? appWindow = AppWindow.GetFromWindowId(new WindowId((ulong)ParentWindowHandle));
-            if (appWindow is null)
-            {
-                Close();
-                return;
-            }
-            var pos = appWindow.Position;
-            var size = appWindow.Size;
-            int edge = (int)(8 * UIScale);
-            AppWindow.MoveAndResize(new RectInt32(pos.X + edge, pos.Y, size.Width - 2 * edge, size.Height - edge));
-            User32.SetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_HWNDPARENT, ParentWindowHandle);
+            Close();
+            return;
         }
-        catch { }
         base.Activate();
         // 窗口一创建就隐藏，等页面加载完成后再显示，避免出现黑色过渡窗口。
         AppWindow.Hide();
@@ -143,13 +110,10 @@ public sealed partial class HypergryphGameNoticeWindow : WindowBase
 
     protected override nint InputSiteSubclassProc(HWND hWnd, uint uMsg, nint wParam, nint lParam, nuint uIdSubclass, nint dwRefData)
     {
-        if (uMsg == (uint)User32.WindowMessage.WM_KEYDOWN)
+        if (GameNoticeWindowChrome.IsEscapeKey(uMsg, wParam))
         {
-            if ((VirtualKey)wParam == VirtualKey.Escape)
-            {
-                Close();
-                return 0;
-            }
+            Close();
+            return 0;
         }
         return base.InputSiteSubclassProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData);
     }
@@ -176,7 +140,9 @@ public sealed partial class HypergryphGameNoticeWindow : WindowBase
             _logger.LogInformation("Load Hypergryph bulletin: {url}", BulletinPageUrl);
             await WebView_Notice.EnsureCoreWebView2Async();
             _logger.LogInformation("WebView2 ready");
-            WebView_Notice.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 6.2; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/5.15.8 Chrome/87.0.4280.144 Safari/537.36 PC/WIN/HGSDK HGWebPC/1.30.1";
+            // 使用普通浏览器 UA，让公告页走 Unknown 平台的本地已读记录（localStorage），
+            // 避免依赖游戏客户端的 Qt Bridge 提交已读状态（宿主未实现该桥时红点永远不会消失）。
+            WebView_Notice.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
             WebView_Notice.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             await WebView_Notice.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(NoticeScript);
             WebView_Notice.NavigationCompleted += async (_, args) =>

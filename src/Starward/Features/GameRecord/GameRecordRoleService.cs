@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Starward.Core;
 using Starward.Core.GameRecord;
@@ -6,6 +6,7 @@ using Starward.Core.Passport;
 using Starward.Features.Database;
 using Starward.Features.GameRecord.BH3;
 using Starward.Features.GameRecord.Genshin;
+using Starward.Features.GameRecord.HYG;
 using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
 using Starward.Features.Passport;
@@ -31,6 +32,8 @@ internal class GameRecordRoleService : GameRecordServiceBase
 
     private readonly GameRecordZZZService _zzzService;
 
+    private readonly GameRecordHYGService _hygService;
+
 
 
     public GameRecordRoleService(IServiceProvider serviceProvider) : base(serviceProvider)
@@ -40,6 +43,7 @@ internal class GameRecordRoleService : GameRecordServiceBase
         _genshinService = serviceProvider.GetRequiredService<GameRecordGenshinService>();
         _starRailService = serviceProvider.GetRequiredService<GameRecordStarRailService>();
         _zzzService = serviceProvider.GetRequiredService<GameRecordZZZService>();
+        _hygService = serviceProvider.GetRequiredService<GameRecordHYGService>();
     }
 
 
@@ -58,6 +62,7 @@ internal class GameRecordRoleService : GameRecordServiceBase
             GameBiz.hk4e => _genshinService.GetGameRolesAsync(gameBiz, cookie, cancellationToken),
             GameBiz.hkrpg => _starRailService.GetGameRolesAsync(gameBiz, cookie, cancellationToken),
             GameBiz.nap => _zzzService.GetGameRolesAsync(gameBiz, cookie, cancellationToken),
+            GameBiz.hyg => _hygService.GetGameRolesAsync(gameBiz, cookie, cancellationToken),
             _ => throw new NotSupportedException($"GameBiz '{gameBiz}' is not supported."),
         };
     }
@@ -160,6 +165,7 @@ internal class GameRecordRoleService : GameRecordServiceBase
                 GameBiz.hk4e => await _genshinService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
                 GameBiz.hkrpg => await _starRailService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
                 GameBiz.nap => await _zzzService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
+                GameBiz.hyg => await _hygService.GetGameRoleHeadIconAsync(role, cancellationToken).ConfigureAwait(false),
                 _ => null,
             };
             _headIconUpdateTime[key] = DateTime.Now;

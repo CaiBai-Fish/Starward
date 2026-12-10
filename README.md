@@ -76,6 +76,12 @@ Starward-N is a community fork. If you find Starward useful, please consider sup
 
 Thanks to [@Scighost](https://github.com/Scighost), who created the upstream Starward project. Starward-N would not exist without his work.
 
+Hypergryph game support also references the following community projects:
+
+- [Hi3Helper.Plugin.Endfield](https://github.com/misaka10843/Hi3Helper.Plugin.Endfield) and [Hi3Helper.Plugin.Arknights](https://github.com/misaka10843/Hi3Helper.Plugin.Arknights): local version reading of Hypergryph games follows their AES-256-CBC `config.ini` decryption.
+- [Hi3Helper.Plugin.Hypergryph](https://github.com/misaka10843/Hi3Helper.Plugin.Hypergryph): the Endfield parent-process decoy bridge is adapted from its `GameDecoyParentBridge`.
+- [Xel-Launcher](https://github.com/lTinchl/Xel-Launcher) and [EndfieldNoLauncher](https://github.com/BlockyDeer/endfield-nolauncher): the Endfield launch worker follows their approach of creating the game process with `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`.
+
 
 ## Screenshot
 

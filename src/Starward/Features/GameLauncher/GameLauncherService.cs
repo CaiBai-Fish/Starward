@@ -1180,6 +1180,10 @@ internal partial class GameLauncherService
                     {
                         sb.Append(" login_storage_type=local");
                     }
+                    if (gameId.GameBiz.IsGlobalServer())
+                    {
+                        sb.Append(" login_third_party=email");
+                    }
                 }
             }
         }

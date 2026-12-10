@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1022,6 +1022,15 @@ Do you accept the risk and continue to use it?</value>
   <data name="SpiralAbyssPage_ChamberX" xml:space="preserve">
     <value>Chamber {X}</value>
     <comment>Spiral Abyss Chamber {X}</comment>
+  </data>
+  <data name="ImageViewWindow2_AudioTracks" xml:space="preserve">
+    <value>Audio tracks</value>
+  </data>
+  <data name="ImageViewWindow2_DeleteVideoFile" xml:space="preserve">
+    <value>Delete the video file</value>
+  </data>
+  <data name="ScreenshotPage_VideoPlaybackFailed" xml:space="preserve">
+    <value>Failed to play this video</value>
   </data>
   <data name="ScreenshotPage_ScreenshotFolderDoesNotExist" xml:space="preserve">
     <value>Screenshot folder does not exist</value>
@@ -3272,6 +3281,15 @@ You are welcome to submit the exported data to the following repository:</value>
   <data name="SettingPage_SilentStart" xml:space="preserve">
     <value>Silent start</value>
   </data>
+  <data name="SettingPage_NvidiaOverlayGallery" xml:space="preserve">
+    <value>NVIDIA Overlay gallery</value>
+  </data>
+  <data name="SettingPage_NvidiaOverlayGalleryDescription" xml:space="preserve">
+    <value>Add the current game's screenshots and recordings from NVIDIA Overlay to the gallery</value>
+  </data>
+  <data name="SettingPage_EnableNvidiaOverlayGallery" xml:space="preserve">
+    <value>Add to gallery</value>
+  </data>
   <data name="SettingPage_SilentStartDescription" xml:space="preserve">
     <value>Hide the main window when started with Windows, keeping only the tray icon</value>
   </data>
@@ -3280,5 +3298,8 @@ You are welcome to submit the exported data to the following repository:</value>
   </data>
   <data name="ExperienceSettingPage_MinimizeToTrayAndRestoreOnExit" xml:space="preserve">
     <value>Minimize to tray, reopen when the game exits</value>
+  </data>
+  <data name="HoyolabToolboxPage_PetitPlanetCard" xml:space="preserve">
+    <value>Planet Card</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿using Starward.Core.HoYoPlay;
+using Starward.Core.HoYoPlay;
 using Starward.Features.Gacha;
 using Starward.Features.Gacha.Endfield;
 using Starward.Features.GameLauncher;
@@ -302,10 +302,10 @@ internal partial class GameFeatureConfig
             nameof(GameLauncherPage),
             nameof(ScreenshotPage),
             //nameof(GachaLogPage),
-            //nameof(GameRecordPage),
+            nameof(GameRecordPage),
             //nameof(SelfQueryPage),
         ],
-        InGameNoticesWindow = false,
+        InGameNoticesWindow = true,
         SupportDailyNote = false,
     };
 

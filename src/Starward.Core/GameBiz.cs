@@ -1,4 +1,4 @@
-﻿namespace Starward.Core;
+namespace Starward.Core;
 
 public record struct GameBiz
 {
@@ -77,6 +77,7 @@ public record struct GameBiz
         //clgm_cn or clgm_global => true,
         hkrpg_cn or hkrpg_global or hkrpg_bilibili => true,
         nap_cn or nap_global or nap_bilibili => true,
+        hyg_cn or hyg_global => true,
         _ => false,
     };
 
@@ -100,6 +101,7 @@ public record struct GameBiz
         hk4e => CoreLang.Game_GenshinImpact,
         hkrpg => CoreLang.Game_HonkaiStarRail,
         nap => CoreLang.Game_ZZZ,
+        hyg => CoreLang.Game_PetitPlanet,
         _ => "",
     };
 
@@ -128,6 +130,7 @@ public record struct GameBiz
         bh3_asia => GameRegistry.GamePath_bh3_tw,
         nap_cn or nap_bilibili => GameRegistry.GamePath_nap_cn,
         nap_global => GameRegistry.GamePath_nap_global,
+        hyg_cn => GameRegistry.GamePath_hyg_cn,
         _ => "HKEY_CURRENT_USER",
     };
 

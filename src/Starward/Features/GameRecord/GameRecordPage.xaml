@@ -499,6 +499,26 @@
                         </Grid>
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
+                <!--  星球名片（WebView）  -->
+                <NavigationViewItem Name="NavigationViewItem_PetitPlanetCard"
+                                    Tag="PetitPlanetCard"
+                                    Tapped="NavigationViewItem_PetitPlanetCard_Tapped"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <sc:CachedImage Width="20"
+                                            Height="20"
+                                            Source="https://bbs-static.miyoushe.com/static/2026/12/04/3c983a1795a9f320a12db400a67eace6_4478514183941807881.png" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind lang:Lang.HoyolabToolboxPage_PetitPlanetCard}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
 
             </NavigationView.MenuItems>
 

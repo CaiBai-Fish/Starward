@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1022,6 +1022,15 @@
   <data name="SpiralAbyssPage_ChamberX" xml:space="preserve">
     <value>第 {X} 间</value>
     <comment>Spiral Abyss Chamber {X}</comment>
+  </data>
+  <data name="ImageViewWindow2_AudioTracks" xml:space="preserve">
+    <value>音轨</value>
+  </data>
+  <data name="ImageViewWindow2_DeleteVideoFile" xml:space="preserve">
+    <value>删除视频文件</value>
+  </data>
+  <data name="ScreenshotPage_VideoPlaybackFailed" xml:space="preserve">
+    <value>无法播放此视频</value>
   </data>
   <data name="ScreenshotPage_ScreenshotFolderDoesNotExist" xml:space="preserve">
     <value>截图文件夹不存在</value>
@@ -3272,6 +3281,15 @@
   <data name="SettingPage_SilentStart" xml:space="preserve">
     <value>静默启动</value>
   </data>
+  <data name="SettingPage_NvidiaOverlayGallery" xml:space="preserve">
+    <value>NVIDIA Overlay 图库</value>
+  </data>
+  <data name="SettingPage_NvidiaOverlayGalleryDescription" xml:space="preserve">
+    <value>将 NVIDIA Overlay 中当前游戏的截图与录屏加入图库</value>
+  </data>
+  <data name="SettingPage_EnableNvidiaOverlayGallery" xml:space="preserve">
+    <value>加入图库</value>
+  </data>
   <data name="SettingPage_SilentStartDescription" xml:space="preserve">
     <value>开机自启时隐藏主窗口，仅显示托盘图标</value>
   </data>
@@ -3280,5 +3298,8 @@
   </data>
   <data name="ExperienceSettingPage_MinimizeToTrayAndRestoreOnExit" xml:space="preserve">
     <value>最小化到托盘，游戏关闭后自动打开</value>
+  </data>
+  <data name="HoyolabToolboxPage_PetitPlanetCard" xml:space="preserve">
+    <value>星球名片</value>
   </data>
 </root>

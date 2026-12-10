@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
@@ -155,6 +155,10 @@ public sealed partial class GameRecordPage : PageBase
             // 绝区零战绩图片
             Image_BattleChronicle.Source = new BitmapImage(new("ms-appx:///Assets/Image/bc8f0b7384b306c80f2a1fcca9f3d14b_8590605504999484795.png"));
         }
+        else if (CurrentGameBiz.Game is GameBiz.hyg)
+        {
+            NavigationViewItem_PetitPlanetCard.Visibility = Visibility.Visible;
+        }
     }
 
 
@@ -215,6 +219,12 @@ public sealed partial class GameRecordPage : PageBase
     }
 
 
+    private void NavigationViewItem_PetitPlanetCard_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        ShowBattleChronicleWindow(GetBattleChronicleWebUrl(CurrentRole));
+    }
+
+
     private BBSWebBridgeWindow? _battleChronicleWindow;
 
 
@@ -254,6 +264,7 @@ public sealed partial class GameRecordPage : PageBase
             (false, GameBiz.hk4e) => "https://webstatic.mihoyo.com/app/community-game-records/?game_id=2",
             (false, GameBiz.hkrpg) => "https://webstatic.mihoyo.com/app/community-game-records/?game_id=6",
             (false, GameBiz.nap) => "https://act.mihoyo.com/app/mihoyo-zzz-game-record/m.html?game_id=8",
+            (false, GameBiz.hyg) => "https://act.mihoyo.com/app/hyg-game-record/index.html?mhy_presentation_style=fullscreen&game_id=10",
             _ => null,
         };
     }

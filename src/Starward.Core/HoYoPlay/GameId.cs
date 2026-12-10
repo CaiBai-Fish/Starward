@@ -1,4 +1,4 @@
-﻿using Starward.Core.JsonConverter;
+using Starward.Core.JsonConverter;
 using System.Text.Json.Serialization;
 
 namespace Starward.Core.HoYoPlay;
@@ -49,6 +49,8 @@ public class GameId : IEquatable<GameId>
             GameBiz.nap_cn => new GameId { Id = "x6znKlJ0xK", GameBiz = "nap_cn" },
             GameBiz.nap_global => new GameId { Id = "U5hbdsT9W7", GameBiz = "nap_global" },
             GameBiz.nap_bilibili => new GameId { Id = "HXAFlmYa17", GameBiz = "nap_bilibili" },
+            GameBiz.hyg_cn => new GameId { Id = hyg_cn, GameBiz = "hyg_cn" },
+            GameBiz.hyg_global => new GameId { Id = hyg_global, GameBiz = "hyg_global" },
             _ => null,
         };
     }

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -45,33 +45,14 @@ public sealed partial class GameNoticeWindow : WindowBase
     {
         this.InitializeComponent();
         SystemBackdrop = new TransparentBackdrop();
-        InitializeWindow();
+        GameNoticeWindowChrome.Initialize(this, AppConfig.AppName);
         Closed += (_, _) => WeakReferenceMessenger.Default.Send(new GameNoticeWindowClosedMessage());
     }
 
 
 
 
-    private void InitializeWindow()
-    {
-        try
-        {
-            Title = AppConfig.AppName;
-            AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
-            AppWindow.TitleBar.IconShowOptions = IconShowOptions.ShowIconAndSystemMenu;
-            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-            AppWindow.TitleBar.SetDragRectangles([new RectInt32(0, 0, 0, 0)]);
-            AdaptTitleBarButtonColorToActuallTheme();
-            if (AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                presenter.IsMaximizable = false;
-                presenter.IsResizable = false;
-                presenter.SetBorderAndTitleBar(false, false);
-            }
-            User32.SetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_STYLE, User32.GetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_STYLE) & ~(nint)User32.WindowStyles.WS_DLGFRAME);
-        }
-        catch { }
-    }
+
 
 
 
@@ -79,21 +60,11 @@ public sealed partial class GameNoticeWindow : WindowBase
 
     public new void Activate()
     {
-        try
+        if (!GameNoticeWindowChrome.AttachToParent(this, ParentWindowHandle))
         {
-            AppWindow? appWindow = AppWindow.GetFromWindowId(new WindowId((ulong)ParentWindowHandle));
-            if (appWindow is null)
-            {
-                Close();
-                return;
-            }
-            var pos = appWindow.Position;
-            var size = appWindow.Size;
-            int edge = (int)(8 * UIScale);
-            AppWindow.MoveAndResize(new RectInt32(pos.X + edge, pos.Y, size.Width - 2 * edge, size.Height - edge));
-            User32.SetWindowLong(WindowHandle, User32.WindowLongFlags.GWL_HWNDPARENT, ParentWindowHandle);
+            Close();
+            return;
         }
-        catch { }
         base.Activate();
     }
 
@@ -104,15 +75,10 @@ public sealed partial class GameNoticeWindow : WindowBase
 
     protected override nint InputSiteSubclassProc(HWND hWnd, uint uMsg, nint wParam, nint lParam, nuint uIdSubclass, nint dwRefData)
     {
-        if (uMsg == (uint)User32.WindowMessage.WM_KEYDOWN)
+        if (GameNoticeWindowChrome.IsEscapeKey(uMsg, wParam))
         {
-
-            var key = (VirtualKey)wParam;
-            if (key == VirtualKey.Escape)
-            {
-                Close();
-                return 0;
-            }
+            Close();
+            return 0;
         }
         return base.InputSiteSubclassProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData);
     }
@@ -209,6 +175,9 @@ public sealed partial class GameNoticeWindow : WindowBase
                                         rule.style.setProperty("src", src);
                                     } else if (rule.style.fontFamily.includes("rpg")) {
                                         let src = rule.style.getPropertyValue("src").replace("http://127.0.0.1:1221/font", "https://sdk.mihoyo.com/hkrpg/fonts");
+                                        rule.style.setProperty("src", src);
+                                    } else if (rule.style.fontFamily.includes("hyg")) {
+                                        let src = rule.style.getPropertyValue("src").replace("http://127.0.0.1:1221/font", "https://sdk.mihoyo.com/hyg/fonts");
                                         rule.style.setProperty("src", src);
                                     }
                                 }

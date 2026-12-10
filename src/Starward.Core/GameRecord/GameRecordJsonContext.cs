@@ -1,4 +1,4 @@
-﻿using Starward.Core.DeviceFp;
+using Starward.Core.DeviceFp;
 using Starward.Core.GameRecord.BH3.DailyNote;
 using Starward.Core.GameRecord.Genshin.DailyNote;
 using Starward.Core.GameRecord.Genshin.ImaginariumTheater;
@@ -6,6 +6,7 @@ using Starward.Core.GameRecord.Genshin.SpiralAbyss;
 using Starward.Core.GameRecord.Genshin.StygianOnslaught;
 using Starward.Core.GameRecord.Genshin.TravelersDiary;
 using Starward.Core.GameRecord.Genshin.Widget;
+using Starward.Core.GameRecord.HYG;
 using Starward.Core.GameRecord.HoyolabWidget;
 using Starward.Core.GameRecord.StarRail.ApocalypticShadow;
 using Starward.Core.GameRecord.StarRail.ChallengePeak;
@@ -67,6 +68,7 @@ namespace Starward.Core.GameRecord;
 [JsonSerializable(typeof(miHoYoApiWrapper<GenshinWidgetBackground>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<StarRailWidgetAvatarList>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ZZZWidgetAvatarBackground>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<HYGRoleBasicInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<HoyolabWidgetResourceListResponse>))]
 [JsonSerializable(typeof(HoyolabWidgetResourceListRequest))]
 [JsonSerializable(typeof(DateTimeObjectJsonConverter.DateTimeObject))]
