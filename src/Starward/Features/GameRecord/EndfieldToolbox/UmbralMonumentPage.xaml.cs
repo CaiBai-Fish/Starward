@@ -30,6 +30,8 @@ public sealed partial class UmbralMonumentPage : PageBase
 
     private bool _showHard;
 
+    private readonly List<Button> _activityButtons = [];
+
 
     public List<MonumentActivityView> Activities { get; set => SetProperty(ref field, value); } = [];
 
@@ -118,6 +120,7 @@ public sealed partial class UmbralMonumentPage : PageBase
                 return;
             }
             Panel_Content.Visibility = Visibility.Visible;
+            RebuildActivityTabs();
             SelectActivity(Math.Clamp(_selectedIndex, 0, Activities.Count - 1));
         }
         catch (OperationCanceledException)
@@ -147,22 +150,37 @@ public sealed partial class UmbralMonumentPage : PageBase
     private void SelectActivity(int index)
     {
         _selectedIndex = index;
-        Button[] buttons =
-        [
-            Button_Activity1, Button_Activity2, Button_Activity3, Button_Activity4,
-            Button_Activity5, Button_Activity6, Button_Activity7, Button_Activity8,
-        ];
         Style selected = (Style)Application.Current.Resources["EndfieldTabButtonSelectedStyle"];
         Style normal = (Style)Application.Current.Resources["EndfieldTabButtonStyle"];
-        for (int i = 0; i < buttons.Length; i++)
+        for (int i = 0; i < _activityButtons.Count; i++)
         {
-            MonumentActivityView? activity = Activities.ElementAtOrDefault(i);
-            buttons[i].Visibility = activity is null ? Visibility.Collapsed : Visibility.Visible;
-            buttons[i].Content = activity?.Name ?? "";
-            buttons[i].Style = i == index ? selected : normal;
+            _activityButtons[i].Style = i == index ? selected : normal;
         }
         SelectedActivity = Activities.ElementAtOrDefault(index);
+        ToggleSwitch_ShowHard.Visibility = SelectedActivity?.IsStageLadder == true
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         RefreshStages();
+    }
+
+
+    private void RebuildActivityTabs()
+    {
+        Panel_ActivityTabs.Children.Clear();
+        _activityButtons.Clear();
+        Style normal = (Style)Application.Current.Resources["EndfieldTabButtonStyle"];
+        for (int i = 0; i < Activities.Count; i++)
+        {
+            Button button = new()
+            {
+                Tag = i,
+                Content = Activities[i].Name,
+                Style = normal,
+            };
+            button.Click += Activity_Click;
+            Panel_ActivityTabs.Children.Add(button);
+            _activityButtons.Add(button);
+        }
     }
 
 

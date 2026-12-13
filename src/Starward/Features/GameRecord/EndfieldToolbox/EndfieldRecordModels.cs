@@ -394,6 +394,12 @@ public sealed class MonumentStageView
 
     public bool IsHard { get; set; }
 
+    public int DifficultyLevel { get; set; }
+
+    public bool IsKeyLevel { get; set; }
+
+    public bool IsUnlocked { get; set; } = true;
+
     public bool IsPass { get; set; }
 
     public string DurationText { get; set; } = "";
@@ -420,9 +426,16 @@ public sealed class MonumentStageView
 
     public bool HasChars => Chars.Count > 0;
 
-    public string StatusText => IsPass ? "已通关" : "未通关";
+    /// <summary>
+    /// 关卡难度标签：旧结构显示「苦难」，阶梯结构显示「难度 Ⅳ」。
+    /// </summary>
+    public string DifficultyText { get; set; } = "";
 
-    public string DifficultyText => IsHard ? "苦难" : "普通";
+    public bool HasDifficultyText => !string.IsNullOrWhiteSpace(DifficultyText);
+
+    public bool HasUnlockText => !IsUnlocked;
+
+    public string StatusText => IsPass ? "已通关" : "未通关";
 }
 
 
@@ -431,6 +444,13 @@ public sealed class MonumentActivityView
     public string Name { get; set; } = "";
 
     public string ActivityName { get; set; } = "";
+
+    public string SeriesType { get; set; } = "";
+
+    /// <summary>
+    /// 阶梯式活动（INDIE_HARD_SERIES_TYPE_STAGE_LADDER）：关卡以 dungeons[] 按难度等级排列。
+    /// </summary>
+    public bool IsStageLadder { get; set; }
 
     public string Pic { get; set; } = "";
 
@@ -451,6 +471,10 @@ public sealed class MonumentActivityView
     public int ProgressValue { get; set; }
 
     public int ProgressMax { get; set; } = 4;
+
+    public double ProgressPercent => ProgressMax > 0
+        ? Math.Clamp(ProgressValue * 100d / ProgressMax, 0, 100)
+        : 0;
 
     public string ProgressText => $"{ProgressValue} / {ProgressMax}";
 
@@ -699,6 +723,8 @@ internal static class EndfieldRecordParser
 
         foreach (JsonElement group in groups.EnumerateArray())
         {
+            string seriesType = Str(group, "seriesType");
+            bool isStageLadder = seriesType.EndsWith("STAGE_LADDER", StringComparison.OrdinalIgnoreCase);
             string achievementName = "";
             string achievementIcon = "";
             bool achieved = false;
@@ -733,11 +759,28 @@ internal static class EndfieldRecordParser
                     {
                         stages.Add(ParseMonumentStage(hard, isHard: true));
                     }
+                    if (TryGet(stageGroup, "dungeons", out JsonElement dungeons) && dungeons.ValueKind is JsonValueKind.Array)
+                    {
+                        HashSet<int> keyLevels = ParseKeyDifficultyLevels(stageGroup);
+                        foreach (JsonElement dungeon in dungeons.EnumerateArray()
+                                     .Where(x => x.ValueKind is JsonValueKind.Object)
+                                     .OrderBy(x => Int(x, "difficultyLevel")))
+                        {
+                            int difficultyLevel = Int(dungeon, "difficultyLevel");
+                            stages.Add(ParseMonumentStage(dungeon, isHard: false, isStageLadder: true,
+                                difficultyLevel, keyLevels.Contains(difficultyLevel)));
+                        }
+                    }
                 }
             }
 
             int progressMax = 4;
             int progressValue = Math.Clamp(level, 0, progressMax);
+            if (isStageLadder)
+            {
+                progressMax = Math.Max(1, stages.Count);
+                progressValue = stages.Count(x => x.IsPass);
+            }
             List<MonumentProgressSegment> segments = [];
             for (int i = 0; i < progressMax; i++)
             {
@@ -755,6 +798,8 @@ internal static class EndfieldRecordParser
             {
                 Name = Str(group, "name"),
                 ActivityName = Str(group, "activityName"),
+                SeriesType = seriesType,
+                IsStageLadder = isStageLadder,
                 Pic = Str(group, "pic"),
                 DateRange = string.IsNullOrWhiteSpace(end) || end == "—"
                     ? (isInActivity ? $"{start} - 进行中" : start)
@@ -838,7 +883,8 @@ internal static class EndfieldRecordParser
     }
 
 
-    private static MonumentStageView ParseMonumentStage(JsonElement dungeon, bool isHard)
+    private static MonumentStageView ParseMonumentStage(JsonElement dungeon, bool isHard, bool isStageLadder = false,
+        int difficultyLevel = 0, bool isKeyLevel = false)
     {
         int passTs = 0;
         long timestamp = 0;
@@ -849,22 +895,67 @@ internal static class EndfieldRecordParser
             timestamp = Long(bestRecord, "ts");
             chars = ParseChars(bestRecord);
         }
+        bool isPass = Bool(dungeon, "isPass");
+        // 旧结构的 isUnlocked 在活动结束后恒为 false，不代表关卡状态，只有阶梯结构使用该字段。
+        bool isUnlocked = !isStageLadder
+                          || !TryGet(dungeon, "isUnlocked", out JsonElement unlockElement)
+                          || unlockElement.ValueKind is not JsonValueKind.False;
         string timeText = FormatTimestamp(timestamp.ToString(CultureInfo.InvariantCulture), "yyyy-MM-dd HH:mm");
+        string difficultyText = isStageLadder
+            ? $"难度 {RomanDifficulty(difficultyLevel)}"
+            : isHard ? "苦难" : "";
         return new MonumentStageView
         {
             Name = Str(dungeon, "name"),
             IsHard = isHard,
-            IsPass = Bool(dungeon, "isPass"),
-            DurationText = passTs > 0 ? FormatDuration(passTs) : "未通关",
+            DifficultyLevel = difficultyLevel,
+            IsKeyLevel = isKeyLevel,
+            IsUnlocked = isUnlocked,
+            IsPass = isPass,
+            DurationText = passTs > 0 ? FormatDuration(passTs) : isPass ? "已通关" : isUnlocked ? "未通关" : "未解锁",
             TimestampText = timeText,
             DateText = timeText,
             RecommendLevelText = Int(dungeon, "recommendLevel") > 0 ? $"推荐等级 {Int(dungeon, "recommendLevel")}" : "",
             Description = CleanMarkup(Str(dungeon, "desc")),
             FeatureText = CleanMarkup(Str(dungeon, "feature")),
+            DifficultyText = difficultyText,
             Enemies = ParseEnemies(dungeon),
             Chars = chars,
         };
     }
+
+
+    private static HashSet<int> ParseKeyDifficultyLevels(JsonElement stageGroup)
+    {
+        HashSet<int> levels = [];
+        if (TryGet(stageGroup, "keyDifficultyLevels", out JsonElement array) && array.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement item in array.EnumerateArray())
+            {
+                if (item.TryGetInt32(out int level))
+                {
+                    levels.Add(level);
+                }
+            }
+        }
+        return levels;
+    }
+
+
+    private static string RomanDifficulty(int level) => level switch
+    {
+        1 => "Ⅰ",
+        2 => "Ⅱ",
+        3 => "Ⅲ",
+        4 => "Ⅳ",
+        5 => "Ⅴ",
+        6 => "Ⅵ",
+        7 => "Ⅶ",
+        8 => "Ⅷ",
+        9 => "Ⅸ",
+        10 => "Ⅹ",
+        _ => level.ToString(CultureInfo.CurrentCulture),
+    };
 
 
     private static List<EndfieldCharView> ParseChars(JsonElement record)
