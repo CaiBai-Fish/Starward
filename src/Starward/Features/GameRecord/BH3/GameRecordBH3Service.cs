@@ -1,3 +1,4 @@
+using Dapper;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -5,9 +6,11 @@ using Starward.Core;
 using Starward.Core.GameRecord;
 using Starward.Core.GameRecord.BH3;
 using Starward.Core.GameRecord.BH3.DailyNote;
+using Starward.Features.Database;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -99,33 +102,95 @@ internal class GameRecordBH3Service : GameRecordServiceBase
 
 
     /// <summary>
-    /// 崩坏3超弦空间战绩
+    /// 崩坏3超弦空间战绩（请求接口并写入本地缓存）
     /// </summary>
-    public async Task<BH3NewAbyssInfo> GetBH3NewAbyssInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    public async Task<BH3NewAbyssInfo> RefreshBH3NewAbyssInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetBH3NewAbyssInfoAsync(role, cancellationToken);
+        BH3NewAbyssInfo info = await client.GetBH3NewAbyssInfoAsync(role, cancellationToken);
+        SaveBH3RecordCache("BH3NewAbyssInfo", role.Uid, info);
+        return info;
     }
 
 
     /// <summary>
-    /// 崩坏3记忆战场战绩
+    /// 崩坏3超弦空间战绩（本地缓存）
     /// </summary>
-    public async Task<BH3BattleFieldInfo> GetBH3BattleFieldInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    public BH3NewAbyssInfo? GetBH3NewAbyssInfo(GameRecordRole role)
     {
-        var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetBH3BattleFieldInfoAsync(role, cancellationToken);
+        return LoadBH3RecordCache<BH3NewAbyssInfo>("BH3NewAbyssInfo", role.Uid);
     }
 
 
     /// <summary>
-    /// 崩坏3往世乐土战绩
+    /// 崩坏3记忆战场战绩（请求接口并写入本地缓存）
     /// </summary>
-    public async Task<BH3GodWarInfo> GetBH3GodWarInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    public async Task<BH3BattleFieldInfo> RefreshBH3BattleFieldInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetBH3GodWarInfoAsync(role, cancellationToken);
+        BH3BattleFieldInfo info = await client.GetBH3BattleFieldInfoAsync(role, cancellationToken);
+        SaveBH3RecordCache("BH3BattleFieldInfo", role.Uid, info);
+        return info;
     }
 
+
+    /// <summary>
+    /// 崩坏3记忆战场战绩（本地缓存）
+    /// </summary>
+    public BH3BattleFieldInfo? GetBH3BattleFieldInfo(GameRecordRole role)
+    {
+        return LoadBH3RecordCache<BH3BattleFieldInfo>("BH3BattleFieldInfo", role.Uid);
+    }
+
+
+    /// <summary>
+    /// 崩坏3往世乐土战绩（请求接口并写入本地缓存）
+    /// </summary>
+    public async Task<BH3GodWarInfo> RefreshBH3GodWarInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        BH3GodWarInfo info = await client.GetBH3GodWarInfoAsync(role, cancellationToken);
+        SaveBH3RecordCache("BH3GodWarInfo", role.Uid, info);
+        return info;
+    }
+
+
+    /// <summary>
+    /// 崩坏3往世乐土战绩（本地缓存）
+    /// </summary>
+    public BH3GodWarInfo? GetBH3GodWarInfo(GameRecordRole role)
+    {
+        return LoadBH3RecordCache<BH3GodWarInfo>("BH3GodWarInfo", role.Uid);
+    }
+
+
+    /// <summary>
+    /// 写入崩坏3新战绩的本地缓存。
+    /// </summary>
+    private static void SaveBH3RecordCache(string table, long uid, object info)
+    {
+        string value = JsonSerializer.Serialize(info, AppConfig.JsonSerializerOptions);
+        using var dapper = DatabaseService.CreateConnection();
+        dapper.Execute($"""
+            INSERT OR REPLACE INTO {table} (Uid, Value) VALUES (@Uid, @Value);
+            """, new { Uid = uid, Value = value });
+    }
+
+
+    /// <summary>
+    /// 读取崩坏3新战绩的本地缓存。
+    /// </summary>
+    private static T? LoadBH3RecordCache<T>(string table, long uid) where T : class
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        string? value = dapper.QueryFirstOrDefault<string>($"""
+            SELECT Value FROM {table} WHERE Uid = @Uid LIMIT 1;
+            """, new { Uid = uid });
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        return JsonSerializer.Deserialize<T>(value, AppConfig.JsonSerializerOptions);
+    }
 
 }

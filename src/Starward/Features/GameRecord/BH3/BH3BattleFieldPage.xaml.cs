@@ -56,7 +56,7 @@ public sealed partial class BH3BattleFieldPage : PageBase
     protected override async void OnLoaded()
     {
         await Task.Delay(16);
-        await LoadAsync();
+        LoadFromCache();
     }
 
 
@@ -79,12 +79,6 @@ public sealed partial class BH3BattleFieldPage : PageBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await LoadAsync();
-    }
-
-
-    private async Task LoadAsync()
-    {
         if (gameRole is null)
         {
             return;
@@ -94,8 +88,43 @@ public sealed partial class BH3BattleFieldPage : PageBase
         ErrorMessage = "";
         try
         {
-            BH3BattleFieldInfo info = await _service.GetBH3BattleFieldInfoAsync(gameRole);
-            var list = (info.Reports ?? []).Select(BH3RecordViewHelper.BattleFieldReportView).ToList();
+            await _service.RefreshBH3BattleFieldInfoAsync(gameRole);
+            LoadFromCache();
+        }
+        catch (miHoYoApiException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
+        }
+        catch (HttpRequestException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+
+    private void LoadFromCache()
+    {
+        if (gameRole is null)
+        {
+            return;
+        }
+        try
+        {
+            BH3BattleFieldInfo? info = _service.GetBH3BattleFieldInfo(gameRole);
+            List<BH3BattleFieldReportView> list = info is null ? [] : (info.Reports ?? []).Select(BH3RecordViewHelper.BattleFieldReportView).ToList();
             Reports = list;
             if (list.Count > 0)
             {
@@ -104,27 +133,18 @@ public sealed partial class BH3BattleFieldPage : PageBase
             }
             EmptyVisibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (miHoYoApiException ex)
-        {
-            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            _logger.LogError(ex, "Load cached Get BH3 battle field report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
             ShowError(ex.Message);
         }
-        finally
-        {
-            IsLoading = false;
-        }
+    }
+
+
+    private void ShowRefreshError(string? message)
+    {
+        HasError = true;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? Lang.GameRecordPage_LoadFailed : message;
     }
 
 

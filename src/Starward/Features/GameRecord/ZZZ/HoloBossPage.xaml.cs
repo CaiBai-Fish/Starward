@@ -55,7 +55,7 @@ public sealed partial class HoloBossPage : PageBase
     protected override async void OnLoaded()
     {
         await Task.Delay(16);
-        await LoadAsync();
+        LoadFromCache();
     }
 
 
@@ -78,12 +78,6 @@ public sealed partial class HoloBossPage : PageBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await LoadAsync();
-    }
-
-
-    private async Task LoadAsync()
-    {
         if (gameRole is null)
         {
             return;
@@ -93,26 +87,52 @@ public sealed partial class HoloBossPage : PageBase
         ErrorMessage = "";
         try
         {
+            await _service.RefreshHoloBossInfoAsync(gameRole, 1);
+            await _service.RefreshHoloBossInfoAsync(gameRole, 2);
+            LoadFromCache();
+        }
+        catch (miHoYoApiException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ holo boss detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
+        }
+        catch (HttpRequestException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ holo boss detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ holo boss detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+
+    private void LoadFromCache()
+    {
+        if (gameRole is null)
+        {
+            return;
+        }
+        try
+        {
             var list = new List<HoloBossPeriodView>();
-            miHoYoApiException? lastApiError = null;
             for (int i = 0; i < 2; i++)
             {
                 int scheduleType = i + 1;
-                try
+                HoloBossInfo? info = _service.GetHoloBossInfo(gameRole, scheduleType);
+                if (info is not null)
                 {
-                    HoloBossInfo info = await _service.GetHoloBossInfoAsync(gameRole, scheduleType);
                     string title = scheduleType == 1 ? Lang.GameRecordPage_CurrentPeriod : Lang.GameRecordPage_PreviousPeriod;
                     list.Add(ZZZRecordViewHelper.HoloBossPeriodView(info, title));
                 }
-                catch (miHoYoApiException ex)
-                {
-                    lastApiError = ex;
-                    _logger.LogError(ex, "Get ZZZ holo boss info ({gameBiz}, {uid}, {scheduleType}).", gameRole.GameBiz, gameRole.Uid, scheduleType);
-                }
-            }
-            if (list.Count == 0 && lastApiError is not null)
-            {
-                throw lastApiError;
             }
             Periods = list;
             if (list.Count > 0)
@@ -122,27 +142,18 @@ public sealed partial class HoloBossPage : PageBase
             }
             EmptyVisibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (miHoYoApiException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ holo boss info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ holo boss info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Get ZZZ holo boss info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            _logger.LogError(ex, "Load cached ZZZ holo boss detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
             ShowError(ex.Message);
         }
-        finally
-        {
-            IsLoading = false;
-        }
+    }
+
+
+    private void ShowRefreshError(string? message)
+    {
+        HasError = true;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? Lang.GameRecordPage_LoadFailed : message;
     }
 
 

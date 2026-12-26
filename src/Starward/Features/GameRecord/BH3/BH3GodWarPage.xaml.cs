@@ -59,7 +59,7 @@ public sealed partial class BH3GodWarPage : PageBase
     protected override async void OnLoaded()
     {
         await Task.Delay(16);
-        await LoadAsync();
+        LoadFromCache();
     }
 
 
@@ -74,12 +74,6 @@ public sealed partial class BH3GodWarPage : PageBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await LoadAsync();
-    }
-
-
-    private async Task LoadAsync()
-    {
         if (gameRole is null)
         {
             return;
@@ -89,37 +83,63 @@ public sealed partial class BH3GodWarPage : PageBase
         ErrorMessage = "";
         try
         {
-            BH3GodWarInfo info = await _service.GetBH3GodWarInfoAsync(gameRole);
-            Summary = info.Summary ?? new();
-            var records = (info.Records ?? []).Select(BH3RecordViewHelper.GodWarRecordView).ToList();
-            var transcripts = (info.AvatarTranscript ?? []).Select(BH3RecordViewHelper.GodWarTranscriptView).ToList();
-            var collections = (info.Collections ?? []).Select(BH3RecordViewHelper.GodWarCollectionView).ToList();
-            Records = records;
-            Transcripts = transcripts;
-            Collections = collections;
-            RecordsEmptyVisibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            await _service.RefreshBH3GodWarInfoAsync(gameRole);
+            LoadFromCache();
         }
         catch (miHoYoApiException ex)
         {
+            ShowRefreshError(ex.Message);
             _logger.LogError(ex, "Get BH3 god war report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
             GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
         }
         catch (HttpRequestException ex)
         {
+            ShowRefreshError(ex.Message);
             _logger.LogError(ex, "Get BH3 god war report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
             InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
         }
         catch (Exception ex)
         {
+            ShowRefreshError(ex.Message);
             _logger.LogError(ex, "Get BH3 god war report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+
+    private void LoadFromCache()
+    {
+        if (gameRole is null)
+        {
+            return;
+        }
+        try
+        {
+            BH3GodWarInfo? info = _service.GetBH3GodWarInfo(gameRole);
+            Summary = info?.Summary ?? new();
+            List<BH3GodWarRecordView> records = info is null ? [] : (info.Records ?? []).Select(BH3RecordViewHelper.GodWarRecordView).ToList();
+            List<BH3GodWarTranscriptView> transcripts = info is null ? [] : (info.AvatarTranscript ?? []).Select(BH3RecordViewHelper.GodWarTranscriptView).ToList();
+            List<BH3GodWarCollectionView> collections = info is null ? [] : (info.Collections ?? []).Select(BH3RecordViewHelper.GodWarCollectionView).ToList();
+            Records = records;
+            Transcripts = transcripts;
+            Collections = collections;
+            RecordsEmptyVisibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Load cached BH3 god war report ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            ShowError(ex.Message);
+        }
+    }
+
+
+    private void ShowRefreshError(string? message)
+    {
+        HasError = true;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? Lang.GameRecordPage_LoadFailed : message;
     }
 
 

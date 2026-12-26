@@ -443,14 +443,24 @@ internal class GameRecordZZZService : GameRecordServiceBase
     }
 
 
-
     /// <summary>
-    /// 启幕编演详情。scheduleType：1 当期，2 上期。
+    /// 启幕编演详情（请求接口并写入本地缓存）。scheduleType：1 当期，2 上期。
     /// </summary>
-    public async Task<DeduceV2DetailInfo> GetDeduceV2DetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    public async Task<DeduceV2DetailInfo> RefreshDeduceV2DetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetZZZDeduceV2DetailInfoAsync(role, scheduleType, cancellationToken);
+        DeduceV2DetailInfo info = await client.GetZZZDeduceV2DetailInfoAsync(role, scheduleType, cancellationToken);
+        SaveGameRecordCache("ZZZDeduceV2Info", role.Uid, scheduleType, info);
+        return info;
+    }
+
+
+    /// <summary>
+    /// 启幕编演详情（本地缓存）。
+    /// </summary>
+    public DeduceV2DetailInfo? GetDeduceV2DetailInfo(GameRecordRole role, int scheduleType = 1)
+    {
+        return LoadGameRecordCache<DeduceV2DetailInfo>("ZZZDeduceV2Info", role.Uid, scheduleType);
     }
 
 
@@ -472,14 +482,24 @@ internal class GameRecordZZZService : GameRecordServiceBase
     }
 
 
-
     /// <summary>
-    /// 临界推演详情。scheduleType：1 当期，2 上期。
+    /// 临界推演详情（请求接口并写入本地缓存）。scheduleType：1 当期，2 上期。
     /// </summary>
-    public async Task<ThresholdSimulationDetailInfo> GetThresholdSimulationDetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    public async Task<ThresholdSimulationDetailInfo> RefreshThresholdSimulationDetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetZZZThresholdSimulationDetailInfoAsync(role, scheduleType, cancellationToken);
+        ThresholdSimulationDetailInfo info = await client.GetZZZThresholdSimulationDetailInfoAsync(role, scheduleType, cancellationToken);
+        SaveGameRecordCache("ZZZThresholdSimulationInfo", role.Uid, scheduleType, info);
+        return info;
+    }
+
+
+    /// <summary>
+    /// 临界推演详情（本地缓存）。
+    /// </summary>
+    public ThresholdSimulationDetailInfo? GetThresholdSimulationDetailInfo(GameRecordRole role, int scheduleType = 1)
+    {
+        return LoadGameRecordCache<ThresholdSimulationDetailInfo>("ZZZThresholdSimulationInfo", role.Uid, scheduleType);
     }
 
 
@@ -492,12 +512,23 @@ internal class GameRecordZZZService : GameRecordServiceBase
 
 
     /// <summary>
-    /// 拟境湮灭战。scheduleType：1 当期，2 上期。
+    /// 拟境湮灭战（请求接口并写入本地缓存）。scheduleType：1 当期，2 上期。
     /// </summary>
-    public async Task<HoloBossInfo> GetHoloBossInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    public async Task<HoloBossInfo> RefreshHoloBossInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetZZZHoloBossInfoAsync(role, scheduleType, cancellationToken);
+        HoloBossInfo info = await client.GetZZZHoloBossInfoAsync(role, scheduleType, cancellationToken);
+        SaveGameRecordCache("ZZZHoloBossInfo", role.Uid, scheduleType, info);
+        return info;
+    }
+
+
+    /// <summary>
+    /// 拟境湮灭战（本地缓存）。
+    /// </summary>
+    public HoloBossInfo? GetHoloBossInfo(GameRecordRole role, int scheduleType = 1)
+    {
+        return LoadGameRecordCache<HoloBossInfo>("ZZZHoloBossInfo", role.Uid, scheduleType);
     }
 
 
@@ -510,16 +541,76 @@ internal class GameRecordZZZService : GameRecordServiceBase
 
 
     /// <summary>
-    /// 拟真鏖战试炼。
+    /// 拟真鏖战试炼（请求接口并写入本地缓存）。
     /// </summary>
-    public async Task<ClimbingTowerInfo> GetClimbingTowerInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    public async Task<ClimbingTowerInfo> RefreshClimbingTowerInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
     {
         var client = await GetClientAsync(role.GameBiz, cancellationToken);
-        return await client.GetZZZClimbingTowerInfoAsync(role, cancellationToken);
+        ClimbingTowerInfo info = await client.GetZZZClimbingTowerInfoAsync(role, cancellationToken);
+        SaveGameRecordCache("ZZZClimbingTowerInfo", role.Uid, null, info);
+        return info;
+    }
+
+
+    /// <summary>
+    /// 拟真鏖战试炼（本地缓存）。
+    /// </summary>
+    public ClimbingTowerInfo? GetClimbingTowerInfo(GameRecordRole role)
+    {
+        return LoadGameRecordCache<ClimbingTowerInfo>("ZZZClimbingTowerInfo", role.Uid, null);
     }
 
 
     #endregion
 
+
+
+    /// <summary>
+    /// 写入新战绩的本地缓存。scheduleType 为 null 时是单个账号一行，否则按期次一行。
+    /// </summary>
+    private static void SaveGameRecordCache(string table, long uid, int? scheduleType, object info)
+    {
+        string value = JsonSerializer.Serialize(info, AppConfig.JsonSerializerOptions);
+        using var dapper = DatabaseService.CreateConnection();
+        if (scheduleType is int type)
+        {
+            dapper.Execute($"""
+                INSERT OR REPLACE INTO {table} (Uid, ScheduleType, Value) VALUES (@Uid, @ScheduleType, @Value);
+                """, new { Uid = uid, ScheduleType = type, Value = value });
+        }
+        else
+        {
+            dapper.Execute($"""
+                INSERT OR REPLACE INTO {table} (Uid, Value) VALUES (@Uid, @Value);
+                """, new { Uid = uid, Value = value });
+        }
+    }
+
+
+    /// <summary>
+    /// 读取新战绩的本地缓存。
+    /// </summary>
+    private static T? LoadGameRecordCache<T>(string table, long uid, int? scheduleType) where T : class
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        string? value;
+        if (scheduleType is int type)
+        {
+            value = dapper.QueryFirstOrDefault<string>($"""
+                SELECT Value FROM {table} WHERE Uid = @Uid AND ScheduleType = @ScheduleType LIMIT 1;
+                """, new { Uid = uid, ScheduleType = type });
+        }
+        else
+        {
+            value = dapper.QueryFirstOrDefault<string>($"""
+                SELECT Value FROM {table} WHERE Uid = @Uid LIMIT 1;
+                """, new { Uid = uid });
+        }
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        return JsonSerializer.Deserialize<T>(value, AppConfig.JsonSerializerOptions);
+    }
 
 }

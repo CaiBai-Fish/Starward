@@ -55,7 +55,7 @@ public sealed partial class ThresholdSimulationPage : PageBase
     protected override async void OnLoaded()
     {
         await Task.Delay(16);
-        await LoadAsync();
+        LoadFromCache();
     }
 
 
@@ -78,12 +78,6 @@ public sealed partial class ThresholdSimulationPage : PageBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await LoadAsync();
-    }
-
-
-    private async Task LoadAsync()
-    {
         if (gameRole is null)
         {
             return;
@@ -93,26 +87,52 @@ public sealed partial class ThresholdSimulationPage : PageBase
         ErrorMessage = "";
         try
         {
+            await _service.RefreshThresholdSimulationDetailInfoAsync(gameRole, 1);
+            await _service.RefreshThresholdSimulationDetailInfoAsync(gameRole, 2);
+            LoadFromCache();
+        }
+        catch (miHoYoApiException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
+        }
+        catch (HttpRequestException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+
+    private void LoadFromCache()
+    {
+        if (gameRole is null)
+        {
+            return;
+        }
+        try
+        {
             var list = new List<ThresholdPeriodView>();
-            miHoYoApiException? lastApiError = null;
             for (int i = 0; i < 2; i++)
             {
                 int scheduleType = i + 1;
-                try
+                ThresholdSimulationDetailInfo? detail = _service.GetThresholdSimulationDetailInfo(gameRole, scheduleType);
+                if (detail is not null)
                 {
-                    ThresholdSimulationDetailInfo detail = await _service.GetThresholdSimulationDetailInfoAsync(gameRole, scheduleType);
                     string title = scheduleType == 1 ? Lang.GameRecordPage_CurrentPeriod : Lang.GameRecordPage_PreviousPeriod;
                     list.Add(ZZZRecordViewHelper.ThresholdPeriodView(detail, title));
                 }
-                catch (miHoYoApiException ex)
-                {
-                    lastApiError = ex;
-                    _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}, {scheduleType}).", gameRole.GameBiz, gameRole.Uid, scheduleType);
-                }
-            }
-            if (list.Count == 0 && lastApiError is not null)
-            {
-                throw lastApiError;
             }
             Periods = list;
             if (list.Count > 0)
@@ -122,27 +142,18 @@ public sealed partial class ThresholdSimulationPage : PageBase
             }
             EmptyVisibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (miHoYoApiException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Get ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            _logger.LogError(ex, "Load cached ZZZ threshold simulation detail ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
             ShowError(ex.Message);
         }
-        finally
-        {
-            IsLoading = false;
-        }
+    }
+
+
+    private void ShowRefreshError(string? message)
+    {
+        HasError = true;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? Lang.GameRecordPage_LoadFailed : message;
     }
 
 

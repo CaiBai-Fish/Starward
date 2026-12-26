@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using SharpSevenZip;
 using System;
@@ -461,6 +461,7 @@ internal static class DatabaseService
         Sql_v22,
         Sql_v23,
         Sql_v24,
+        Sql_v25,
     ];
 
 
@@ -1397,6 +1398,54 @@ internal static class DatabaseService
         ALTER TABLE GameRecordRole ADD COLUMN Aid INTEGER NOT NULL DEFAULT 0;
 
         PRAGMA USER_VERSION = 24;
+        COMMIT TRANSACTION;
+        """;
+    private const string Sql_v25 = """
+        BEGIN TRANSACTION;
+
+        CREATE TABLE IF NOT EXISTS ZZZDeduceV2Info
+        (
+            Uid          INTEGER NOT NULL,
+            ScheduleType INTEGER NOT NULL,
+            Value        TEXT,
+            PRIMARY KEY (Uid, ScheduleType)
+        );
+        CREATE TABLE IF NOT EXISTS ZZZThresholdSimulationInfo
+        (
+            Uid          INTEGER NOT NULL,
+            ScheduleType INTEGER NOT NULL,
+            Value        TEXT,
+            PRIMARY KEY (Uid, ScheduleType)
+        );
+        CREATE TABLE IF NOT EXISTS ZZZHoloBossInfo
+        (
+            Uid          INTEGER NOT NULL,
+            ScheduleType INTEGER NOT NULL,
+            Value        TEXT,
+            PRIMARY KEY (Uid, ScheduleType)
+        );
+        CREATE TABLE IF NOT EXISTS ZZZClimbingTowerInfo
+        (
+            Uid   INTEGER NOT NULL PRIMARY KEY,
+            Value TEXT
+        );
+        CREATE TABLE IF NOT EXISTS BH3NewAbyssInfo
+        (
+            Uid   INTEGER NOT NULL PRIMARY KEY,
+            Value TEXT
+        );
+        CREATE TABLE IF NOT EXISTS BH3BattleFieldInfo
+        (
+            Uid   INTEGER NOT NULL PRIMARY KEY,
+            Value TEXT
+        );
+        CREATE TABLE IF NOT EXISTS BH3GodWarInfo
+        (
+            Uid   INTEGER NOT NULL PRIMARY KEY,
+            Value TEXT
+        );
+
+        PRAGMA USER_VERSION = 25;
         COMMIT TRANSACTION;
         """;
 

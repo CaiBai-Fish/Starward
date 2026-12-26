@@ -55,7 +55,7 @@ public sealed partial class ClimbingTowerPage : PageBase
     protected override async void OnLoaded()
     {
         await Task.Delay(16);
-        await LoadAsync();
+        LoadFromCache();
     }
 
 
@@ -78,12 +78,6 @@ public sealed partial class ClimbingTowerPage : PageBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await LoadAsync();
-    }
-
-
-    private async Task LoadAsync()
-    {
         if (gameRole is null)
         {
             return;
@@ -93,8 +87,43 @@ public sealed partial class ClimbingTowerPage : PageBase
         ErrorMessage = "";
         try
         {
-            ClimbingTowerInfo info = await _service.GetClimbingTowerInfoAsync(gameRole);
-            var list = ZZZRecordViewHelper.ClimbingTowerSeasons(info);
+            await _service.RefreshClimbingTowerInfoAsync(gameRole);
+            LoadFromCache();
+        }
+        catch (miHoYoApiException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
+        }
+        catch (HttpRequestException ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowRefreshError(ex.Message);
+            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+
+    private void LoadFromCache()
+    {
+        if (gameRole is null)
+        {
+            return;
+        }
+        try
+        {
+            ClimbingTowerInfo? info = _service.GetClimbingTowerInfo(gameRole);
+            List<ClimbingTowerSeasonView> list = info is null ? [] : ZZZRecordViewHelper.ClimbingTowerSeasons(info);
             Seasons = list;
             if (list.Count > 0)
             {
@@ -103,27 +132,18 @@ public sealed partial class ClimbingTowerPage : PageBase
             }
             EmptyVisibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (miHoYoApiException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            GameRecordPage.HandleMiHoYoApiException(ex, gameRole);
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
-            ShowError(ex.Message);
-            InAppToast.MainWindow?.Warning(Lang.Common_NetworkError, ex.Message);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Get ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
+            _logger.LogError(ex, "Load cached ZZZ climbing tower info ({gameBiz}, {uid}).", gameRole.GameBiz, gameRole.Uid);
             ShowError(ex.Message);
         }
-        finally
-        {
-            IsLoading = false;
-        }
+    }
+
+
+    private void ShowRefreshError(string? message)
+    {
+        HasError = true;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? Lang.GameRecordPage_LoadFailed : message;
     }
 
 
