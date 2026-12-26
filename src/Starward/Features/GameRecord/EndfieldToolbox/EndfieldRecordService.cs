@@ -1,4 +1,6 @@
+using Dapper;
 using Microsoft.Extensions.Logging;
+using Starward.Features.Database;
 using Starward.Features.Gacha.Endfield;
 using System;
 using System.Globalization;
@@ -93,8 +95,75 @@ internal sealed class EndfieldRecordService
                      $"&userId={Uri.EscapeDataString(credential.UserId)}";
         JsonDocument document = await GetSignedAsync(url, credential,
             $"3_{account.RoleId}_{account.ServerId}", cancellationToken);
-        _logger.LogInformation("Endfield {Endpoint} response: {Json}", endpoint, document.RootElement.GetRawText());
+        string rawJson = document.RootElement.GetRawText();
+        try
+        {
+            SaveRecordCache(account.AccountKey, endpoint, rawJson);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Save Endfield record cache failed: {Endpoint}", endpoint);
+        }
+        _logger.LogInformation("Endfield {Endpoint} response: {Json}", endpoint, rawJson);
         return document;
+    }
+
+
+    /// <summary>
+    /// 读取终末地危机合约的本地缓存。
+    /// </summary>
+    public JsonDocument? GetCachedCrisisContract(EndfieldGachaAccount account)
+    {
+        return GetCachedRecord(account, "crisis-contract");
+    }
+
+
+    /// <summary>
+    /// 读取终末地战争回响的本地缓存。
+    /// </summary>
+    public JsonDocument? GetCachedWarEchoes(EndfieldGachaAccount account)
+    {
+        return GetCachedRecord(account, "war-echoes");
+    }
+
+
+    /// <summary>
+    /// 读取终末地影拓丰碑的本地缓存。
+    /// </summary>
+    public JsonDocument? GetCachedUmbralMonument(EndfieldGachaAccount account)
+    {
+        return GetCachedRecord(account, "indie-hard");
+    }
+
+
+    /// <summary>
+    /// 读取终末地干员详情的本地缓存。
+    /// </summary>
+    public JsonDocument? GetCachedCharacterDetail(EndfieldGachaAccount account, string charId, string parameterName)
+    {
+        return GetCachedRecord(account, $"char?{parameterName}={Uri.EscapeDataString(charId)}");
+    }
+
+
+    private JsonDocument? GetCachedRecord(EndfieldGachaAccount account, string endpoint)
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        string? value = dapper.QueryFirstOrDefault<string>(
+            "SELECT Value FROM EndfieldRecordInfo WHERE AccountKey = @AccountKey AND Endpoint = @Endpoint LIMIT 1;",
+            new { account.AccountKey, Endpoint = endpoint });
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        return JsonDocument.Parse(value);
+    }
+
+
+    private static void SaveRecordCache(string accountKey, string endpoint, string value)
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        dapper.Execute("INSERT OR REPLACE INTO EndfieldRecordInfo (AccountKey, Endpoint, Value) VALUES (@AccountKey, @Endpoint, @Value);",
+            new { AccountKey = accountKey, Endpoint = endpoint, Value = value });
     }
 
 

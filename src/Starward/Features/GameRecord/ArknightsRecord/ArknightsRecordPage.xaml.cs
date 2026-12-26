@@ -65,33 +65,102 @@ public sealed partial class ArknightsRecordPage : Page
         {
             CurrentGameId = GameId.FromGameBiz(biz);
         }
-        _ = LoadRecordAsync();
+        _ = LoadFromCacheAsync();
     }
 
 
-    private async Task LoadRecordAsync()
+    private void PrepareView()
+    {
+        TextBlock_Error.Text = "";
+        NavigationViewItem_EndfieldAccount.Visibility = Visibility.Collapsed;
+        NavigationViewItem_EndfieldCrisis.Visibility = Visibility.Collapsed;
+        NavigationViewItem_EndfieldWar.Visibility = Visibility.Collapsed;
+        NavigationViewItem_EndfieldMonument.Visibility = Visibility.Collapsed;
+        Frame_EndfieldContent.Visibility = Visibility.Collapsed;
+        ScrollViewer_Records.Visibility = Visibility.Visible;
+        ListView_Records.ItemsSource = null;
+        ContentControl_RecordDetail.Content = null;
+        ContentControl_RecordDetail.Visibility = Visibility.Collapsed;
+        Button_LoginArknights.Visibility = Visibility.Collapsed;
+        Button_AccountList.Visibility = Visibility.Collapsed;
+        foreach (NavigationViewItem item in NavigationView_Records.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (item.Tag is string tag && tag is "garrison" or "rogue" or "activity" or "h5")
+            {
+                item.Visibility = Visibility.Visible;
+            }
+        }
+    }
+
+
+    private ArknightsAccount? LoadAccounts()
+    {
+        List<ArknightsAccount> accounts = _dailyNoteService.GetAccounts(out string currentUid);
+        _updatingAccounts = true;
+        Accounts.Clear();
+        foreach (ArknightsAccount account in accounts)
+        {
+            Accounts.Add(account);
+        }
+        ArknightsAccount? selectedAccount = accounts.FirstOrDefault(x => x.Uid == currentUid) ?? accounts.FirstOrDefault();
+        ListView_Accounts.SelectedItem = selectedAccount;
+        _updatingAccounts = false;
+        Button_LoginArknights.Visibility = selectedAccount is null ? Visibility.Visible : Visibility.Collapsed;
+        Button_AccountList.Visibility = selectedAccount is null ? Visibility.Collapsed : Visibility.Visible;
+        return selectedAccount;
+    }
+
+
+    private async Task LoadFromCacheAsync()
+    {
+        try
+        {
+            ProgressRing_Loading.IsActive = true;
+            PrepareView();
+            if (CurrentGameId?.GameBiz.Game is "endfield")
+            {
+                await RefreshRecordAsync();
+                return;
+            }
+            ArknightsAccount? account = LoadAccounts();
+            if (account is null)
+            {
+                _sections = [];
+                TextBlock_RoleName.Text = "未登录";
+                TextBlock_RoleInfo.Text = "明日方舟";
+                Image_Avatar.Source = null;
+                TextBlock_Error.Text = "请先登录明日方舟的鹰角账号。";
+                return;
+            }
+            TextBlock_RoleName.Text = string.IsNullOrWhiteSpace(account.NickName) ? account.Uid : account.NickName;
+            TextBlock_RoleInfo.Text = $"UID {account.Uid}";
+            Image_Avatar.Source = null;
+            ArknightsRecord? record = _service.GetCachedRecord(account.Uid);
+            if (record is null)
+            {
+                _sections = [];
+                TextBlock_Error.Text = "暂无本地缓存，请点击刷新获取战绩。";
+                return;
+            }
+            ApplyArknightsRecord(record);
+        }
+        catch (Exception ex)
+        {
+            TextBlock_Error.Text = ex.Message;
+        }
+        finally
+        {
+            ProgressRing_Loading.IsActive = false;
+        }
+    }
+
+
+    private async Task RefreshRecordAsync()
     {
         try
         {
             ProgressRing_Loading.IsActive = true;
             TextBlock_Error.Text = "";
-            NavigationViewItem_EndfieldAccount.Visibility = Visibility.Collapsed;
-            NavigationViewItem_EndfieldCrisis.Visibility = Visibility.Collapsed;
-            NavigationViewItem_EndfieldWar.Visibility = Visibility.Collapsed;
-            NavigationViewItem_EndfieldMonument.Visibility = Visibility.Collapsed;
-            Frame_EndfieldContent.Visibility = Visibility.Collapsed;
-            ScrollViewer_Records.Visibility = Visibility.Visible;
-            ListView_Records.ItemsSource = null;
-            ContentControl_RecordDetail.Content = null;
-            Button_LoginArknights.Visibility = Visibility.Collapsed;
-            Button_AccountList.Visibility = Visibility.Collapsed;
-            foreach (NavigationViewItem item in NavigationView_Records.MenuItems.OfType<NavigationViewItem>())
-            {
-                if (item.Tag is string tag && tag is "garrison" or "rogue" or "activity" or "h5")
-                {
-                    item.Visibility = Visibility.Visible;
-                }
-            }
             if (CurrentGameId?.GameBiz.Game is "endfield")
             {
                 foreach (NavigationViewItem item in NavigationView_Records.MenuItems.OfType<NavigationViewItem>())
@@ -110,43 +179,11 @@ public sealed partial class ArknightsRecordPage : Page
                 TextBlock_RoleInfo.Text = "终末地";
                 Image_Avatar.Source = new BitmapImage(new Uri("ms-appx:///Assets/Image/icon_endfield.png"));
                 ShowEndfieldAccount();
-                ProgressRing_Loading.IsActive = false;
                 return;
             }
+            LoadAccounts();
             ArknightsRecord record = await _service.GetRecordAsync();
-            TextBlock_RoleName.Text = record.RoleName;
-            TextBlock_RoleInfo.Text = $"UID {record.Uid} · Lv.{record.Level}";
-            if (!string.IsNullOrWhiteSpace(record.AvatarUrl))
-            {
-                try
-                {
-                    Image_Avatar.Source = new BitmapImage(new Uri(record.AvatarUrl));
-                }
-                catch { }
-            }
-            _sections = new()
-            {
-                ["garrison"] = BuildGarrison(record),
-                ["rogue"] = BuildRogues(record),
-                ["activity"] = BuildActivityRecords(record),
-            };
-            if (NavigationView_Records.SelectedItem is not NavigationViewItem selected || selected.Tag is "endfield_account" or "endfield_crisis" or "endfield_war" or "endfield_monument")
-            {
-                NavigationView_Records.SelectedItem = NavigationViewItem_Garrison;
-            }
-            ShowSection((NavigationView_Records.SelectedItem as NavigationViewItem)?.Tag as string ?? "garrison");
-            List<ArknightsAccount> accounts = _dailyNoteService.GetAccounts(out string currentUid);
-            _updatingAccounts = true;
-            Accounts.Clear();
-            foreach (ArknightsAccount account in accounts)
-            {
-                Accounts.Add(account);
-            }
-            ArknightsAccount? selectedAccount = accounts.FirstOrDefault(x => x.Uid == currentUid) ?? accounts.FirstOrDefault();
-            ListView_Accounts.SelectedItem = selectedAccount;
-            _updatingAccounts = false;
-            Button_LoginArknights.Visibility = selectedAccount is null ? Visibility.Visible : Visibility.Collapsed;
-            Button_AccountList.Visibility = selectedAccount is null ? Visibility.Collapsed : Visibility.Visible;
+            ApplyArknightsRecord(record);
         }
         catch (Exception ex)
         {
@@ -159,6 +196,32 @@ public sealed partial class ArknightsRecordPage : Page
     }
 
 
+    private void ApplyArknightsRecord(ArknightsRecord record)
+    {
+        TextBlock_RoleName.Text = record.RoleName;
+        TextBlock_RoleInfo.Text = $"UID {record.Uid} · Lv.{record.Level}";
+        if (!string.IsNullOrWhiteSpace(record.AvatarUrl))
+        {
+            try
+            {
+                Image_Avatar.Source = new BitmapImage(new Uri(record.AvatarUrl));
+            }
+            catch { }
+        }
+        _sections = new()
+        {
+            ["garrison"] = BuildGarrison(record),
+            ["rogue"] = BuildRogues(record),
+            ["activity"] = BuildActivityRecords(record),
+        };
+        if (NavigationView_Records.SelectedItem is not NavigationViewItem selected || selected.Tag is "endfield_account" or "endfield_crisis" or "endfield_war" or "endfield_monument")
+        {
+            NavigationView_Records.SelectedItem = NavigationViewItem_Garrison;
+        }
+        ShowSection((NavigationView_Records.SelectedItem as NavigationViewItem)?.Tag as string ?? "garrison");
+    }
+
+
     private void ShowSection(string key)
     {
         Frame_EndfieldContent.Visibility = Visibility.Collapsed;
@@ -167,12 +230,14 @@ public sealed partial class ArknightsRecordPage : Page
         ListView_Records.ItemsSource = list;
         ListView_Records.SelectedIndex = list.Count > 0 ? 0 : -1;
         ContentControl_RecordDetail.Content = list.FirstOrDefault();
+        ContentControl_RecordDetail.Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
 
     private void ListView_Records_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         ContentControl_RecordDetail.Content = ListView_Records.SelectedItem;
+        ContentControl_RecordDetail.Visibility = ListView_Records.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
 
@@ -249,7 +314,7 @@ public sealed partial class ArknightsRecordPage : Page
             }
             return;
         }
-        await LoadRecordAsync();
+        await RefreshRecordAsync();
     }
 
 
@@ -264,7 +329,7 @@ public sealed partial class ArknightsRecordPage : Page
                 return;
             }
             await _dailyNoteService.AddAccountAsync(dialog.LoginToken);
-            await LoadRecordAsync();
+            await RefreshRecordAsync();
         }
         catch (Exception ex)
         {
@@ -280,7 +345,7 @@ public sealed partial class ArknightsRecordPage : Page
             return;
         }
         _dailyNoteService.SetCurrentAccount(account.Uid);
-        _ = LoadRecordAsync();
+        _ = LoadFromCacheAsync();
     }
 
 

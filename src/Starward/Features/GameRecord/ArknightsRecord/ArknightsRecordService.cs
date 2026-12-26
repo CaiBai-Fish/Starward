@@ -1,5 +1,7 @@
+using Dapper;
 using Microsoft.Extensions.Logging;
 using Starward.Features.GameRecord.DailyNote;
+using Starward.Features.Database;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,25 +32,25 @@ public sealed class ArknightsRecord
 
     public string AvatarUrl { get; set; } = "";
 
-    public List<ArknightsCampaignRecord> Campaigns { get; } = [];
+    public List<ArknightsCampaignRecord> Campaigns { get; set; } = [];
 
-    public List<ArknightsTowerRecord> Towers { get; } = [];
+    public List<ArknightsTowerRecord> Towers { get; set; } = [];
 
-    public List<ArknightsRogueRecord> Rogues { get; } = [];
+    public List<ArknightsRogueRecord> Rogues { get; set; } = [];
 
-    public List<ArknightsActivityRecord> Activities { get; } = [];
+    public List<ArknightsActivityRecord> Activities { get; set; } = [];
 
-    public List<ArknightsBossRushRecord> BossRushes { get; } = [];
+    public List<ArknightsBossRushRecord> BossRushes { get; set; } = [];
 
-    public List<ArknightsSandboxRecord> Sandboxes { get; } = [];
+    public List<ArknightsSandboxRecord> Sandboxes { get; set; } = [];
 
     public ArknightsGarrisonRecord? Garrison { get; set; }
 
-    public List<ArknightsOperator> Operators { get; } = [];
+    public List<ArknightsOperator> Operators { get; set; } = [];
 
     public int MedalTotal { get; set; }
 
-    public List<string> AssistChars { get; } = [];
+    public List<string> AssistChars { get; set; } = [];
 }
 
 
@@ -182,7 +184,7 @@ public sealed class ArknightsGarrisonRecord
 
     public DateTimeOffset EndTime { get; set; }
 
-    public List<ArknightsGarrisonMatch> Matches { get; } = [];
+    public List<ArknightsGarrisonMatch> Matches { get; set; } = [];
 }
 
 
@@ -251,6 +253,7 @@ public sealed class ArknightsRecordService
         {
             _logger.LogWarning(ex, "Load Arknights garrison record failed.");
         }
+        SaveRecordCache(record);
         return record;
     }
 
@@ -735,6 +738,32 @@ public sealed class ArknightsRecordService
         public string Token { get; set; } = "";
 
         public string UserId { get; set; } = "";
+    }
+
+
+    /// <summary>
+    /// 读取明日方舟战绩的本地缓存（按游戏 UID）。
+    /// </summary>
+    public ArknightsRecord? GetCachedRecord(string uid)
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        string? value = dapper.QueryFirstOrDefault<string>("SELECT Value FROM ArknightsRecordInfo WHERE Uid = @uid LIMIT 1;", new { uid });
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        return JsonSerializer.Deserialize<ArknightsRecord>(value);
+    }
+
+
+    /// <summary>
+    /// 写入明日方舟战绩的本地缓存（按游戏 UID）。
+    /// </summary>
+    public void SaveRecordCache(ArknightsRecord record)
+    {
+        using var dapper = DatabaseService.CreateConnection();
+        dapper.Execute("INSERT OR REPLACE INTO ArknightsRecordInfo (Uid, Value) VALUES (@Uid, @Value);",
+            new { record.Uid, Value = JsonSerializer.Serialize(record) });
     }
 
 }

@@ -63,7 +63,7 @@ public sealed partial class CrisisContractPage : PageBase
         _initialized = true;
         ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
-        _ = LoadAsync();
+        _ = LoadFromCacheAsync();
     }
 
 
@@ -89,9 +89,6 @@ public sealed partial class CrisisContractPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
-        RecordList = null;
-        SelectedRecord = null;
-        ListView_Records.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -110,18 +107,7 @@ public sealed partial class CrisisContractPage : PageBase
             }
             CrisisContractView parsed = EndfieldRecordParser.ParseCrisisContract(document.RootElement);
             await ApplyCharacterEquipmentAsync(parsed, cancellationToken);
-            Record = parsed;
-            List<CrisisContractRecordView> records = parsed.Records.Count > 0
-                ? parsed.Records.ToList()
-                : parsed.BestRecord is not null ? [parsed.BestRecord] : [];
-            RecordList = records;
-            CrisisContractRecordView? selected = records.FirstOrDefault(x => x.IsBest) ?? records.FirstOrDefault();
-            SelectedRecord = selected;
-            ListView_Records.SelectedItem = selected;
-            TextBlock_NoRecord.Visibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            ApplyBanner(parsed.BannerImage);
-            Panel_Content.Visibility = Visibility.Visible;
-            SelectTab(0);
+            ApplyRecord(parsed);
         }
         catch (OperationCanceledException)
         {
@@ -138,7 +124,54 @@ public sealed partial class CrisisContractPage : PageBase
     }
 
 
-    private async Task ApplyCharacterEquipmentAsync(CrisisContractView view, CancellationToken cancellationToken)
+    private void ApplyRecord(CrisisContractView parsed)
+    {
+        Record = parsed;
+        List<CrisisContractRecordView> records = parsed.Records.Count > 0
+            ? parsed.Records.ToList()
+            : parsed.BestRecord is not null ? [parsed.BestRecord] : [];
+        RecordList = records;
+        CrisisContractRecordView? selected = records.FirstOrDefault(x => x.IsBest) ?? records.FirstOrDefault();
+        SelectedRecord = selected;
+        ListView_Records.SelectedItem = selected;
+        TextBlock_NoRecord.Visibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApplyBanner(parsed.BannerImage);
+        Panel_Content.Visibility = Visibility.Visible;
+        SelectTab(0);
+    }
+
+
+    private async Task LoadFromCacheAsync()
+    {
+        InfoBar_Message.IsOpen = false;
+        try
+        {
+            EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
+            if (account is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("请先在「森空岛工具箱」登录终末地账号，再查看危机合约战绩。", InfoBarSeverity.Warning);
+                return;
+            }
+            using JsonDocument? document = _recordService.GetCachedCrisisContract(account);
+            if (document is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("暂无本地缓存，请点击刷新获取战绩。", InfoBarSeverity.Informational);
+                return;
+            }
+            CrisisContractView parsed = EndfieldRecordParser.ParseCrisisContract(document.RootElement);
+            await ApplyCharacterEquipmentAsync(parsed, CancellationToken.None, fromCache: true);
+            ApplyRecord(parsed);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage(ex.Message, InfoBarSeverity.Error);
+        }
+    }
+
+
+    private async Task ApplyCharacterEquipmentAsync(CrisisContractView view, CancellationToken cancellationToken, bool fromCache = false)
     {
         EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
         if (account is null)
@@ -149,7 +182,7 @@ public sealed partial class CrisisContractPage : PageBase
             .SelectMany(record => record.Chars)
             .Concat(view.BestRecord?.Chars ?? [])
             .ToList();
-        await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account, characters, cancellationToken);
+        await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account, characters, cancellationToken, fromCache);
     }
 
 

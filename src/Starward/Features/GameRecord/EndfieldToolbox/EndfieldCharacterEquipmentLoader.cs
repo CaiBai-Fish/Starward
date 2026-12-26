@@ -25,7 +25,7 @@ internal static class EndfieldCharacterEquipmentLoader
 
 
     public static async Task ApplyAsync(EndfieldRecordService recordService, ILogger logger,
-        EndfieldGachaAccount account, IEnumerable<EndfieldCharView> characters, CancellationToken cancellationToken)
+        EndfieldGachaAccount account, IEnumerable<EndfieldCharView> characters, CancellationToken cancellationToken, bool fromCache = false)
     {
         try
         {
@@ -51,7 +51,7 @@ internal static class EndfieldCharacterEquipmentLoader
                     }
                     continue;
                 }
-                tasks.Add(LoadAsync(recordService, logger, account, group.Key, cacheKey, group.ToList(), semaphore, cancellationToken));
+                tasks.Add(LoadAsync(recordService, logger, account, group.Key, cacheKey, group.ToList(), semaphore, cancellationToken, fromCache));
             }
             await Task.WhenAll(tasks);
         }
@@ -66,7 +66,7 @@ internal static class EndfieldCharacterEquipmentLoader
 
 
     private static async Task LoadAsync(EndfieldRecordService recordService, ILogger logger, EndfieldGachaAccount account,
-        string charId, string cacheKey, List<EndfieldCharView> targets, SemaphoreSlim semaphore, CancellationToken cancellationToken)
+        string charId, string cacheKey, List<EndfieldCharView> targets, SemaphoreSlim semaphore, CancellationToken cancellationToken, bool fromCache)
     {
         try
         {
@@ -78,6 +78,32 @@ internal static class EndfieldCharacterEquipmentLoader
         }
         try
         {
+            if (fromCache)
+            {
+                try
+                {
+                    using JsonDocument? document = recordService.GetCachedCharacterDetail(account, charId, "charId");
+                    if (document is null)
+                    {
+                        return;
+                    }
+                    EndfieldCharView? cachedDetail = EndfieldRecordParser.ParseCharacterEquipment(document.RootElement);
+                    if (cachedDetail is null)
+                    {
+                        return;
+                    }
+                    Cache[cacheKey] = cachedDetail;
+                    foreach (EndfieldCharView target in targets)
+                    {
+                        ApplyEquipment(target, cachedDetail);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Read cached Endfield character {CharId} equipment failed", charId);
+                }
+                return;
+            }
             for (int attempt = 1; attempt <= MaxAttempts; attempt++)
             {
                 cancellationToken.ThrowIfCancellationRequested();

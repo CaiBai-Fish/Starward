@@ -71,7 +71,7 @@ public sealed partial class UmbralMonumentPage : PageBase
         _initialized = true;
         ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
-        _ = LoadAsync();
+        _ = LoadFromCacheAsync();
     }
 
 
@@ -97,9 +97,6 @@ public sealed partial class UmbralMonumentPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
-        Activities = [];
-        SelectedActivity = null;
-        ListView_Activities.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -124,20 +121,12 @@ public sealed partial class UmbralMonumentPage : PageBase
                 return;
             }
             await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account,
-                Activities.SelectMany(activity => activity.Stages).SelectMany(stage => stage.Chars), cancellationToken);
+                Activities.SelectMany(activity => activity.Stages).SelectMany(stage => stage.Chars), cancellationToken, false);
             if (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
-            Panel_Content.Visibility = Visibility.Visible;
-            int index = Math.Clamp(_selectedIndex, 0, Math.Max(0, Activities.Count - 1));
-            MonumentActivityView? activity = Activities.Count > 0 ? Activities[index] : null;
-            SelectedActivity = activity;
-            if (Activities.Count > 0)
-            {
-                ListView_Activities.SelectedIndex = index;
-            }
-            SelectActivity(activity);
+            ApplyActivities();
         }
         catch (OperationCanceledException)
         {
@@ -150,6 +139,58 @@ public sealed partial class UmbralMonumentPage : PageBase
         {
             ProgressRing_Loading.IsActive = false;
             ProgressRing_Loading.Visibility = Visibility.Collapsed;
+        }
+    }
+
+
+    private void ApplyActivities()
+    {
+        Panel_Content.Visibility = Visibility.Visible;
+        int index = Math.Clamp(_selectedIndex, 0, Math.Max(0, Activities.Count - 1));
+        MonumentActivityView? activity = Activities.Count > 0 ? Activities[index] : null;
+        SelectedActivity = activity;
+        if (Activities.Count > 0)
+        {
+            ListView_Activities.SelectedIndex = index;
+        }
+        SelectActivity(activity);
+    }
+
+
+    private async Task LoadFromCacheAsync()
+    {
+        InfoBar_Message.IsOpen = false;
+        try
+        {
+            EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
+            if (account is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("请先在「森空岛工具箱」登录终末地账号，再查看影拓丰碑战绩。", InfoBarSeverity.Warning);
+                return;
+            }
+            using JsonDocument? document = _recordService.GetCachedUmbralMonument(account);
+            if (document is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("暂无本地缓存，请点击刷新获取战绩。", InfoBarSeverity.Informational);
+                return;
+            }
+            List<MonumentActivityView> activities = EndfieldRecordParser.ParseUmbralMonument(document.RootElement);
+            if (activities.Count == 0)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("当前账号还没有影拓丰碑战绩。", InfoBarSeverity.Informational);
+                return;
+            }
+            await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account,
+                activities.SelectMany(activity => activity.Stages).SelectMany(stage => stage.Chars), CancellationToken.None, fromCache: true);
+            Activities = activities;
+            ApplyActivities();
+        }
+        catch (Exception ex)
+        {
+            ShowMessage(ex.Message, InfoBarSeverity.Error);
         }
     }
 

@@ -462,6 +462,7 @@ internal static class DatabaseService
         Sql_v23,
         Sql_v24,
         Sql_v25,
+        Sql_v26,
     ];
 
 
@@ -1446,6 +1447,25 @@ internal static class DatabaseService
         );
 
         PRAGMA USER_VERSION = 25;
+        COMMIT TRANSACTION;
+        """;
+    private const string Sql_v26 = """
+        BEGIN TRANSACTION;
+
+        CREATE TABLE IF NOT EXISTS ArknightsRecordInfo
+        (
+            Uid   TEXT NOT NULL PRIMARY KEY,
+            Value TEXT
+        );
+        CREATE TABLE IF NOT EXISTS EndfieldRecordInfo
+        (
+            AccountKey TEXT NOT NULL,
+            Endpoint   TEXT NOT NULL,
+            Value      TEXT,
+            PRIMARY KEY (AccountKey, Endpoint)
+        );
+
+        PRAGMA USER_VERSION = 26;
         COMMIT TRANSACTION;
         """;
 

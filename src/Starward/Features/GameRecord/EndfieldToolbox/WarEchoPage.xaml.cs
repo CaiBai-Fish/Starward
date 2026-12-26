@@ -64,7 +64,7 @@ public sealed partial class WarEchoPage : PageBase
         _initialized = true;
         ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
-        _ = LoadAsync();
+        _ = LoadFromCacheAsync();
     }
 
 
@@ -90,9 +90,6 @@ public sealed partial class WarEchoPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
-        Record = null;
-        SelectedWeek = null;
-        ListView_Weeks.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -143,6 +140,52 @@ public sealed partial class WarEchoPage : PageBase
         {
             ProgressRing_Loading.IsActive = false;
             ProgressRing_Loading.Visibility = Visibility.Collapsed;
+        }
+    }
+
+
+    private async Task LoadFromCacheAsync()
+    {
+        InfoBar_Message.IsOpen = false;
+        try
+        {
+            EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
+            if (account is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("请先在「森空岛工具箱」登录终末地账号，再查看战争回响战绩。", InfoBarSeverity.Warning);
+                return;
+            }
+            using JsonDocument? document = _recordService.GetCachedWarEchoes(account);
+            if (document is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("暂无本地缓存，请点击刷新获取战绩。", InfoBarSeverity.Informational);
+                return;
+            }
+            WarEchoView? record = EndfieldRecordParser.ParseWarEchoes(document.RootElement).FirstOrDefault();
+            if (record is null)
+            {
+                Panel_Content.Visibility = Visibility.Collapsed;
+                ShowMessage("当前赛季还没有战争回响数据。", InfoBarSeverity.Informational);
+                return;
+            }
+            await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account,
+                record.Weeks.SelectMany(week => week.Dungeons).SelectMany(dungeon => dungeon.Chars), CancellationToken.None, fromCache: true);
+            Record = record;
+            ApplyBanner(Record.HeaderImage);
+            Panel_Content.Visibility = Visibility.Visible;
+            int currentWeek = Record.Weeks.FindIndex(x => x.IsCurrent);
+            int index = currentWeek >= 0 ? currentWeek : Math.Clamp(_selectedWeekIndex, 0, Math.Max(0, Record.Weeks.Count - 1));
+            if (Record.Weeks.Count > 0)
+            {
+                ListView_Weeks.SelectedIndex = index;
+            }
+            SelectedWeek = Record.Weeks.ElementAtOrDefault(index);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage(ex.Message, InfoBarSeverity.Error);
         }
     }
 
