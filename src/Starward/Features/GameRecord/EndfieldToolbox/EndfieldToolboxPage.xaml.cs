@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Starward.Core;
 using Starward.Features.Gacha.Endfield;
 using Starward.Features.GameRecord.ArknightsRecord;
+using Starward.Features.GameRecord.DailyNote;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -15,6 +17,8 @@ namespace Starward.Features.GameRecord.EndfieldToolbox;
 
 public sealed partial class EndfieldToolboxPage : Starward.Features.PageBase
 {
+    private readonly ILogger<EndfieldToolboxPage> _logger = AppConfig.GetLogger<EndfieldToolboxPage>();
+
     private readonly EndfieldGachaService _gachaService = AppConfig.GetService<EndfieldGachaService>();
 
     private EndfieldAccountRecordPage? _accountPage;
@@ -44,6 +48,46 @@ public sealed partial class EndfieldToolboxPage : Starward.Features.PageBase
             NavigationView_Toolbox.SelectedItem = first;
         }
         ShowAccount();
+        _ = EnsureAccountFromPassportAsync();
+    }
+
+
+    /// <summary>
+    /// 复用主页体力处已登录的鹰角通行证账号，自动创建工具箱使用的终末地账号，避免重复登录。
+    /// </summary>
+    private async Task EnsureAccountFromPassportAsync()
+    {
+        try
+        {
+            if (_gachaService.GetAccounts().Count > 0)
+            {
+                return;
+            }
+            HypergryphDailyNoteService dailyNoteService = AppConfig.GetService<HypergryphDailyNoteService>();
+            HypergryphAccount? passport = dailyNoteService.GetAccount("endfield_cn");
+            if (passport is null || string.IsNullOrWhiteSpace(passport.LoginToken))
+            {
+                return;
+            }
+            await _gachaService.AddAccountsFromLoginTokenAsync(passport.LoginToken);
+            LoadAccounts();
+            if (Frame_Content.Visibility == Visibility.Visible && _accountPage is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(_selectedAccount?.AccountKey))
+                {
+                    _accountPage.SelectAccount(_selectedAccount.AccountKey);
+                }
+                await _accountPage.RefreshAsync();
+            }
+            else if (_currentCategory is "crisis" or "war" or "monument")
+            {
+                ShowRecordPage(_currentCategory);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Auto add Endfield account from Hypergryph passport failed.");
+        }
     }
 
 

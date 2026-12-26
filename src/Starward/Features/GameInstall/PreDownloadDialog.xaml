@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <sf:ContentDialogBase x:Class="Starward.Features.GameInstall.PreDownloadDialog"
                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -99,6 +99,21 @@
                        Text="{x:Bind ErrorMessage}"
                        TextWrapping="Wrap"
                        Visibility="{x:Bind ErrorMessage, Converter={StaticResource ObjectToVisibilityConverter}}" />
+
+            <!--  启动下载服务  -->
+            <StackPanel x:Name="StackPanel_StartingService"
+                        Margin="2,12,0,0"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="Collapsed">
+                <ProgressRing Width="16"
+                              Height="16"
+                              IsIndeterminate="True" />
+                <TextBlock VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           IsTextScaleFactorEnabled="False"
+                           Text="{x:Bind lang:Lang.PreDownloadDialog_StartingDownloadService}" />
+            </StackPanel>
 
 
 

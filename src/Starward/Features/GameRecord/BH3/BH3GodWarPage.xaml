@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<sf:PageBase x:Class="Starward.Features.GameRecord.BH3.BH3GodWarPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bh3="using:Starward.Features.GameRecord.BH3"
+             xmlns:lang="using:Starward.Language"
+             xmlns:sf="using:Starward.Features"
+             x:DefaultBindMode="OneWay">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+
+        <Grid Padding="24,20,24,8" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock FontSize="26" FontWeight="Bold" Text="{x:Bind lang:Lang.HoyolabToolboxPage_BH3GodWar}" />
+                <ProgressRing Width="22" Height="22" VerticalAlignment="Center" IsActive="{x:Bind IsLoading}" Visibility="{x:Bind IsLoading, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </StackPanel>
+            <Button Grid.Column="1" Height="36" Command="{x:Bind RefreshCommand}" Style="{ThemeResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                    <TextBlock Text="{x:Bind lang:Lang.Common_Refresh}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="24,8,24,24" Spacing="16">
+                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                           Text="{x:Bind ErrorMessage}"
+                           TextWrapping="Wrap"
+                           Visibility="{x:Bind HasError, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Padding="14" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="解锁装甲" />
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="{x:Bind Summary.AvatarNumbers}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Padding="14" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="命定歧路" />
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="{x:Bind Summary.MaxSupportPoint}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Padding="14" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="追忆之证" />
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="{x:Bind Summary.ExtraItemNumber}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3" Padding="14" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="满强化装甲" />
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="{x:Bind Summary.MaxLevelAvatarNumber}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="4" Padding="14" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="最高挑战" />
+                            <TextBlock FontSize="22" FontWeight="Bold" Text="{x:Bind Summary.MaxChallengeScore}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <TextBlock FontSize="19" FontWeight="SemiBold" Text="{x:Bind lang:Lang.GameRecordPage_ChallengeRecord}" />
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind lang:Lang.GameRecordPage_NoClearRecord}" Visibility="{x:Bind RecordsEmptyVisibility}" />
+
+                <ItemsControl ItemsSource="{x:Bind Records}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="bh3:BH3GodWarRecordView">
+                            <Border Padding="16" Background="{ThemeResource CustomOverlayAcrylicBrush}" CornerRadius="10">
+                                <StackPanel Spacing="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" Text="{x:Bind TitleText}" />
+                                            <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind TimeText}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" FontSize="22" FontWeight="Bold" Text="{x:Bind ScoreText}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{x:Bind Units}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="bh3:BH3AvatarView">
+                                                <StackPanel Width="86" Spacing="2">
+                                                    <Image Width="64" Height="78" Source="{x:Bind ImageUrl}" Stretch="Uniform" />
+                                                    <TextBlock HorizontalAlignment="Center" FontSize="12" MaxLines="2" Text="{x:Bind Name}" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+                                                    <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind RoleTag}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock FontSize="19" FontWeight="SemiBold" Text="{x:Bind lang:Lang.GameRecordPage_ArmorRecord}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled">
+                    <ItemsControl ItemsSource="{x:Bind Transcripts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="bh3:BH3GodWarTranscriptView">
+                                <Border Width="140" Padding="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
+                                    <StackPanel Spacing="2">
+                                        <Image Width="96" Height="112" HorizontalAlignment="Center" Source="{x:Bind ImageUrl}" Stretch="Uniform" />
+                                        <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" MaxLines="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                                            <Image Width="26" Height="22" Source="{x:Bind GradeImage}" Stretch="Uniform" />
+                                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind LevelText}" />
+                                        </StackPanel>
+                                        <TextBlock HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Text="{x:Bind ScoreText}" />
+                                        <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind SuccessText}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <TextBlock FontSize="19" FontWeight="SemiBold" Text="{x:Bind lang:Lang.GameRecordPage_Collections}" />
+                <ItemsControl ItemsSource="{x:Bind Collections}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="18" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="bh3:BH3GodWarCollectionView">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Name}" />
+                                <TextBlock FontWeight="SemiBold" Text="{x:Bind ProgressText}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+
+</sf:PageBase>

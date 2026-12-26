@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml.Media;
 using Starward.Features.Gacha.Endfield;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
@@ -14,7 +15,7 @@ namespace Starward.Features.GameRecord.EndfieldToolbox;
 /// <summary>
 /// 战绩详情中展示的干员头像与等级。
 /// </summary>
-public sealed class EndfieldCharView
+public sealed class EndfieldCharView : INotifyPropertyChanged
 {
     public string CharId { get; set; } = "";
 
@@ -77,6 +78,18 @@ public sealed class EndfieldCharView
     public bool HasRarity => !string.IsNullOrWhiteSpace(RarityText);
 
     public bool HasPotential => !string.IsNullOrWhiteSpace(PotentialText);
+
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+
+    /// <summary>
+    /// 详情数据补齐后通知所有绑定刷新（头像、武器、装备与潜能）。
+    /// </summary>
+    internal void NotifyEquipmentChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+    }
 }
 
 
@@ -113,6 +126,8 @@ public sealed class EndfieldEnemyView
     public string Description { get; set; } = "";
 
     public string Ability { get; set; } = "";
+
+    public bool HasAbility => !string.IsNullOrWhiteSpace(Ability);
 
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
 }
@@ -396,11 +411,21 @@ public sealed class MonumentStageView
 
     public int DifficultyLevel { get; set; }
 
+    /// <summary>
+    /// 所属的 dungeonGroups 序号；每个关卡组有独立的难度阶梯。
+    /// </summary>
+    public int GroupIndex { get; set; }
+
     public bool IsKeyLevel { get; set; }
 
     public bool IsUnlocked { get; set; } = true;
 
     public bool IsPass { get; set; }
+
+    /// <summary>
+    /// 是否存在真实的 bestRecord；通关高难度后自动标记为已通关的低难度关卡没有该记录。
+    /// </summary>
+    public bool HasRecord { get; set; }
 
     public string DurationText { get; set; } = "";
 
@@ -749,8 +774,10 @@ internal static class EndfieldRecordParser
             List<MonumentStageView> stages = [];
             if (TryGet(group, "dungeonGroups", out JsonElement stageGroups) && stageGroups.ValueKind is JsonValueKind.Array)
             {
+                int stageGroupIndex = 0;
                 foreach (JsonElement stageGroup in stageGroups.EnumerateArray())
                 {
+                    int stageStart = stages.Count;
                     if (TryGet(stageGroup, "normalDungeon", out JsonElement normal) && normal.ValueKind is JsonValueKind.Object)
                     {
                         stages.Add(ParseMonumentStage(normal, isHard: false));
@@ -771,9 +798,13 @@ internal static class EndfieldRecordParser
                                 difficultyLevel, keyLevels.Contains(difficultyLevel)));
                         }
                     }
+                    for (int i = stageStart; i < stages.Count; i++)
+                    {
+                        stages[i].GroupIndex = stageGroupIndex;
+                    }
+                    stageGroupIndex++;
                 }
             }
-
             int progressMax = 4;
             int progressValue = Math.Clamp(level, 0, progressMax);
             if (isStageLadder)
@@ -888,9 +919,11 @@ internal static class EndfieldRecordParser
     {
         int passTs = 0;
         long timestamp = 0;
+        bool hasRecord = false;
         List<EndfieldCharView> chars = [];
         if (TryGet(dungeon, "bestRecord", out JsonElement bestRecord) && bestRecord.ValueKind is JsonValueKind.Object)
         {
+            hasRecord = true;
             passTs = Int(bestRecord, "passTs");
             timestamp = Long(bestRecord, "ts");
             chars = ParseChars(bestRecord);
@@ -912,6 +945,7 @@ internal static class EndfieldRecordParser
             IsKeyLevel = isKeyLevel,
             IsUnlocked = isUnlocked,
             IsPass = isPass,
+            HasRecord = hasRecord,
             DurationText = passTs > 0 ? FormatDuration(passTs) : isPass ? "已通关" : isUnlocked ? "未通关" : "未解锁",
             TimestampText = timeText,
             DateText = timeText,
@@ -1106,8 +1140,14 @@ internal static class EndfieldRecordParser
 
         int level = Int(detail, "level");
         int potential = Int(detail, "potentialLevel");
+        string portraitUrl = "";
+        if (TryGet(detail, "charData", out JsonElement charData) && charData.ValueKind is JsonValueKind.Object)
+        {
+            portraitUrl = Str(charData, "avatarRtUrl");
+        }
         EndfieldCharView view = new()
         {
+            AvatarUrl = portraitUrl,
             LevelNumberText = level > 0 ? level.ToString(CultureInfo.CurrentCulture) : "",
             LevelText = level > 0 ? $"LV {level}" : "",
             PotentialLevel = potential,

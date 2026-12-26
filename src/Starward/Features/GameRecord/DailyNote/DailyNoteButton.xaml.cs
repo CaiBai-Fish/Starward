@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
@@ -14,6 +14,7 @@ using Starward.Features.GameRecord.BH3;
 using Starward.Features.GameRecord.Genshin;
 using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
+using Starward.Features.Gacha.Endfield;
 using System;
 using System.Threading.Tasks;
 
@@ -252,6 +253,15 @@ public sealed partial class DailyNoteButton : UserControl
             }
             ErrorMessage = "正在读取该鹰角账号的角色…";
             await _hypergryphDailyNoteService.AddAccountAsync(dialog.LoginToken);
+            try
+            {
+                // 鹰角通行证对体力便笺与森空岛工具箱通用，登录一次就同步写入工具箱的终末地账号。
+                await AppConfig.GetService<EndfieldGachaService>().AddAccountsFromLoginTokenAsync(dialog.LoginToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Sync Hypergryph account to Endfield toolbox failed.");
+            }
             ErrorMessage = null;
             Button_LoginHypergryph.Visibility = Visibility.Collapsed;
             RefreshDailyNoteCommand.Execute(true);

@@ -1,5 +1,6 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Starward.Core;
@@ -203,6 +204,13 @@ public sealed partial class PreDownloadDialog : ContentDialogBase
     [RelayCommand]
     private async Task StartPredownloadAsync()
     {
+        if (!GameResourceLoaded)
+        {
+            return;
+        }
+        Button_StartPredownload.IsEnabled = false;
+        StackPanel_StartingService.Visibility = Visibility.Visible;
+        ErrorMessage = null;
         try
         {
             GameInstallProgress? task = await _gameInstallService.StartPredownloadAsync(CurrentGameId, InstallPath, UnloadCancellationToken);
@@ -210,22 +218,46 @@ public sealed partial class PreDownloadDialog : ContentDialogBase
             {
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(task));
                 Close();
+                return;
             }
+            ErrorMessage = string.IsNullOrWhiteSpace(task?.ErrorMessage) ? Lang.SettingPage_CannotConnectRPCService : task.ErrorMessage;
+            _logger.LogWarning("Start predownload failed, task state: {State}", task?.State);
+        }
+        catch (OperationCanceledException) when (UnloadCancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex.Message.Contains("miHoYoApiException") && ex.Message.Contains("-100"))
+        {
+            ErrorMessage = Lang.InstallGameDialog_LoginExpiredPleaseLogInAgain;
+            _logger.LogWarning(ex, "Start predownload failed: login expired.");
+        }
+        catch (Exception ex) when (ex.Message.Contains("miHoYoApiException") && ex.Message.Contains("-403"))
+        {
+            ErrorMessage = Lang.InstallGameDialog_CurrentAccountDoesnTHaveBetaTestingAccess;
+            _logger.LogWarning(ex, "Start predownload failed: no beta access.");
+        }
+        catch (TimeoutException ex)
+        {
+            ErrorMessage = Lang.PreDownloadDialog_DownloadServiceStartTimeout;
+            _logger.LogError(ex, "Start predownload timed out.");
+        }
+        catch (RpcException ex)
+        {
+            ErrorMessage = Lang.SettingPage_CannotConnectRPCService;
+            _logger.LogError(ex, "Start predownload.");
         }
         catch (Exception ex)
         {
-            if (ex.Message.Contains("miHoYoApiException") && ex.Message.Contains("-100"))
-            {
-                ErrorMessage = Lang.InstallGameDialog_LoginExpiredPleaseLogInAgain;
-                return;
-            }
-            if (ex.Message.Contains("miHoYoApiException") && ex.Message.Contains("-403"))
-            {
-                ErrorMessage = Lang.InstallGameDialog_CurrentAccountDoesnTHaveBetaTestingAccess;
-                return;
-            }
             ErrorMessage = ex.Message;
             _logger.LogError(ex, "Start predownload.");
+        }
+        finally
+        {
+            if (!UnloadCancellationToken.IsCancellationRequested)
+            {
+                StackPanel_StartingService.Visibility = Visibility.Collapsed;
+                Button_StartPredownload.IsEnabled = GameResourceLoaded;
+            }
         }
     }
 

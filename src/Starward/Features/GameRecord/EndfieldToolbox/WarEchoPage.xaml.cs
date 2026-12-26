@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -15,6 +16,8 @@ namespace Starward.Features.GameRecord.EndfieldToolbox;
 public sealed partial class WarEchoPage : PageBase
 {
 
+    private readonly ILogger<WarEchoPage> _logger = AppConfig.GetLogger<WarEchoPage>();
+
     private readonly EndfieldRecordService _recordService = AppConfig.GetService<EndfieldRecordService>();
 
     private readonly EndfieldGachaService _gachaService = AppConfig.GetService<EndfieldGachaService>();
@@ -26,6 +29,8 @@ public sealed partial class WarEchoPage : PageBase
     private EndfieldGachaAccount? _account;
 
     private int _selectedWeekIndex;
+
+    private double _bannerAspectRatio = 1074d / 168d;
 
 
     public WarEchoView? Record { get; set => SetProperty(ref field, value); }
@@ -57,7 +62,7 @@ public sealed partial class WarEchoPage : PageBase
             return;
         }
         _initialized = true;
-        Grid_Root.SizeChanged += Grid_Root_SizeChanged;
+        ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
         _ = LoadAsync();
     }
@@ -85,6 +90,9 @@ public sealed partial class WarEchoPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
+        Record = null;
+        SelectedWeek = null;
+        ListView_Weeks.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -108,10 +116,21 @@ public sealed partial class WarEchoPage : PageBase
                 ShowMessage("当前赛季还没有战争回响数据。", InfoBarSeverity.Informational);
                 return;
             }
+            await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account,
+                Record.Weeks.SelectMany(week => week.Dungeons).SelectMany(dungeon => dungeon.Chars), cancellationToken);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
             ApplyBanner(Record.HeaderImage);
             Panel_Content.Visibility = Visibility.Visible;
             int currentWeek = Record.Weeks.FindIndex(x => x.IsCurrent);
-            SelectWeek(currentWeek >= 0 ? currentWeek : Math.Clamp(_selectedWeekIndex, 0, Math.Max(0, Record.Weeks.Count - 1)));
+            int index = currentWeek >= 0 ? currentWeek : Math.Clamp(_selectedWeekIndex, 0, Math.Max(0, Record.Weeks.Count - 1));
+            if (Record.Weeks.Count > 0)
+            {
+                ListView_Weeks.SelectedIndex = index;
+            }
+            SelectedWeek = Record.Weeks.ElementAtOrDefault(index);
         }
         catch (OperationCanceledException)
         {
@@ -146,29 +165,46 @@ public sealed partial class WarEchoPage : PageBase
     }
 
 
-    private void Week_Click(object sender, RoutedEventArgs e)
+    private void Image_Banner_ImageOpened(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out int index))
+        if (Image_Banner.Source is BitmapImage bitmap && bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
         {
-            SelectWeek(index);
+            _bannerAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
+            UpdateBannerHeight(Border_Banner.ActualWidth);
         }
     }
 
 
-    private void SelectWeek(int index)
+    private void Border_Banner_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        _selectedWeekIndex = index;
-        Button[] buttons = [Button_Week1, Button_Week2, Button_Week3];
-        Style selected = (Style)Application.Current.Resources["EndfieldTabButtonSelectedStyle"];
-        Style normal = (Style)Application.Current.Resources["EndfieldTabButtonStyle"];
-        for (int i = 0; i < buttons.Length; i++)
+        UpdateBannerHeight(e.NewSize.Width);
+    }
+
+
+    private void UpdateBannerHeight(double width)
+    {
+        if (width <= 0 || _bannerAspectRatio <= 0)
         {
-            WarEchoWeekView? week = Record?.Weeks.ElementAtOrDefault(i);
-            buttons[i].Visibility = week is null ? Visibility.Collapsed : Visibility.Visible;
-            buttons[i].Content = week?.Name ?? "";
-            buttons[i].Style = i == index ? selected : normal;
+            return;
         }
-        SelectedWeek = Record?.Weeks.ElementAtOrDefault(index);
+        Thickness border = Border_Banner.BorderThickness;
+        double imageWidth = Math.Max(1, width - border.Left - border.Right);
+        double height = imageWidth / _bannerAspectRatio + border.Top + border.Bottom;
+        height = Math.Clamp(height, 96, 260);
+        if (Math.Abs(Border_Banner.Height - height) > 0.5)
+        {
+            Border_Banner.Height = height;
+        }
+    }
+
+
+    private void ListView_Weeks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (Record is not null && ListView_Weeks.SelectedItem is WarEchoWeekView week)
+        {
+            _selectedWeekIndex = Record.Weeks.IndexOf(week);
+            SelectedWeek = week;
+        }
     }
 
 
@@ -180,9 +216,9 @@ public sealed partial class WarEchoPage : PageBase
 
     private void UpdateLayoutWidth()
     {
-        if (Grid_Root.ActualWidth > 0)
+        if (ScrollViewer_Main.ActualWidth > 0)
         {
-            ApplyLayoutWidth(Grid_Root.ActualWidth);
+            ApplyLayoutWidth(ScrollViewer_Main.ActualWidth);
         }
     }
 

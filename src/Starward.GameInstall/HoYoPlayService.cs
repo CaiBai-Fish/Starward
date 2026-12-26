@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
@@ -200,9 +200,15 @@ public class HoYoPlayService
         }
         List<GameInfo> infos = await _cache.GetOrSetAsync($"{nameof(GameInfo)}_{launcherConfig.Id}", async token =>
         {
-            List<GameInfo> games = await client.GetGameInfoAsync(cancellation).ConfigureAwait(false);
-            foreach (GameInfo game in games)
+            return await client.GetGameInfoAsync(cancellation).ConfigureAwait(false);
+        }, _cache.CreateEntryOptions().SetFailSafe(true, TimeSpan.MaxValue), tags: _tags, token: cancellation).ConfigureAwait(false);
+        // FusionCache 会合并并发的工厂调用，命中缓存时工厂不会执行；必须在这里为本实例补齐客户端映射，
+        // 否则随后按 GameId 查找客户端会抛出 NotSupportedException。
+        if (infos is not null)
+        {
+            foreach (GameInfo game in infos)
             {
+                _clients[new GameId { Id = game.Id, GameBiz = game.GameBiz }] = client;
                 if (game.GameServerConfigs?.Count > 0)
                 {
                     foreach (GameServerConfig server in game.GameServerConfigs)
@@ -210,14 +216,9 @@ public class HoYoPlayService
                         _clients[new GameId { Id = server.GameId, GameBiz = game.GameBiz }] = client;
                     }
                 }
-                else
-                {
-                    _clients[new GameId { Id = game.Id, GameBiz = game.GameBiz }] = client;
-                }
             }
             StoreClients();
-            return games;
-        }, _cache.CreateEntryOptions().SetFailSafe(true, TimeSpan.MaxValue), tags: _tags, token: cancellation).ConfigureAwait(false);
+        }
         return infos;
     }
 
@@ -339,13 +340,18 @@ public class HoYoPlayService
     /// <summary>
     /// 游戏配置
     /// </summary>
-    public async Task<GameConfig?> GetGameConfigAsync(GameId gameId, CancellationToken cancellation = default)
+    public async Task<GameConfig?> GetGameConfigAsync(GameId gameId, CancellationToken cancellation = default, TimeSpan? softTimeoutOverrite = null)
     {
         IHoYoPlayClient client = GetClient(gameId);
+        FusionCacheEntryOptions options = _cache.CreateEntryOptions();
+        if (softTimeoutOverrite.HasValue)
+        {
+            options.FactorySoftTimeout = softTimeoutOverrite.Value;
+        }
         var list = await _cache.GetOrSetAsync($"{nameof(GameConfig)}_{client.LauncherConfig.Id}", async token =>
         {
             return await client.GetGameConfigAsync(null, token).ConfigureAwait(false);
-        }, tags: _tags, token: cancellation).ConfigureAwait(false);
+        }, options, tags: _tags, token: cancellation).ConfigureAwait(false);
         return list?.FirstOrDefault(x => x.GameId == gameId);
     }
 
@@ -420,14 +426,19 @@ public class HoYoPlayService
     /// <summary>
     /// 获取 DirectX 配置
     /// </summary>
-    public async Task<GameDXConfig?> GetDXConfigAsync(GameId gameId, IEnumerable<GPUInfo> gpuInfos, CancellationToken cancellation = default)
+    public async Task<GameDXConfig?> GetDXConfigAsync(GameId gameId, IEnumerable<GPUInfo> gpuInfos, CancellationToken cancellation = default, TimeSpan? softTimeoutOverrite = null)
     {
         IHoYoPlayClient client = GetClient(gameId);
         string key = $"{nameof(GameDXConfig)}_{client.LauncherConfig.Id}_{string.Join("", gpuInfos.Select(x => $"{x.Name}{x.DriverVersion}"))}";
+        FusionCacheEntryOptions options = _cache.CreateEntryOptions();
+        if (softTimeoutOverrite.HasValue)
+        {
+            options.FactorySoftTimeout = softTimeoutOverrite.Value;
+        }
         var list = await _cache.GetOrSetAsync(key, async token =>
         {
             return await client.GetDXConfigsAsync(gpuInfos, null, token).ConfigureAwait(false);
-        }, tags: _tags, token: cancellation).ConfigureAwait(false);
+        }, options, tags: _tags, token: cancellation).ConfigureAwait(false);
         return list?.FirstOrDefault(x => x.GameId == gameId);
     }
 

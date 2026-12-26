@@ -28,12 +28,14 @@ public sealed partial class CrisisContractPage : PageBase
 
     private bool _initialized;
 
-    private static readonly Dictionary<string, EndfieldCharView> EquipmentCache = [];
-
     private EndfieldGachaAccount? _account;
 
 
     public CrisisContractView? Record { get; set => SetProperty(ref field, value); }
+
+    public List<CrisisContractRecordView>? RecordList { get; set => SetProperty(ref field, value); }
+
+    public CrisisContractRecordView? SelectedRecord { get; set => SetProperty(ref field, value); }
 
 
     public CrisisContractPage()
@@ -59,7 +61,7 @@ public sealed partial class CrisisContractPage : PageBase
             return;
         }
         _initialized = true;
-        Grid_Root.SizeChanged += Grid_Root_SizeChanged;
+        ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
         _ = LoadAsync();
     }
@@ -87,6 +89,9 @@ public sealed partial class CrisisContractPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
+        RecordList = null;
+        SelectedRecord = null;
+        ListView_Records.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -106,6 +111,14 @@ public sealed partial class CrisisContractPage : PageBase
             CrisisContractView parsed = EndfieldRecordParser.ParseCrisisContract(document.RootElement);
             await ApplyCharacterEquipmentAsync(parsed, cancellationToken);
             Record = parsed;
+            List<CrisisContractRecordView> records = parsed.Records.Count > 0
+                ? parsed.Records.ToList()
+                : parsed.BestRecord is not null ? [parsed.BestRecord] : [];
+            RecordList = records;
+            CrisisContractRecordView? selected = records.FirstOrDefault(x => x.IsBest) ?? records.FirstOrDefault();
+            SelectedRecord = selected;
+            ListView_Records.SelectedItem = selected;
+            TextBlock_NoRecord.Visibility = records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ApplyBanner(parsed.BannerImage);
             Panel_Content.Visibility = Visibility.Visible;
             SelectTab(0);
@@ -127,88 +140,16 @@ public sealed partial class CrisisContractPage : PageBase
 
     private async Task ApplyCharacterEquipmentAsync(CrisisContractView view, CancellationToken cancellationToken)
     {
-        try
+        EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
+        if (account is null)
         {
-            EndfieldGachaAccount? account = _account ?? _gachaService.GetAccounts().FirstOrDefault();
-            if (account is null)
-            {
-                return;
-            }
-
-            List<EndfieldCharView> characters = view.Records
-                .SelectMany(record => record.Chars)
-                .Concat(view.BestRecord?.Chars ?? [])
-                .Where(character => !string.IsNullOrWhiteSpace(character.CharId))
-                .ToList();
-            if (characters.Count == 0)
-            {
-                return;
-            }
-
-            List<Task> tasks = [];
-            foreach (IGrouping<string, EndfieldCharView> group in characters.GroupBy(character => character.CharId))
-            {
-                string cacheKey = $"{account.AccountKey}:{group.Key}";
-                if (EquipmentCache.TryGetValue(cacheKey, out EndfieldCharView? cached))
-                {
-                    foreach (EndfieldCharView character in group)
-                    {
-                        ApplyEquipment(character, cached);
-                    }
-                    continue;
-                }
-                tasks.Add(LoadEquipmentAsync(account, group.Key, cacheKey, group.ToList(), cancellationToken));
-            }
-            await Task.WhenAll(tasks);
+            return;
         }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning("Endfield character equipment failed: {Message}", ex.Message);
-        }
-    }
-
-
-    private async Task LoadEquipmentAsync(EndfieldGachaAccount account, string charId, string cacheKey,
-        List<EndfieldCharView> targets, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using JsonDocument document = await _recordService.GetCharacterDetailAsync(account, charId, "charId", cancellationToken);
-            EndfieldCharView? detail = EndfieldRecordParser.ParseCharacterEquipment(document.RootElement);
-            if (detail is null)
-            {
-                return;
-            }
-            EquipmentCache[cacheKey] = detail;
-            foreach (EndfieldCharView target in targets)
-            {
-                ApplyEquipment(target, detail);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            _logger.LogDebug("Endfield character {CharId} equipment failed: {Message}", charId, ex.Message);
-        }
-    }
-
-
-    private static void ApplyEquipment(EndfieldCharView target, EndfieldCharView source)
-    {
-        target.WeaponName = source.WeaponName;
-        target.WeaponIcon = source.WeaponIcon;
-        target.WeaponLevelText = source.WeaponLevelText;
-        target.EquipSlots = source.EquipSlots;
-        if (source.PotentialLevel > 0)
-        {
-            target.PotentialLevel = source.PotentialLevel;
-            target.PotentialText = $"命座 {source.PotentialLevel}";
-        }
+        List<EndfieldCharView> characters = view.Records
+            .SelectMany(record => record.Chars)
+            .Concat(view.BestRecord?.Chars ?? [])
+            .ToList();
+        await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account, characters, cancellationToken);
     }
 
 
@@ -226,6 +167,19 @@ public sealed partial class CrisisContractPage : PageBase
         catch (UriFormatException)
         {
             Image_Banner.Source = null;
+        }
+    }
+
+
+    private void ListView_Records_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ListView_Records.SelectedItem is CrisisContractRecordView record)
+        {
+            SelectedRecord = record;
+            if (Record is not null && Panel_History.Visibility != Visibility.Visible)
+            {
+                SelectTab(0);
+            }
         }
     }
 
@@ -261,9 +215,9 @@ public sealed partial class CrisisContractPage : PageBase
 
     private void UpdateLayoutWidth()
     {
-        if (Grid_Root.ActualWidth > 0)
+        if (ScrollViewer_Main.ActualWidth > 0)
         {
-            ApplyLayoutWidth(Grid_Root.ActualWidth);
+            ApplyLayoutWidth(ScrollViewer_Main.ActualWidth);
         }
     }
 

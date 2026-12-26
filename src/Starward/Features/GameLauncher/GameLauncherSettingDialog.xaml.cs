@@ -956,6 +956,62 @@ public sealed partial class GameLauncherSettingDialog : ContentDialogBase
 
 
 
+    /// <summary>
+    /// 打开当前游戏的日志文件夹，并选中主日志文件。
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenLogFolderAsync()
+    {
+        try
+        {
+            string? logFolder = null;
+            if (!string.IsNullOrWhiteSpace(InstallPath) && Directory.Exists(InstallPath))
+            {
+                // Unity 在 * _Data/app.info 中记录公司名和产品名，游戏日志位于 LocalLow 下的同名目录。
+                string? appInfo = Directory.EnumerateDirectories(InstallPath, "*_Data")
+                    .Select(x => Path.Join(x, "app.info"))
+                    .FirstOrDefault(File.Exists);
+                if (appInfo is not null)
+                {
+                    string[] lines = await File.ReadAllLinesAsync(appInfo);
+                    if (lines.Length >= 2 && !string.IsNullOrWhiteSpace(lines[0]) && !string.IsNullOrWhiteSpace(lines[1]))
+                    {
+                        string folder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", lines[0].Trim(), lines[1].Trim());
+                        if (Directory.Exists(folder))
+                        {
+                            logFolder = folder;
+                        }
+                    }
+                }
+            }
+            if (logFolder is null)
+            {
+                InAppToast.MainWindow?.Warning(null, Lang.GameSettingPage_GameLogNotFound);
+                return;
+            }
+            string? logFile = new[] { "output_log.txt", "Player.log" }
+                .Select(x => Path.Join(logFolder, x))
+                .FirstOrDefault(File.Exists);
+            if (logFile is not null)
+            {
+                var item = await StorageFile.GetFileFromPathAsync(logFile);
+                var options = new FolderLauncherOptions();
+                options.ItemsToSelect.Add(item);
+                await Launcher.LaunchFolderPathAsync(logFolder, options);
+            }
+            else
+            {
+                await Launcher.LaunchFolderPathAsync(logFolder);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Open game log folder {GameBiz}", CurrentGameBiz);
+        }
+    }
+
+
+
 
     #endregion
 

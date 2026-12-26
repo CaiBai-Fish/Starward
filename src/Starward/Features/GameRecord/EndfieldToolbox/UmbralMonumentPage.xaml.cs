@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -16,6 +17,8 @@ namespace Starward.Features.GameRecord.EndfieldToolbox;
 public sealed partial class UmbralMonumentPage : PageBase
 {
 
+    private readonly ILogger<UmbralMonumentPage> _logger = AppConfig.GetLogger<UmbralMonumentPage>();
+
     private readonly EndfieldRecordService _recordService = AppConfig.GetService<EndfieldRecordService>();
 
     private readonly EndfieldGachaService _gachaService = AppConfig.GetService<EndfieldGachaService>();
@@ -29,8 +32,6 @@ public sealed partial class UmbralMonumentPage : PageBase
     private int _selectedIndex;
 
     private bool _showHard;
-
-    private readonly List<Button> _activityButtons = [];
 
 
     public List<MonumentActivityView> Activities { get; set => SetProperty(ref field, value); } = [];
@@ -68,7 +69,7 @@ public sealed partial class UmbralMonumentPage : PageBase
             return;
         }
         _initialized = true;
-        Grid_Root.SizeChanged += Grid_Root_SizeChanged;
+        ScrollViewer_Main.SizeChanged += Grid_Root_SizeChanged;
         UpdateLayoutWidth();
         _ = LoadAsync();
     }
@@ -96,6 +97,9 @@ public sealed partial class UmbralMonumentPage : PageBase
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
 
         InfoBar_Message.IsOpen = false;
+        Activities = [];
+        SelectedActivity = null;
+        ListView_Activities.SelectedIndex = -1;
         ProgressRing_Loading.Visibility = Visibility.Visible;
         ProgressRing_Loading.IsActive = true;
         try
@@ -119,9 +123,21 @@ public sealed partial class UmbralMonumentPage : PageBase
                 ShowMessage("当前账号还没有影拓丰碑战绩。", InfoBarSeverity.Informational);
                 return;
             }
+            await EndfieldCharacterEquipmentLoader.ApplyAsync(_recordService, _logger, account,
+                Activities.SelectMany(activity => activity.Stages).SelectMany(stage => stage.Chars), cancellationToken);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
             Panel_Content.Visibility = Visibility.Visible;
-            RebuildActivityTabs();
-            SelectActivity(Math.Clamp(_selectedIndex, 0, Activities.Count - 1));
+            int index = Math.Clamp(_selectedIndex, 0, Math.Max(0, Activities.Count - 1));
+            MonumentActivityView? activity = Activities.Count > 0 ? Activities[index] : null;
+            SelectedActivity = activity;
+            if (Activities.Count > 0)
+            {
+                ListView_Activities.SelectedIndex = index;
+            }
+            SelectActivity(activity);
         }
         catch (OperationCanceledException)
         {
@@ -138,49 +154,27 @@ public sealed partial class UmbralMonumentPage : PageBase
     }
 
 
-    private void Activity_Click(object sender, RoutedEventArgs e)
+    private void ListView_Activities_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out int index))
+        if (ListView_Activities.SelectedItem is MonumentActivityView activity)
         {
-            SelectActivity(index);
+            SelectActivity(activity);
         }
     }
 
 
-    private void SelectActivity(int index)
+    private void SelectActivity(MonumentActivityView? activity)
     {
-        _selectedIndex = index;
-        Style selected = (Style)Application.Current.Resources["EndfieldTabButtonSelectedStyle"];
-        Style normal = (Style)Application.Current.Resources["EndfieldTabButtonStyle"];
-        for (int i = 0; i < _activityButtons.Count; i++)
+        int index = activity is null ? -1 : Activities.IndexOf(activity);
+        if (index >= 0)
         {
-            _activityButtons[i].Style = i == index ? selected : normal;
+            _selectedIndex = index;
         }
-        SelectedActivity = Activities.ElementAtOrDefault(index);
-        ToggleSwitch_ShowHard.Visibility = SelectedActivity?.IsStageLadder == true
+        SelectedActivity = activity;
+        ToggleSwitch_ShowHard.Visibility = activity?.IsStageLadder == true
             ? Visibility.Collapsed
             : Visibility.Visible;
         RefreshStages();
-    }
-
-
-    private void RebuildActivityTabs()
-    {
-        Panel_ActivityTabs.Children.Clear();
-        _activityButtons.Clear();
-        Style normal = (Style)Application.Current.Resources["EndfieldTabButtonStyle"];
-        for (int i = 0; i < Activities.Count; i++)
-        {
-            Button button = new()
-            {
-                Tag = i,
-                Content = Activities[i].Name,
-                Style = normal,
-            };
-            button.Click += Activity_Click;
-            Panel_ActivityTabs.Children.Add(button);
-            _activityButtons.Add(button);
-        }
     }
 
 
@@ -196,12 +190,20 @@ public sealed partial class UmbralMonumentPage : PageBase
         Stages.Clear();
         if (SelectedActivity is not null)
         {
-            foreach (MonumentStageView stage in SelectedActivity.Stages)
+            // 只显示有真实 bestRecord 的通关记录：未解锁、已解锁未挑战、
+            // 以及通关高难度后被游戏自动标记为已通关的低难度关卡都不显示。
+            IEnumerable<MonumentStageView> records = SelectedActivity.Stages
+                .Where(stage => _showHard || !stage.IsHard)
+                .Where(stage => stage.IsUnlocked && stage.HasRecord);
+            if (SelectedActivity.IsStageLadder)
             {
-                if (!_showHard && stage.IsHard)
-                {
-                    continue;
-                }
+                // 每个关卡组只保留难度最高的实际通关记录。
+                records = records
+                    .GroupBy(stage => stage.GroupIndex)
+                    .Select(group => group.OrderByDescending(stage => stage.DifficultyLevel).First());
+            }
+            foreach (MonumentStageView stage in records)
+            {
                 Stages.Add(stage);
             }
         }
@@ -217,9 +219,9 @@ public sealed partial class UmbralMonumentPage : PageBase
 
     private void UpdateLayoutWidth()
     {
-        if (Grid_Root.ActualWidth > 0)
+        if (ScrollViewer_Main.ActualWidth > 0)
         {
-            ApplyLayoutWidth(Grid_Root.ActualWidth);
+            ApplyLayoutWidth(ScrollViewer_Main.ActualWidth);
         }
     }
 
@@ -234,6 +236,78 @@ public sealed partial class UmbralMonumentPage : PageBase
     private async void Button_Refresh_Click(object sender, RoutedEventArgs e)
     {
         await LoadAsync();
+    }
+
+
+    private async void Button_EnemyInfo_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: MonumentStageView stage })
+        {
+            return;
+        }
+        try
+        {
+            StackPanel panel = new() { Spacing = 12 };
+            if (stage.HasEnemies)
+            {
+                panel.Children.Add(new ItemsControl
+                {
+                    ItemsSource = stage.Enemies,
+                    ItemTemplate = (DataTemplate)Resources["MonumentEnemyDetailTemplate"],
+                });
+            }
+            else
+            {
+                panel.Children.Add(new TextBlock { Text = "暂无敌人情报" });
+            }
+            ContentDialog dialog = new()
+            {
+                XamlRoot = XamlRoot,
+                Title = "敌方情报",
+                CloseButtonText = "关闭",
+                DefaultButton = ContentDialogButton.Close,
+                Content = new ScrollViewer { MaxHeight = 460, Content = panel },
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Show enemy info");
+        }
+    }
+
+
+    private async void Button_Feature_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: MonumentStageView stage })
+        {
+            return;
+        }
+        try
+        {
+            ContentDialog dialog = new()
+            {
+                XamlRoot = XamlRoot,
+                Title = "机制特性",
+                CloseButtonText = "关闭",
+                DefaultButton = ContentDialogButton.Close,
+                Content = new ScrollViewer
+                {
+                    MaxHeight = 460,
+                    Content = new TextBlock
+                    {
+                        Text = stage.HasFeature ? stage.FeatureText : "暂无机制特性说明",
+                        TextWrapping = TextWrapping.Wrap,
+                        FontSize = 13,
+                    },
+                },
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Show feature text");
+        }
     }
 
 

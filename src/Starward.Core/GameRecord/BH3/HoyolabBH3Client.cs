@@ -1,4 +1,4 @@
-﻿using Starward.Core.GameRecord.BH3.DailyNote;
+using Starward.Core.GameRecord.BH3.DailyNote;
 using static Starward.Core.Passport.DynamicSecret;
 
 namespace Starward.Core.GameRecord.BH3;
@@ -92,5 +92,40 @@ public class HoyolabBH3Client : GameRecordClientBase, IGameRecordClient, IGameRe
         request.Headers.Add(x_rpc_client_type, "5");
         return await CommonSendAsync<BH3DailyNote>(request, cancellationToken).ConfigureAwait(false);
     }
+
+
+    private async Task<T> GetBH3RecordAsync<T>(GameRecordRole role, string endpoint, CancellationToken cancellationToken) where T : class
+    {
+        string url = $"https://bbs-api-os.hoyolab.com/game_record/app/honkai3rd/api/{endpoint}?role_id={role.Uid}&server={role.Region}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(DS, CreateWebDS2(ServerRegion, url));
+        request.Headers.Add(Referer, "https://act.hoyolab.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(x_rpc_client_type, "5");
+        request.Headers.Add(X_Request_With, com_mihoyo_hoyolab);
+        return await CommonSendAsync<T>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 崩坏3超弦空间战绩
+    /// </summary>
+    public Task<BH3NewAbyssInfo> GetBH3NewAbyssInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+        => GetBH3RecordAsync<BH3NewAbyssInfo>(role, "newAbyssReport", cancellationToken);
+
+
+    /// <summary>
+    /// 崩坏3记忆战场战绩
+    /// </summary>
+    public Task<BH3BattleFieldInfo> GetBH3BattleFieldInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+        => GetBH3RecordAsync<BH3BattleFieldInfo>(role, "battleFieldReport", cancellationToken);
+
+
+    /// <summary>
+    /// 崩坏3往世乐土战绩
+    /// </summary>
+    public Task<BH3GodWarInfo> GetBH3GodWarInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+        => GetBH3RecordAsync<BH3GodWarInfo>(role, "godWar", cancellationToken);
 
 }

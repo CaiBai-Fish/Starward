@@ -1,3 +1,4 @@
+using Starward.Core.JsonConverter;
 using System.Text.Json.Serialization;
 
 namespace Starward.Core.GameRecord.ZZZ.ThresholdSimulation;
@@ -68,6 +69,20 @@ public class ThresholdSimulationBrief
     /// </summary>
     [JsonPropertyName("ending_record_id")]
     public int EndingRecordId { get; set; }
+
+    /// <summary>
+    /// 开始时间
+    /// </summary>
+    [JsonPropertyName("start_time")]
+    [JsonConverter(typeof(DateTimeObjectJsonConverter))]
+    public DateTime StartTime { get; set; }
+
+    /// <summary>
+    /// 结束时间
+    /// </summary>
+    [JsonPropertyName("end_time")]
+    [JsonConverter(typeof(DateTimeObjectJsonConverter))]
+    public DateTime EndTime { get; set; }
 
 
     [JsonExtensionData]

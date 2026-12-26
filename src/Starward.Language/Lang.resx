@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -520,6 +520,9 @@ closing the program during decompression will cause game file corruption.</value
   </data>
   <data name="GameSettingPage_GameNotInstalled" xml:space="preserve">
     <value>Game not Installed</value>
+  </data>
+  <data name="GameSettingPage_GameLogNotFound" xml:space="preserve">
+    <value>Game log folder not found. Please start the game once and try again.</value>
   </data>
   <data name="GameSettingPage_FPSWarning" xml:space="preserve">
     <value>Setting the FPS to 120 will make the in-game graphics settings unusable</value>
@@ -1775,6 +1778,12 @@ Do you accept the risk and continue to use it?</value>
   </data>
   <data name="PreDownloadDialog_StartPreInstall" xml:space="preserve">
     <value>Start Pre-Install</value>
+  </data>
+  <data name="PreDownloadDialog_StartingDownloadService" xml:space="preserve">
+    <value>Starting download service...</value>
+  </data>
+  <data name="PreDownloadDialog_DownloadServiceStartTimeout" xml:space="preserve">
+    <value>Timed out starting the download service. Please allow the administrator permission request and try again.</value>
   </data>
   <data name="GameLauncherSettingDialog_StartRepairing" xml:space="preserve">
     <value>Start Repairing</value>
@@ -3301,5 +3310,119 @@ You are welcome to submit the exported data to the following repository:</value>
   </data>
   <data name="HoyolabToolboxPage_PetitPlanetCard" xml:space="preserve">
     <value>Planet Card</value>
+  </data>
+  <data name="HoyolabToolboxPage_DeduceV2" xml:space="preserve">
+    <value>Opening Performance</value>
+  </data>
+  <data name="HoyolabToolboxPage_ThresholdSimulation" xml:space="preserve">
+    <value>Critical Deduction</value>
+  </data>
+  <data name="HoyolabToolboxPage_HoloBoss" xml:space="preserve">
+    <value>Holo Boss</value>
+  </data>
+  <data name="HoyolabToolboxPage_ClimbingTower" xml:space="preserve">
+    <value>Simulated Battle Trial</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3NewAbyss" xml:space="preserve">
+    <value>Superstring Dimension</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3BattleField" xml:space="preserve">
+    <value>Memorial Arena</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3GodWar" xml:space="preserve">
+    <value>Elysian Realm</value>
+  </data>
+  <data name="GameRecordPage_CurrentPeriod" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="GameRecordPage_PreviousPeriod" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="GameRecordPage_Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="GameRecordPage_Lineup" xml:space="preserve">
+    <value>Lineup</value>
+  </data>
+  <data name="GameRecordPage_ClearTime" xml:space="preserve">
+    <value>Clear time</value>
+  </data>
+  <data name="GameRecordPage_NoClearRecord" xml:space="preserve">
+    <value>No clear records</value>
+  </data>
+  <data name="GameRecordPage_BestScore" xml:space="preserve">
+    <value>Best score</value>
+  </data>
+  <data name="GameRecordPage_MaxScore" xml:space="preserve">
+    <value>Max score</value>
+  </data>
+  <data name="GameRecordPage_FloorCount" xml:space="preserve">
+    <value>Layers cleared</value>
+  </data>
+  <data name="GameRecordPage_Season" xml:space="preserve">
+    <value>Season</value>
+  </data>
+  <data name="GameRecordPage_AbyssGrade" xml:space="preserve">
+    <value>Tier</value>
+  </data>
+  <data name="GameRecordPage_Cup" xml:space="preserve">
+    <value>Trophies</value>
+  </data>
+  <data name="GameRecordPage_ChallengeCount" xml:space="preserve">
+    <value>Attempts</value>
+  </data>
+  <data name="GameRecordPage_Stage" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="GameRecordPage_FinalEnding" xml:space="preserve">
+    <value>Ending</value>
+  </data>
+  <data name="GameRecordPage_Bonds" xml:space="preserve">
+    <value>Bonds</value>
+  </data>
+  <data name="GameRecordPage_Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="GameRecordPage_LoadFailed" xml:space="preserve">
+    <value>Failed to load. Please try again later.</value>
+  </data>
+  <data name="GameRecordPage_LoadingData" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="GameRecordPage_ArmorRecord" xml:space="preserve">
+    <value>Armor transcript</value>
+  </data>
+  <data name="GameRecordPage_Collections" xml:space="preserve">
+    <value>Collection progress</value>
+  </data>
+  <data name="GameRecordPage_Rank" xml:space="preserve">
+    <value>Rank</value>
+  </data>
+  <data name="GameRecordPage_NoChallenge" xml:space="preserve">
+    <value>Not challenged</value>
+  </data>
+  <data name="GameRecordPage_ChallengeRecord" xml:space="preserve">
+    <value>Challenge records</value>
+  </data>
+  <data name="GameRecordPage_HighScore" xml:space="preserve">
+    <value>High score</value>
+  </data>
+  <data name="GameRecordPage_BossInfo" xml:space="preserve">
+    <value>Boss</value>
+  </data>
+  <data name="GameRecordPage_RankPercentage" xml:space="preserve">
+    <value>Ranking percentile</value>
+  </data>
+  <data name="GameRecordPage_CupChange" xml:space="preserve">
+    <value>Cup change</value>
+  </data>
+  <data name="GameRecordPage_StageProgress" xml:space="preserve">
+    <value>Stage score</value>
+  </data>
+  <data name="GameRecordPage_TitleLabel" xml:space="preserve">
+    <value>Battle record</value>
+  </data>
+  <data name="GameRecordPage_NoDataTip" xml:space="preserve">
+    <value>No records for this mode on this account.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -6,11 +6,15 @@ using Starward.Core;
 using Starward.Core.GameRecord;
 using Starward.Core.GameRecord.Widget;
 using Starward.Core.GameRecord.ZZZ;
+using Starward.Core.GameRecord.ZZZ.ClimbingTower;
 using Starward.Core.GameRecord.ZZZ.DailyNote;
 using Starward.Core.GameRecord.ZZZ.DeadlyAssault;
+using Starward.Core.GameRecord.ZZZ.DeduceV2;
+using Starward.Core.GameRecord.ZZZ.HoloBoss;
 using Starward.Core.GameRecord.ZZZ.GachaRecord;
 using Starward.Core.GameRecord.ZZZ.InterKnotReport;
 using Starward.Core.GameRecord.ZZZ.ShiyuDefense;
+using Starward.Core.GameRecord.ZZZ.ThresholdSimulation;
 using Starward.Features.Database;
 using System;
 using System.Collections.Generic;
@@ -419,6 +423,100 @@ internal class GameRecordZZZService : GameRecordServiceBase
         return info;
     }
 
+
+
+    #endregion
+
+
+
+    #region 启幕编演
+
+
+
+    /// <summary>
+    /// 启幕编演摘要。scheduleType：1 当期，2 上期。
+    /// </summary>
+    public async Task<DeduceV2AbstractInfo> GetDeduceV2AbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZDeduceV2AbstractInfoAsync(role, scheduleType, cancellationToken);
+    }
+
+
+
+    /// <summary>
+    /// 启幕编演详情。scheduleType：1 当期，2 上期。
+    /// </summary>
+    public async Task<DeduceV2DetailInfo> GetDeduceV2DetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZDeduceV2DetailInfoAsync(role, scheduleType, cancellationToken);
+    }
+
+
+    #endregion
+
+
+
+    #region 临界推演
+
+
+
+    /// <summary>
+    /// 临界推演摘要。scheduleType：1 当期，2 上期。
+    /// </summary>
+    public async Task<ThresholdSimulationAbstractInfo> GetThresholdSimulationAbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZThresholdSimulationAbstractInfoAsync(role, scheduleType, cancellationToken);
+    }
+
+
+
+    /// <summary>
+    /// 临界推演详情。scheduleType：1 当期，2 上期。
+    /// </summary>
+    public async Task<ThresholdSimulationDetailInfo> GetThresholdSimulationDetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZThresholdSimulationDetailInfoAsync(role, scheduleType, cancellationToken);
+    }
+
+
+    #endregion
+
+
+
+    #region 拟境湮灭战
+
+
+
+    /// <summary>
+    /// 拟境湮灭战。scheduleType：1 当期，2 上期。
+    /// </summary>
+    public async Task<HoloBossInfo> GetHoloBossInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZHoloBossInfoAsync(role, scheduleType, cancellationToken);
+    }
+
+
+    #endregion
+
+
+
+    #region 拟真鏖战试炼
+
+
+
+    /// <summary>
+    /// 拟真鏖战试炼。
+    /// </summary>
+    public async Task<ClimbingTowerInfo> GetClimbingTowerInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetZZZClimbingTowerInfoAsync(role, cancellationToken);
+    }
 
 
     #endregion

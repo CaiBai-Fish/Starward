@@ -6,10 +6,12 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Starward.Core.HoYoPlay;
 using Starward.Features.Background;
+using Starward.Features.Gacha.Endfield;
 using Starward.Features.GameLauncher;
 using Starward.Features.Overlay;
 using Starward.Features.Screenshot;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -35,7 +37,9 @@ public sealed partial class MainWindow : WindowBase
     private readonly GameLauncherService _gameLauncherService = AppConfig.GetService<GameLauncherService>();
 
 
-    private CancellationTokenSource? _gameExitMonitorCts;
+    private readonly object _gameExitMonitorLock = new();
+    private readonly List<GameExitMonitor> _gameExitMonitors = new();
+    private bool _gameExitMonitorRunning;
 
 
     public MainWindow()
@@ -97,6 +101,10 @@ public sealed partial class MainWindow : WindowBase
 
     private void OnGameStarted(object _, GameStartedMessage message)
     {
+        if (message.GameId is not null && message.GameId.GameBiz.Value is "endfield_cn" or "endfield_global")
+        {
+            _ = AutoRefreshEndfieldAccountRecordsAsync();
+        }
         StartGameAction action = AppConfig.StartGameAction;
         if (action is StartGameAction.Hide or StartGameAction.HideAndRestoreOnExit)
         {
@@ -119,72 +127,165 @@ public sealed partial class MainWindow : WindowBase
     /// 直接监听启动时返回的 Process.Exited 会在引导进程退出时误触发恢复，
     /// 因此改为按游戏进程名轮询，直到没有游戏进程在运行。
     /// </summary>
+    /// <summary>
+    /// 启动终末地后自动刷新当前账号的森空岛账号记录，不阻塞游戏启动。
+    /// </summary>
+    private static async Task AutoRefreshEndfieldAccountRecordsAsync()
+    {
+        try
+        {
+            await AppConfig.GetService<EndfieldGachaService>().AutoRefreshAccountRecordsAsync();
+        }
+        catch
+        {
+        }
+    }
+
+
     private void MonitorGameExit(GameStartedMessage message)
     {
         if (message.Process is null && message.GameId is null)
         {
             return;
         }
-        _gameExitMonitorCts?.Cancel();
-        CancellationTokenSource cts = _gameExitMonitorCts = new CancellationTokenSource();
-        GameId? gameId = message.GameId;
-        Process? startedProcess = message.Process;
-        _ = Task.Run(async () =>
+
+        bool startMonitor = false;
+        lock (_gameExitMonitorLock)
         {
-            try
+            _gameExitMonitors.Add(new GameExitMonitor(message.GameId, message.Process));
+            if (!_gameExitMonitorRunning)
             {
-                // 宽限期：等待游戏进程出现（引导进程退出、正式进程拉起需要时间）
-                bool detected = false;
-                int missingTicks = 0;
-                for (int i = 0; i < 60 && !cts.IsCancellationRequested; i++)
+                _gameExitMonitorRunning = true;
+                startMonitor = true;
+            }
+        }
+
+        if (startMonitor)
+        {
+            _ = Task.Run(MonitorGameExitAsync);
+        }
+    }
+
+    private async Task MonitorGameExitAsync()
+    {
+        bool monitorCompleted = false;
+        try
+        {
+            while (true)
+            {
+                GameExitMonitor[] monitors;
+                bool restoreWindow;
+                lock (_gameExitMonitorLock)
                 {
-                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+                    if (_gameExitMonitors.Count == 0)
                     {
-                        detected = true;
-                        break;
+                        _gameExitMonitorRunning = false;
+                        monitorCompleted = true;
+                        restoreWindow = true;
+                        monitors = Array.Empty<GameExitMonitor>();
                     }
-                    missingTicks++;
-                    bool startedExited = false;
-                    try
+                    else
                     {
-                        startedExited = startedProcess is not null && startedProcess.HasExited;
+                        restoreWindow = false;
+                        monitors = _gameExitMonitors.ToArray();
                     }
-                    catch { }
-                    if (startedExited && missingTicks >= 20)
-                    {
-                        // 启动进程已退出且长时间没有新进程，视为启动失败
-                        break;
-                    }
-                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
                 }
-                if (!detected)
+                if (restoreWindow)
                 {
                     _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
                     return;
                 }
-                // 跟踪：连续两次确认没有游戏进程后才恢复，避免进程重启的间隙误判
-                while (!cts.IsCancellationRequested)
+
+                foreach (GameExitMonitor monitor in monitors)
                 {
-                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
-                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+                    bool isGameRunning = await IsGameRunningAsync(monitor.GameId, monitor.StartedProcess).ConfigureAwait(false);
+                    if (isGameRunning)
                     {
+                        monitor.Detected = true;
+                        monitor.MissingTicks = 0;
                         continue;
                     }
-                    await Task.Delay(1500, cts.Token).ConfigureAwait(false);
-                    if (await IsGameRunningAsync(gameId, startedProcess).ConfigureAwait(false))
+
+                    if (!monitor.Detected)
                     {
+                        monitor.StartupTicks++;
+                        monitor.MissingTicks++;
+                        bool startedExited = false;
+                        try
+                        {
+                            startedExited = monitor.StartedProcess is not null && monitor.StartedProcess.HasExited;
+                        }
+                        catch { }
+
+                        if ((startedExited && monitor.StartupTicks >= 20) || monitor.StartupTicks >= 60)
+                        {
+                            RemoveGameExitMonitor(monitor);
+                        }
                         continue;
                     }
-                    break;
+
+                    // 连续两次确认没有游戏进程后才结束此项监听，避免进程重启的间隙误判。
+                    monitor.MissingTicks++;
+                    if (monitor.MissingTicks >= 2)
+                    {
+                        RemoveGameExitMonitor(monitor);
+                    }
                 }
-                if (!cts.IsCancellationRequested)
+
+                await Task.Delay(1000).ConfigureAwait(false);
+            }
+        }
+        catch { }
+        finally
+        {
+            if (!monitorCompleted)
+            {
+                bool restartMonitor = false;
+                bool restoreWindow = false;
+                lock (_gameExitMonitorLock)
+                {
+                    if (_gameExitMonitorRunning)
+                    {
+                        _gameExitMonitorRunning = false;
+                        if (_gameExitMonitors.Count > 0)
+                        {
+                            _gameExitMonitorRunning = true;
+                            restartMonitor = true;
+                        }
+                        else
+                        {
+                            restoreWindow = true;
+                        }
+                    }
+                }
+
+                if (restoreWindow)
                 {
                     _uiDispatcherQueue.TryEnqueue(RestoreAfterGameExit);
                 }
+                if (restartMonitor)
+                {
+                    _ = Task.Run(MonitorGameExitAsync);
+                }
             }
-            catch (OperationCanceledException) { }
-            catch { }
-        });
+        }
+    }
+
+    private void RemoveGameExitMonitor(GameExitMonitor monitor)
+    {
+        lock (_gameExitMonitorLock)
+        {
+            _gameExitMonitors.Remove(monitor);
+        }
+    }
+
+    private sealed class GameExitMonitor(GameId? gameId, Process? startedProcess)
+    {
+        public GameId? GameId { get; } = gameId;
+        public Process? StartedProcess { get; } = startedProcess;
+        public bool Detected { get; set; }
+        public int StartupTicks { get; set; }
+        public int MissingTicks { get; set; }
     }
 
 
@@ -213,6 +314,14 @@ public sealed partial class MainWindow : WindowBase
 
     private void RestoreAfterGameExit()
     {
+        lock (_gameExitMonitorLock)
+        {
+            if (_gameExitMonitors.Count > 0)
+            {
+                return;
+            }
+        }
+
         try
         {
             this.Show();

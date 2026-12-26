@@ -244,6 +244,15 @@
                                     Visibility="{x:Bind UninstallAndRepairEnabled}">
                                 <TextBlock Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="{x:Bind lang:Lang.LauncherPage_RepairGame}" />
                             </Button>
+                            <!--  打开游戏日志  -->
+                            <Button x:Name="Button_OpenGameLog"
+                                    Height="36"
+                                    Command="{x:Bind OpenLogFolderCommand}"
+                                    CornerRadius="8"
+                                    Style="{ThemeResource DateTimePickerFlyoutButtonStyle}"
+                                    Visibility="{x:Bind UninstallAndRepairEnabled}">
+                                <TextBlock Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="{x:Bind lang:Lang.DownloadGamePage_OpenLog}" />
+                            </Button>
                         </StackPanel>
 
                         <!--  命令行参数  -->

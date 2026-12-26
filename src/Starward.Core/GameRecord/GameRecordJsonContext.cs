@@ -1,4 +1,5 @@
 using Starward.Core.DeviceFp;
+using Starward.Core.GameRecord.BH3;
 using Starward.Core.GameRecord.BH3.DailyNote;
 using Starward.Core.GameRecord.Genshin.DailyNote;
 using Starward.Core.GameRecord.Genshin.ImaginariumTheater;
@@ -19,7 +20,10 @@ using Starward.Core.GameRecord.StarRail.SimulatedUniverse;
 using Starward.Core.GameRecord.StarRail.TrailblazeCalendar;
 using Starward.Core.GameRecord.StarRail.Widget;
 using Starward.Core.GameRecord.ZZZ.DailyNote;
+using Starward.Core.GameRecord.ZZZ.ClimbingTower;
 using Starward.Core.GameRecord.ZZZ.DeadlyAssault;
+using Starward.Core.GameRecord.ZZZ.DeduceV2;
+using Starward.Core.GameRecord.ZZZ.HoloBoss;
 using Starward.Core.GameRecord.ZZZ.GachaRecord;
 using Starward.Core.GameRecord.ZZZ.InterKnotReport;
 using Starward.Core.GameRecord.ZZZ.ShiyuDefense;
@@ -65,6 +69,13 @@ namespace Starward.Core.GameRecord;
 [JsonSerializable(typeof(miHoYoApiWrapper<ThresholdSimulationAbstractInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ThresholdSimulationDetailInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ThresholdSimulationPeriodDetail>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<DeduceV2AbstractInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<DeduceV2DetailInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<HoloBossInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<ClimbingTowerInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<BH3NewAbyssInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<BH3BattleFieldInfo>))]
+[JsonSerializable(typeof(miHoYoApiWrapper<BH3GodWarInfo>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<GenshinWidgetBackground>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<StarRailWidgetAvatarList>))]
 [JsonSerializable(typeof(miHoYoApiWrapper<ZZZWidgetAvatarBackground>))]

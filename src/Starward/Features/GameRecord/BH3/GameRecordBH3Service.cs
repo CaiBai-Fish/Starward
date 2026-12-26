@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Starward.Core;
@@ -94,6 +94,37 @@ internal class GameRecordBH3Service : GameRecordServiceBase
             _cache.Set(key, note, TimeSpan.FromMinutes(1));
         }
         return note!;
+    }
+
+
+
+    /// <summary>
+    /// 崩坏3超弦空间战绩
+    /// </summary>
+    public async Task<BH3NewAbyssInfo> GetBH3NewAbyssInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetBH3NewAbyssInfoAsync(role, cancellationToken);
+    }
+
+
+    /// <summary>
+    /// 崩坏3记忆战场战绩
+    /// </summary>
+    public async Task<BH3BattleFieldInfo> GetBH3BattleFieldInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetBH3BattleFieldInfoAsync(role, cancellationToken);
+    }
+
+
+    /// <summary>
+    /// 崩坏3往世乐土战绩
+    /// </summary>
+    public async Task<BH3GodWarInfo> GetBH3GodWarInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        var client = await GetClientAsync(role.GameBiz, cancellationToken);
+        return await client.GetBH3GodWarInfoAsync(role, cancellationToken);
     }
 
 

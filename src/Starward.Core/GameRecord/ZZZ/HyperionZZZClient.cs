@@ -1,6 +1,9 @@
-﻿using Starward.Core.GameRecord.Widget;
+using Starward.Core.GameRecord.Widget;
 using Starward.Core.GameRecord.ZZZ.DailyNote;
 using Starward.Core.GameRecord.ZZZ.DeadlyAssault;
+using Starward.Core.GameRecord.ZZZ.ClimbingTower;
+using Starward.Core.GameRecord.ZZZ.DeduceV2;
+using Starward.Core.GameRecord.ZZZ.HoloBoss;
 using Starward.Core.GameRecord.ZZZ.GachaRecord;
 using Starward.Core.GameRecord.ZZZ.InterKnotReport;
 using Starward.Core.GameRecord.ZZZ.ShiyuDefense;
@@ -242,15 +245,17 @@ public class HyperionZZZClient : GameRecordClientBase, IGameRecordClient, IGameR
     /// 绝区零临界推演
     /// </summary>
     /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public async Task<ThresholdSimulationAbstractInfo> GetZZZThresholdSimulationAbstractInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    public async Task<ThresholdSimulationAbstractInfo> GetZZZThresholdSimulationAbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
     {
-        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info?region={role.Region}&uid={role.Uid}&schedule_type=1";
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info?region={role.Region}&uid={role.Uid}&schedule_type={scheduleType}";
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add(Cookie, role.Cookie);
         request.Headers.Add(Referer, "https://act.mihoyo.com/");
         request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
         return await CommonSendAsync<ThresholdSimulationAbstractInfo>(request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -259,18 +264,94 @@ public class HyperionZZZClient : GameRecordClientBase, IGameRecordClient, IGameR
     /// 绝区零临界推演
     /// </summary>
     /// <param name="role"></param>
-    /// <param name="void_front_id"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public async Task<ThresholdSimulationDetailInfo> GetZZZThresholdSimulationDetailInfoAsync(GameRecordRole role, int void_front_id, CancellationToken cancellationToken = default)
+    public async Task<ThresholdSimulationDetailInfo> GetZZZThresholdSimulationDetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
     {
-        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_detail?region={role.Region}&uid={role.Uid}&void_front_id={void_front_id}&schedule_type=1";
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_detail?region={role.Region}&uid={role.Uid}&schedule_type={scheduleType}";
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add(Cookie, role.Cookie);
         request.Headers.Add(Referer, "https://act.mihoyo.com/");
         request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
         var data = await CommonSendAsync<ThresholdSimulationPeriodDetail>(request, cancellationToken).ConfigureAwait(false);
         return data.Detail;
+    }
+
+
+    /// <summary>
+    /// 绝区零启幕编演摘要
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<DeduceV2AbstractInfo> GetZZZDeduceV2AbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info_v2?region={role.Region}&uid={role.Uid}&schedule_type={scheduleType}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(Referer, "https://act.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<DeduceV2AbstractInfo>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 绝区零启幕编演详情
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<DeduceV2DetailInfo> GetZZZDeduceV2DetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/void_front_battle_period_detail_v2?region={role.Region}&uid={role.Uid}&schedule_type={scheduleType}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(Referer, "https://act.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<DeduceV2DetailInfo>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 绝区零拟境湮灭战
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<HoloBossInfo> GetZZZHoloBossInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/holo_boss_detail?region={role.Region}&uid={role.Uid}&schedule_type={scheduleType}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(Referer, "https://act.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<HoloBossInfo>(request, cancellationToken).ConfigureAwait(false);
+    }
+
+
+    /// <summary>
+    /// 绝区零拟真鏖战试炼
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<ClimbingTowerInfo> GetZZZClimbingTowerInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default)
+    {
+        string url = $"https://api-takumi-record.mihoyo.com/event/game_record_zzz/api/zzz/climbing_tower_detail?region={role.Region}&uid={role.Uid}";
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(Cookie, role.Cookie);
+        request.Headers.Add(Referer, "https://act.mihoyo.com/");
+        request.Headers.Add(x_rpc_app_version, AppVersion);
+        request.Headers.Add(X_Request_With, com_mihoyo_hyperion);
+        return await CommonSendAsync<ClimbingTowerInfo>(request, cancellationToken).ConfigureAwait(false);
     }
 
 

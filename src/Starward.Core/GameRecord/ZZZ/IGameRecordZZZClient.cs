@@ -1,6 +1,9 @@
-﻿using Starward.Core.GameRecord.Widget;
+using Starward.Core.GameRecord.Widget;
 using Starward.Core.GameRecord.ZZZ.DailyNote;
 using Starward.Core.GameRecord.ZZZ.DeadlyAssault;
+using Starward.Core.GameRecord.ZZZ.ClimbingTower;
+using Starward.Core.GameRecord.ZZZ.DeduceV2;
+using Starward.Core.GameRecord.ZZZ.HoloBoss;
 using Starward.Core.GameRecord.ZZZ.GachaRecord;
 using Starward.Core.GameRecord.ZZZ.InterKnotReport;
 using Starward.Core.GameRecord.ZZZ.ShiyuDefense;
@@ -91,19 +94,59 @@ public interface IGameRecordZZZClient : IGameRecordClient
     /// 绝区零临界推演
     /// </summary>
     /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public abstract Task<ThresholdSimulationAbstractInfo> GetZZZThresholdSimulationAbstractInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default);
+    public abstract Task<ThresholdSimulationAbstractInfo> GetZZZThresholdSimulationAbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default);
 
 
     /// <summary>
     /// 绝区零临界推演
     /// </summary>
     /// <param name="role"></param>
-    /// <param name="void_front_id"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public abstract Task<ThresholdSimulationDetailInfo> GetZZZThresholdSimulationDetailInfoAsync(GameRecordRole role, int void_front_id, CancellationToken cancellationToken = default);
+    public abstract Task<ThresholdSimulationDetailInfo> GetZZZThresholdSimulationDetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 绝区零启幕编演摘要
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public abstract Task<DeduceV2AbstractInfo> GetZZZDeduceV2AbstractInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 绝区零启幕编演详情
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public abstract Task<DeduceV2DetailInfo> GetZZZDeduceV2DetailInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 绝区零拟境湮灭战
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="scheduleType">1当期，2上期</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public abstract Task<HoloBossInfo> GetZZZHoloBossInfoAsync(GameRecordRole role, int scheduleType = 1, CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// 绝区零拟真鏖战试炼
+    /// </summary>
+    /// <param name="role"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public abstract Task<ClimbingTowerInfo> GetZZZClimbingTowerInfoAsync(GameRecordRole role, CancellationToken cancellationToken = default);
 
 
     /// <summary>

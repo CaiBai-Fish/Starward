@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -94,6 +95,7 @@ public sealed partial class EndfieldAccountRecordPage : PageBase
 
     protected override void OnLoaded()
     {
+        WeakReferenceMessenger.Default.Register<EndfieldAccountRecordsSyncedMessage>(this, OnAccountRecordsSynced);
         LoadAccounts();
     }
 
@@ -155,9 +157,22 @@ public sealed partial class EndfieldAccountRecordPage : PageBase
 
     protected override void OnUnloaded()
     {
+        WeakReferenceMessenger.Default.Unregister<EndfieldAccountRecordsSyncedMessage>(this);
         _syncCancellationTokenSource?.Cancel();
         _syncCancellationTokenSource?.Dispose();
         _syncCancellationTokenSource = null;
+    }
+
+
+    private void OnAccountRecordsSynced(object _, EndfieldAccountRecordsSyncedMessage message)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (SelectedAccount?.AccountKey == message.AccountKey)
+            {
+                LoadLocalAccountRecords(SelectedAccount);
+            }
+        });
     }
 
 

@@ -11,161 +11,234 @@
              mc:Ignorable="d">
 
     <Page.Resources>
+        <DataTemplate x:Key="MonumentEnemyDetailTemplate" x:DataType="local:EndfieldEnemyView">
+            <Grid Margin="0,0,0,10" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Border Width="40" Height="40" Background="{ThemeResource EndfieldGoldSoftBrush}" CornerRadius="8">
+                    <Image Source="{x:Bind ImageUrl}" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" />
+                        <TextBlock FontSize="12"
+                                   Foreground="{ThemeResource EndfieldGoldBrush}"
+                                   Text="{x:Bind LevelText}" />
+                    </StackPanel>
+                    <TextBlock FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Description}"
+                               TextWrapping="Wrap" />
+                    <TextBlock FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Ability}"
+                               TextWrapping="Wrap"
+                               Visibility="{x:Bind HasAbility, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
         <DataTemplate x:Key="MonumentStageTemplate" x:DataType="local:MonumentStageView">
-            <Expander Margin="0,0,0,10"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Stretch"
-                      IsExpanded="False">
-                <Expander.Header>
-                    <Grid ColumnSpacing="16" MinHeight="76">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+            <Border Margin="0,0,0,10"
+                    HorizontalAlignment="Stretch"
+                    Style="{StaticResource EndfieldCardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                        <StackPanel Spacing="5">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="16"
-                                          Foreground="{ThemeResource EndfieldGoldBrush}"
-                                          Glyph="&#xE73E;"
-                                          Visibility="{x:Bind IsPass, Converter={StaticResource EndfieldBoolToVisibility}}" />
-                                <TextBlock FontSize="17"
-                                           FontWeight="SemiBold"
-                                           Text="{x:Bind Name}"
-                                           TextTrimming="CharacterEllipsis" />
-                                <Border Padding="7,1"
-                                        VerticalAlignment="Center"
-                                        Background="{ThemeResource EndfieldGoldSoftBrush}"
-                                        CornerRadius="4"
-                                        Visibility="{x:Bind HasDifficultyText, Converter={StaticResource EndfieldBoolToVisibility}}">
-                                    <TextBlock FontSize="11"
-                                               Foreground="{ThemeResource EndfieldGoldBrush}"
-                                               Text="{x:Bind DifficultyText}" />
-                                </Border>
-                                <Border Padding="7,1"
-                                        VerticalAlignment="Center"
-                                        Background="{ThemeResource EndfieldEmptySlotBrush}"
-                                        CornerRadius="4"
-                                        Visibility="{x:Bind IsKeyLevel, Converter={StaticResource EndfieldBoolToVisibility}}">
-                                    <TextBlock FontSize="11"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               Text="关键难度" />
-                                </Border>
-                                <Border Padding="7,1"
-                                        VerticalAlignment="Center"
-                                        Background="{ThemeResource EndfieldEmptySlotBrush}"
-                                        CornerRadius="4"
-                                        Visibility="{x:Bind HasUnlockText, Converter={StaticResource EndfieldBoolToVisibility}}">
-                                    <TextBlock FontSize="11"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               Text="未解锁" />
-                                </Border>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource EndfieldMetaTextStyle}" Text="{x:Bind TimestampText}" />
-                            <StackPanel Orientation="Horizontal" Spacing="14">
-                                <TextBlock FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                           Text="机制特性 / 敌方情报" />
-                                <TextBlock FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                           Text="{x:Bind RecommendLevelText}" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="1"
+                    <StackPanel Spacing="5">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon VerticalAlignment="Center"
+                                      FontSize="16"
+                                      Foreground="{ThemeResource EndfieldGoldBrush}"
+                                      Glyph="&#xE73E;"
+                                      Visibility="{x:Bind IsPass, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                            <TextBlock Grid.Column="1"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Text="{x:Bind Name}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Padding="7,1"
                                     VerticalAlignment="Center"
-                                    Orientation="Horizontal"
-                                    Spacing="16">
-                            <TextBlock FontSize="22"
+                                    Background="{ThemeResource EndfieldGoldSoftBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{x:Bind HasDifficultyText, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="11"
+                                           Foreground="{ThemeResource EndfieldGoldBrush}"
+                                           Text="{x:Bind DifficultyText}" />
+                            </Border>
+                            <Border Padding="7,1"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource EndfieldEmptySlotBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{x:Bind IsKeyLevel, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="11"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="关键难度" />
+                            </Border>
+                            <Border Padding="7,1"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource EndfieldEmptySlotBrush}"
+                                    CornerRadius="4"
+                                    Visibility="{x:Bind HasUnlockText, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="11"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="未解锁" />
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock FontSize="30"
                                        FontWeight="SemiBold"
                                        Foreground="{ThemeResource EndfieldGoldBrush}"
                                        Text="{x:Bind DurationText}" />
+                            <Border VerticalAlignment="Center"
+                                    Padding="8,2"
+                                    Background="{ThemeResource EndfieldEmptySlotBrush}"
+                                    CornerRadius="10">
+                                <TextBlock FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="{x:Bind TimestampText}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Text="{x:Bind RecommendLevelText}" />
+                        <StackPanel Margin="0,2,0,0" Spacing="2">
+                            <Button HorizontalAlignment="Left"
+                                    Padding="0,2,0,2"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Click="Button_EnemyInfo_Click"
+                                    Tag="{x:Bind}"
+                                    Style="{ThemeResource DateTimePickerFlyoutButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="13"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                               Text="敌方情报" />
+                                    <FontIcon FontSize="10"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              Glyph="&#xE76C;" />
+                                </StackPanel>
+                            </Button>
+                            <Button HorizontalAlignment="Left"
+                                    Padding="0,2,0,2"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Click="Button_Feature_Click"
+                                    Tag="{x:Bind}"
+                                    Style="{ThemeResource DateTimePickerFlyoutButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="13"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                               Text="机制特性" />
+                                    <FontIcon FontSize="10"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              Glyph="&#xE76C;" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="16">
+                        <ScrollViewer MaxWidth="516"
+                                      VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      HorizontalScrollMode="Enabled"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      VerticalScrollMode="Disabled"
+                                      Visibility="{x:Bind HasChars, Converter={StaticResource EndfieldBoolToVisibility}}">
                             <ItemsControl ItemTemplate="{StaticResource EndfieldCharTileTemplate}"
-                                          ItemsSource="{x:Bind Chars}"
-                                          Visibility="{x:Bind HasChars, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                          ItemsSource="{x:Bind Chars}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
-                            <StackPanel Orientation="Horizontal"
-                                        Spacing="8"
-                                        Visibility="{x:Bind HasChars, Converter={StaticResource EndfieldBoolToVisibilityReversed}}">
-                                <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
-                                    <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                </Border>
-                                <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
-                                    <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                </Border>
-                                <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
-                                    <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                </Border>
-                                <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
-                                    <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                </Border>
-                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    Visibility="{x:Bind HasChars, Converter={StaticResource EndfieldBoolToVisibilityReversed}}">
+                            <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
+                                <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </Border>
+                            <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
+                                <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </Border>
+                            <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
+                                <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </Border>
+                            <Border Width="48" Height="48" Background="{ThemeResource EndfieldEmptySlotBrush}" CornerRadius="8">
+                                <FontIcon FontSize="16" Glyph="&#xE711;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </Border>
                         </StackPanel>
-                    </Grid>
-                </Expander.Header>
-
-                <StackPanel Margin="0,12,0,4" Spacing="12">
-                    <TextBlock FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{ThemeResource EndfieldGoldBrush}"
-                               Text="机制特性" />
-                    <TextBlock FontSize="13"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="{x:Bind FeatureText}"
-                               TextWrapping="Wrap"
-                               Visibility="{x:Bind HasFeature, Converter={StaticResource EndfieldBoolToVisibility}}" />
-                    <TextBlock FontSize="13"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                               Text="暂无机制特性说明"
-                               Visibility="{x:Bind HasFeature, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
-
-                    <TextBlock FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{ThemeResource EndfieldGoldBrush}"
-                               Text="敌方情报" />
-                    <ItemsControl ItemsSource="{x:Bind Enemies}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="local:EndfieldEnemyView">
-                                <Grid Margin="0,0,0,8" ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="40" Height="40" Background="{ThemeResource EndfieldGoldSoftBrush}" CornerRadius="8">
-                                        <Image Source="{x:Bind ImageUrl}" Stretch="Uniform" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" />
-                                            <TextBlock FontSize="12"
-                                                       Foreground="{ThemeResource EndfieldGoldBrush}"
-                                                       Text="{x:Bind LevelText}" />
-                                        </StackPanel>
-                                        <TextBlock FontSize="12"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   Text="{x:Bind Description}"
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock FontSize="13"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                               Text="暂无敌人情报"
-                               Visibility="{x:Bind HasEnemies, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
-                </StackPanel>
-            </Expander>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </DataTemplate>
     </Page.Resources>
 
     <Grid x:Name="Grid_Root">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0"
+                    Margin="16,22,0,0"
+                    Spacing="10">
+            <Button HorizontalAlignment="Left"
+                    Click="Button_Refresh_Click"
+                    Style="{StaticResource EndfieldGhostButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                    <TextBlock Text="刷新" />
+                </StackPanel>
+            </Button>
+            <ListView x:Name="ListView_Activities"
+                      ItemsSource="{x:Bind Activities}"
+                      SelectionChanged="ListView_Activities_SelectionChanged"
+                      SelectionMode="Single">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="Margin" Value="0,3,0,3" />
+                        <Setter Property="Padding" Value="4,0,4,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:MonumentActivityView">
+                        <StackPanel MaxWidth="190"
+                                    Padding="12,8"
+                                    Spacing="2"
+                                    Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                    CornerRadius="4">
+                            <TextBlock FontWeight="SemiBold"
+                                       Text="{x:Bind Name}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind ProgressText}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackPanel>
+
         <ScrollViewer x:Name="ScrollViewer_Main"
+                      Grid.Column="1"
                       HorizontalScrollBarVisibility="Disabled"
                       HorizontalScrollMode="Disabled"
                       VerticalScrollBarVisibility="Auto">
@@ -185,15 +258,6 @@
                                    Text="影拓丰碑" />
                         <TextBlock Style="{StaticResource EndfieldMetaTextStyle}" Text="森空岛 · 终末地赛季战绩" />
                     </StackPanel>
-                    <Button Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Click="Button_Refresh_Click"
-                            Style="{StaticResource EndfieldGhostButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
-                            <TextBlock Text="刷新" />
-                        </StackPanel>
-                    </Button>
                 </Grid>
 
                 <InfoBar x:Name="InfoBar_Message"
@@ -210,17 +274,6 @@
 
                 <StackPanel x:Name="Panel_Content" Spacing="16" Visibility="Collapsed">
 
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                                  HorizontalScrollMode="Enabled"
-                                  VerticalScrollBarVisibility="Disabled"
-                                  VerticalScrollMode="Disabled">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <StackPanel x:Name="Panel_ActivityTabs"
-                                        Orientation="Horizontal"
-                                        Spacing="8" />
-                        </StackPanel>
-                    </ScrollViewer>
-
                     <Border Style="{StaticResource EndfieldCardStyle}">
                         <Grid ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
@@ -229,16 +282,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <Border Width="136"
-                                    Height="180"
-                                    Background="{ThemeResource EndfieldAvatarPlaceholderBrush}"
-                                    BorderBrush="{ThemeResource EndfieldStrokeBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="10">
-                                <Image Margin="1"
-                                       Source="{x:Bind SelectedActivity.Pic}"
-                                       Stretch="UniformToFill" />
-                            </Border>
+                            <Image Width="176"
+                                   Height="220"
+                                   Source="{x:Bind SelectedActivity.Pic}"
+                                   Stretch="Uniform" />
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="12">
                                 <TextBlock FontSize="28"

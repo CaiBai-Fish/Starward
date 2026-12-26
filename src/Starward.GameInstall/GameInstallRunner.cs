@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
@@ -63,7 +63,7 @@ public class GameInstallRunner
     {
         if (_tasks.TryGetValue(request.GameId, out GameInstallContext? context))
         {
-            if (context.State is RunnerState.Finish or RunnerState.Stop || context.Operation != request.Operation || context.InstallPath != request.InstallPath)
+            if (context.State is RunnerState.Finish or RunnerState.Stop || context.Operation != request.Operation || context.InstallPath != Path.GetFullPath(request.InstallPath))
             {
                 // 操作不一样，则取消上次任务
                 _logger.LogInformation("Task state is {state} or operation changed from {previousOperation} to {newOperation}, cancel the previous task, GameBiz: {game_biz}", context.State, context.Operation, request.Operation, context.GameId.GameBiz);

@@ -499,6 +499,111 @@
                         </Grid>
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
+                <!--  DeduceV2  -->
+                <NavigationViewItem Name="NavigationViewItem_DeduceV2"
+                                    Tag="DeduceV2Page"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/286c59f117e997c10676888648b6e1b4.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_DeduceV2}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  ThresholdSimulation  -->
+                <NavigationViewItem Name="NavigationViewItem_ThresholdSimulation"
+                                    Tag="ThresholdSimulationPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/d123daeb4a7960524371e769944555f1.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_ThresholdSimulation}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  HoloBoss  -->
+                <NavigationViewItem Name="NavigationViewItem_HoloBoss"
+                                    Tag="HoloBossPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/star-icon-hard.13c9ee51.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_HoloBoss}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  ClimbingTower  -->
+                <NavigationViewItem Name="NavigationViewItem_ClimbingTower"
+                                    Tag="ClimbingTowerPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/ChallengePeak.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_ClimbingTower}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  BH3NewAbyss  -->
+                <NavigationViewItem Name="NavigationViewItem_BH3NewAbyss"
+                                    Tag="BH3NewAbyssPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/AbyssIcon01.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_BH3NewAbyss}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  BH3BattleField  -->
+                <NavigationViewItem Name="NavigationViewItem_BH3BattleField"
+                                    Tag="BH3BattleFieldPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/ChallengeStory.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_BH3BattleField}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+                <!--  BH3GodWar  -->
+                <NavigationViewItem Name="NavigationViewItem_BH3GodWar"
+                                    Tag="BH3GodWarPage"
+                                    Visibility="Collapsed">
+                    <NavigationViewItem.Content>
+                        <Grid Margin="{x:Bind NavigationViewItemContentMargin}" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Image Width="20" Source="ms-appx:///Assets/Image/PicRoguePlanetDlc.png" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind lang:Lang.HoyolabToolboxPage_BH3GodWar}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
                 <!--  星球名片（WebView）  -->
                 <NavigationViewItem Name="NavigationViewItem_PetitPlanetCard"
                                     Tag="PetitPlanetCard"

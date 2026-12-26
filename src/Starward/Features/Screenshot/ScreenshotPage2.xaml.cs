@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
@@ -32,6 +32,8 @@ public sealed partial class ScreenshotPage2 : PageBase
 
 
     private readonly HoYoPlayService _hoyoplayService = AppConfig.GetService<HoYoPlayService>();
+
+    private readonly GameLauncherService _gameLauncherService = AppConfig.GetService<GameLauncherService>();
 
 
 
@@ -217,7 +219,7 @@ public sealed partial class ScreenshotPage2 : PageBase
         try
         {
             string? backupFolder = null, screenshotFolder = null;
-            string? name = GameLauncherService.GetGameExeName(CurrentGameBiz)?.Replace(".exe", "");
+            string? name = (await _gameLauncherService.GetGameExeNameAsync(CurrentGameId, UnloadCancellationToken))?.Replace(".exe", "");
             string? relativePath = CurrentGameBiz.Game switch
             {
                 GameBiz.hk4e => "ScreenShot",

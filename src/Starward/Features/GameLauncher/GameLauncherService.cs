@@ -851,7 +851,7 @@ internal partial class GameLauncherService
     /// <returns></returns>
     public async Task<string> GetGameExeNameAsync(GameId gameId, CancellationToken cancellation)
     {
-        string? name = GetGameExeName(gameId.GameBiz);
+        string? name = GetGameExeName(gameId);
         if (string.IsNullOrWhiteSpace(name))
         {
             var config = await _hoYoPlayService.GetGameConfigAsync(gameId, cancellation);
@@ -866,22 +866,46 @@ internal partial class GameLauncherService
     /// </summary>
     /// <param name="gameId"></param>
     /// <returns></returns>
+    public static string? GetGameExeName(GameId gameId)
+    {
+        string? name = gameId.Id switch
+        {
+            GameId.bh3_cn or GameId.bh3_glb or GameId.bh3_os or GameId.bh3_kr or GameId.bh3_asia or GameId.bh3_jp => "BH3.exe",
+            GameId.hk4e_cn or GameId.hk4e_bili => "YuanShen.exe",
+            GameId.hk4e_global => "GenshinImpact.exe",
+            GameId.hkrpg_cn or GameId.hkrpg_global or GameId.hkrpg_bili => "StarRail.exe",
+            GameId.nap_cn or GameId.nap_global or GameId.nap_bili => "ZenlessZoneZero.exe",
+            GameId.hyg_cn or GameId.hyg_global => "PetitPlanet.exe",
+            _ => GetThirdPartyGameExeName(gameId.GameBiz),
+        };
+        return name;
+    }
+
+
+    /// <summary>
+    /// 游戏进程名，带 .exe 扩展名（兼容按 GameBiz 查询的本地调用方）
+    /// </summary>
     public static string? GetGameExeName(GameBiz gameBiz)
+    {
+        if (GameId.FromGameBiz(gameBiz) is GameId gameId)
+        {
+            return GetGameExeName(gameId);
+        }
+        return GetThirdPartyGameExeName(gameBiz);
+    }
+
+
+    /// <summary>
+    /// 第三方渠道游戏进程名，带 .exe 扩展名
+    /// </summary>
+    public static string? GetThirdPartyGameExeName(GameBiz gameBiz)
     {
         string? name = gameBiz.Value switch
         {
-            GameBiz.hk4e_cn or GameBiz.hk4e_bilibili => "YuanShen.exe",
-            GameBiz.hk4e_global => "GenshinImpact.exe",
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             "azurpromilia_cn" => "AzurPromilia.exe",
-            _ => gameBiz.Game switch
-            {
-                GameBiz.hkrpg => "StarRail.exe",
-                GameBiz.bh3 => "BH3.exe",
-                GameBiz.nap => "ZenlessZoneZero.exe",
-                _ => null,
-            },
+            _ => null,
         };
         return name;
     }
@@ -1131,10 +1155,10 @@ internal partial class GameLauncherService
         }
         try
         {
-            var gameConfig = await _hoYoPlayService.GetGameConfigAsync(gameId, cancellation);
+            var gameConfig = await _hoYoPlayService.GetGameConfigAsync(gameId, cancellation, softTimeoutOverrite: TimeSpan.FromSeconds(2));
             if (gameConfig?.EnableDxSwitch is true)
             {
-                var dxConfig = await _hoYoPlayService.GetDXConfigAsync(gameId, GPUInfoHelper.GetGPUInfos(), cancellation);
+                var dxConfig = await _hoYoPlayService.GetDXConfigAsync(gameId, GPUInfoHelper.GetGPUInfos(), cancellation, softTimeoutOverrite: TimeSpan.FromSeconds(2));
                 if (dxConfig?.EnableDXSwitch is true)
                 {
                     sb.Append(' ');

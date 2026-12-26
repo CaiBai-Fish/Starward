@@ -803,13 +803,35 @@ public sealed partial class GameLauncherPage : PageBase
     }
 
 
+    private int _updateGameRunning;
+
+
     private async Task UpdateGameAsync()
     {
+        // 等待 RPC 服务启动期间按钮仍可能被再次触发，避免并发创建重复的更新任务。
+        if (Interlocked.Exchange(ref _updateGameRunning, 1) == 1)
+        {
+            return;
+        }
         try
         {
             if (_gameLauncherService.GetThirdPartyInstallTask(CurrentGameId) is not null || _gameInstallTask is not null)
             {
                 await ChangeGameInstallTaskStateAsync();
+            }
+            else if (!GameLauncherService.IsThirdPartyGameBiz(CurrentGameId.GameBiz) && Directory.Exists(GameInstallPath))
+            {
+                // 已安装的米哈游游戏直接使用现有安装路径更新，不再弹出安装对话框要求重新选择路径。
+                GameInstallProgress? task = await _gameInstallService.StartUpdateAsync(CurrentGameId, GameInstallPath!, UnloadCancellationToken);
+                if (task is not null)
+                {
+                    _gameInstallTask = task;
+                    _dispatchTimer.Start();
+                }
+                else
+                {
+                    CheckGameVersion();
+                }
             }
             else
             {
@@ -820,6 +842,10 @@ public sealed partial class GameLauncherPage : PageBase
         {
             _logger.LogError(ex, "Update game {GameBiz}", CurrentGameBiz);
             InAppToast.MainWindow?.Error(ex);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _updateGameRunning, 0);
         }
     }
 
@@ -957,6 +983,11 @@ public sealed partial class GameLauncherPage : PageBase
                 {
                     IsPredownloadButtonEnabled = true;
                 }
+                else
+                {
+                    // 其他安装、更新任务占用时，预下载按钮不可用。
+                    IsPredownloadButtonEnabled = false;
+                }
                 _dispatchTimer.Start();
             }
         }
@@ -977,6 +1008,7 @@ public sealed partial class GameLauncherPage : PageBase
             DispatcherQueue.TryEnqueue(() =>
             {
                 _gameInstallTask = message.InstallTask;
+                IsPredownloadButtonEnabled = message.InstallTask.Operation is GameInstallOperation.Predownload;
                 _dispatchTimer.Start();
             });
         }
@@ -998,6 +1030,7 @@ public sealed partial class GameLauncherPage : PageBase
             }
             else
             {
+                IsPredownloadButtonEnabled = false;
                 GameState = GameState.Installing;
                 Button_StartGame.UpdateGameInstallTaskState(_gameInstallTask);
             }

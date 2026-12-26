@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using Starward.Core;
 using Starward.Core.GameRecord;
+using Starward.Features.GameRecord.BH3;
 using Starward.Features.GameRecord.Genshin;
 using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
@@ -119,6 +120,9 @@ public sealed partial class GameRecordPage : PageBase
         if (CurrentGameBiz.Game is GameBiz.bh3)
         {
             NavigationViewItem_BattleChronicle.Visibility = Visibility.Visible;
+            NavigationViewItem_BH3NewAbyss.Visibility = Visibility.Visible;
+            NavigationViewItem_BH3BattleField.Visibility = Visibility.Visible;
+            NavigationViewItem_BH3GodWar.Visibility = Visibility.Visible;
             // 崩坏3战绩图片
             Image_BattleChronicle.Source = new BitmapImage(new("ms-appx:///Assets/Image/4d94fbd5ff63c8b4344876ce21e04d10_2581928258151711511.png"));
         }
@@ -152,6 +156,10 @@ public sealed partial class GameRecordPage : PageBase
             NavigationViewItem_InterKnotMonthlyReport.Visibility = Visibility.Visible;
             NavigationViewItem_ShiyuDefense.Visibility = Visibility.Visible;
             NavigationViewItem_DeadlyAssault.Visibility = Visibility.Visible;
+            NavigationViewItem_DeduceV2.Visibility = Visibility.Visible;
+            NavigationViewItem_ThresholdSimulation.Visibility = Visibility.Visible;
+            NavigationViewItem_HoloBoss.Visibility = Visibility.Visible;
+            NavigationViewItem_ClimbingTower.Visibility = Visibility.Visible;
             // 绝区零战绩图片
             Image_BattleChronicle.Source = new BitmapImage(new("ms-appx:///Assets/Image/bc8f0b7384b306c80f2a1fcca9f3d14b_8590605504999484795.png"));
         }
@@ -204,6 +212,13 @@ public sealed partial class GameRecordPage : PageBase
                     nameof(InterKnotMonthlyReportPage) => typeof(InterKnotMonthlyReportPage),
                     nameof(ShiyuDefensePage) => typeof(ShiyuDefensePage),
                     nameof(DeadlyAssaultPage) => typeof(DeadlyAssaultPage),
+                    nameof(DeduceV2Page) => typeof(DeduceV2Page),
+                    nameof(ThresholdSimulationPage) => typeof(ThresholdSimulationPage),
+                    nameof(HoloBossPage) => typeof(HoloBossPage),
+                    nameof(ClimbingTowerPage) => typeof(ClimbingTowerPage),
+                    nameof(BH3NewAbyssPage) => typeof(BH3NewAbyssPage),
+                    nameof(BH3BattleFieldPage) => typeof(BH3BattleFieldPage),
+                    nameof(BH3GodWarPage) => typeof(BH3GodWarPage),
                     _ => null,
                 };
                 NavigateTo(type);

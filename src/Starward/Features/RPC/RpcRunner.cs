@@ -26,6 +26,12 @@ public static class RpcRunner
 
     public static void Run(string[] args)
     {
+        long startupElapsed = 0;
+        try
+        {
+            startupElapsed = (long)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+        }
+        catch { }
         if (args.Length < 2 || args[1] is not RpcService.StartupMagic)
         {
             return;
@@ -65,7 +71,9 @@ public static class RpcRunner
         }
 
 
+        var createBuilderWatch = Stopwatch.StartNew();
         var builder = WebApplication.CreateBuilder(args);
+        long createBuilderElapsed = createBuilderWatch.ElapsedMilliseconds;
 
         var logFolder = Path.Combine(AppConfig.CacheFolder, "log");
         Directory.CreateDirectory(logFolder);
@@ -76,7 +84,7 @@ public static class RpcRunner
                                               .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Warning)
                                               .MinimumLevel.Override("ZiggyCreatures.Caching.Fusion", Serilog.Events.LogEventLevel.Error)
                                               .CreateLogger();
-        Log.Information($"Welcome to Starward-N RPC v{AppConfig.AppVersion}\r\nSystem: {Environment.OSVersion}\r\nCommand Line: {Environment.CommandLine}");
+        Log.Information($"Welcome to Starward-N RPC v{AppConfig.AppVersion}\r\nSystem: {Environment.OSVersion}\r\nCommand Line: {Environment.CommandLine}\r\nStartup timing: {startupElapsed} ms since process start, CreateBuilder {createBuilderElapsed} ms");
 
         builder.WebHost.ConfigureKestrel(serverOptions =>
         {

@@ -62,23 +62,23 @@
     </Style>
 
     <DataTemplate x:Key="EndfieldCharCardTemplate">
-        <Grid Width="150" Height="318" Margin="0,0,10,0">
-            <Border Background="{ThemeResource EndfieldAvatarPlaceholderBrush}"
-                    BorderBrush="{Binding AccentBrush}"
-                    BorderThickness="1.5"
-                    CornerRadius="10">
-                <Image Margin="1" Source="{Binding AvatarUrl}" Stretch="UniformToFill" />
-            </Border>
-            <Border Height="206" VerticalAlignment="Bottom" CornerRadius="0,0,10,10">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Offset="0" Color="#000A0D12" />
-                        <GradientStop Offset="0.3" Color="#B30A0D12" />
-                        <GradientStop Offset="1" Color="#F20A0D12" />
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
-            <StackPanel Padding="10,0,10,10" VerticalAlignment="Bottom" Spacing="8">
+        <Border Width="150" Height="412" Margin="0,0,10,0"
+                Background="#E60A0D12"
+                BorderBrush="{ThemeResource EndfieldStrokeBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="210" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Background="{ThemeResource EndfieldAvatarPlaceholderBrush}"
+                        BorderBrush="{Binding AccentBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="10,10,0,0">
+                    <Image Source="{Binding AvatarUrl}" Stretch="Uniform" />
+                </Border>
+            <StackPanel Grid.Row="1" Padding="10,6,10,10" Spacing="8">
                 <Grid>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Margin="0,0,0,3"
@@ -199,38 +199,127 @@
                 </Border>
                 </Grid>
             </StackPanel>
-        </Grid>
+            </Grid>
+        </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="EndfieldCharTileTemplate">
-        <StackPanel Width="72" Spacing="4" Margin="0,0,8,0">
-            <Grid Width="72" Height="72">
+        <Border Width="120" Height="318" Margin="0,0,8,0"
+                Background="#E60A0D12"
+                BorderBrush="{ThemeResource EndfieldStrokeBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="168" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <Border Background="{ThemeResource EndfieldAvatarPlaceholderBrush}"
                         BorderBrush="{Binding AccentBrush}"
-                        BorderThickness="1.5"
-                        CornerRadius="10">
-                    <Image Margin="1"
-                           Source="{Binding AvatarUrl}"
-                           Stretch="UniformToFill" />
+                        BorderThickness="2"
+                        CornerRadius="10,10,0,0">
+                    <Image Margin="1" Source="{Binding AvatarUrl}" Stretch="Uniform" />
                 </Border>
-                <Border Margin="0,-6,-6,0"
-                        Padding="5,1"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Background="{Binding AccentBrush}"
-                        CornerRadius="6"
-                        Visibility="{Binding HasRarity, Converter={StaticResource EndfieldBoolToVisibility}}">
-                    <TextBlock FontSize="10"
-                               FontWeight="SemiBold"
-                               Foreground="#FF171208"
-                               Text="{Binding RarityText}" />
-                </Border>
+            <StackPanel Grid.Row="1" Padding="8,5,8,8" Spacing="4">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Margin="0,0,0,2"
+                                   VerticalAlignment="Bottom"
+                                   FontSize="11"
+                                   Foreground="#B3FFFFFF"
+                                   Text="LV" />
+                        <TextBlock FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   Text="{Binding LevelNumberText}" />
+                    </StackPanel>
+                    <Border Width="24"
+                            Height="24"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="#660A0D12"
+                            BorderBrush="#33FFFFFF"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            ToolTipService.ToolTip="{Binding PotentialText}"
+                            Visibility="{Binding HasPotential, Converter={StaticResource EndfieldBoolToVisibility}}">
+                        <Image Margin="1"
+                               Source="{Binding PotentialIconSource}"
+                               Stretch="Uniform" />
+                    </Border>
+                </Grid>
+                <Grid ColumnSpacing="5" Visibility="{Binding HasWeapon, Converter={StaticResource EndfieldBoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="24"
+                            Height="24"
+                            Background="{ThemeResource EndfieldEmptySlotBrush}"
+                            CornerRadius="5">
+                        <Image Source="{Binding WeaponIcon}" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                        <TextBlock MaxLines="1"
+                                   FontSize="11"
+                                   Foreground="#E6FFFFFF"
+                                   Text="{Binding WeaponName}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{Binding WeaponName}" />
+                        <TextBlock FontSize="10"
+                                   Foreground="#99FFFFFF"
+                                   Text="{Binding WeaponLevelText}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnSpacing="5" RowSpacing="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Height="32" Background="{ThemeResource EndfieldEmptySlotBrush}" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="5" ToolTipService.ToolTip="{Binding EquipSlot1.Name}">
+                        <Grid>
+                            <Image Source="{Binding EquipSlot1.Icon}" Stretch="Uniform" Visibility="{Binding EquipSlot1.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                            <FontIcon FontSize="12" Foreground="#4DFFFFFF" Glyph="&#xE710;" Visibility="{Binding EquipSlot1.HasItem, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
+                            <Border Margin="0,0,3,2" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#B30A0D12" CornerRadius="3" Visibility="{Binding EquipSlot1.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="10" Foreground="#E6FFFFFF" Text="{Binding EquipSlot1.LevelText}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="1" Height="32" Background="{ThemeResource EndfieldEmptySlotBrush}" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="5" ToolTipService.ToolTip="{Binding EquipSlot2.Name}">
+                        <Grid>
+                            <Image Source="{Binding EquipSlot2.Icon}" Stretch="Uniform" Visibility="{Binding EquipSlot2.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                            <FontIcon FontSize="12" Foreground="#4DFFFFFF" Glyph="&#xE710;" Visibility="{Binding EquipSlot2.HasItem, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
+                            <Border Margin="0,0,3,2" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#B30A0D12" CornerRadius="3" Visibility="{Binding EquipSlot2.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="10" Foreground="#E6FFFFFF" Text="{Binding EquipSlot2.LevelText}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Height="32" Background="{ThemeResource EndfieldEmptySlotBrush}" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="5" ToolTipService.ToolTip="{Binding EquipSlot3.Name}">
+                        <Grid>
+                            <Image Source="{Binding EquipSlot3.Icon}" Stretch="Uniform" Visibility="{Binding EquipSlot3.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                            <FontIcon FontSize="12" Foreground="#4DFFFFFF" Glyph="&#xE710;" Visibility="{Binding EquipSlot3.HasItem, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
+                            <Border Margin="0,0,3,2" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#B30A0D12" CornerRadius="3" Visibility="{Binding EquipSlot3.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="10" Foreground="#E6FFFFFF" Text="{Binding EquipSlot3.LevelText}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="1" Height="32" Background="{ThemeResource EndfieldEmptySlotBrush}" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="5" ToolTipService.ToolTip="{Binding EquipSlot4.Name}">
+                        <Grid>
+                            <Image Source="{Binding EquipSlot4.Icon}" Stretch="Uniform" Visibility="{Binding EquipSlot4.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                            <FontIcon FontSize="12" Foreground="#4DFFFFFF" Glyph="&#xE710;" Visibility="{Binding EquipSlot4.HasItem, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
+                            <Border Margin="0,0,3,2" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#B30A0D12" CornerRadius="3" Visibility="{Binding EquipSlot4.HasItem, Converter={StaticResource EndfieldBoolToVisibility}}">
+                                <TextBlock FontSize="10" Foreground="#E6FFFFFF" Text="{Binding EquipSlot4.LevelText}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </StackPanel>
             </Grid>
-            <TextBlock HorizontalAlignment="Center"
-                       FontSize="11"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="{Binding LevelText}" />
-        </StackPanel>
+        </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="EndfieldStatTemplate">

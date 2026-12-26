@@ -81,7 +81,8 @@ public sealed partial class ArknightsRecordPage : Page
             NavigationViewItem_EndfieldMonument.Visibility = Visibility.Collapsed;
             Frame_EndfieldContent.Visibility = Visibility.Collapsed;
             ScrollViewer_Records.Visibility = Visibility.Visible;
-            Items_Records.ItemsSource = null;
+            ListView_Records.ItemsSource = null;
+            ContentControl_RecordDetail.Content = null;
             Button_LoginArknights.Visibility = Visibility.Collapsed;
             Button_AccountList.Visibility = Visibility.Collapsed;
             foreach (NavigationViewItem item in NavigationView_Records.MenuItems.OfType<NavigationViewItem>())
@@ -162,7 +163,16 @@ public sealed partial class ArknightsRecordPage : Page
     {
         Frame_EndfieldContent.Visibility = Visibility.Collapsed;
         ScrollViewer_Records.Visibility = Visibility.Visible;
-        Items_Records.ItemsSource = _sections.TryGetValue(key, out List<ArknightsRecordItemView>? list) ? list : [];
+        List<ArknightsRecordItemView> list = _sections.TryGetValue(key, out List<ArknightsRecordItemView>? value) ? value : [];
+        ListView_Records.ItemsSource = list;
+        ListView_Records.SelectedIndex = list.Count > 0 ? 0 : -1;
+        ContentControl_RecordDetail.Content = list.FirstOrDefault();
+    }
+
+
+    private void ListView_Records_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ContentControl_RecordDetail.Content = ListView_Records.SelectedItem;
     }
 
 

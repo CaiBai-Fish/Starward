@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Dapper;
 using Microsoft.Extensions.Logging;
 using Starward.Features.Database;
@@ -16,6 +17,10 @@ namespace Starward.Features.Gacha.Endfield;
 
 internal sealed partial class EndfieldGachaService
 {
+    private readonly SemaphoreSlim _accountRecordSyncSemaphore = new(1, 1);
+
+    private int _accountRecordAutoSyncRunning;
+
     private const string CustomerServiceApi = "https://customer-service.hypergryph.com/api/center/open/v1/endfield/game_logs";
     private const string ItemIconBigBaseUrl = "https://data.akedata.wiki/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites/itemiconbig";
     private const int CustomerServicePageSize = 10;
@@ -105,6 +110,60 @@ internal sealed partial class EndfieldGachaService
         IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
+        await _accountRecordSyncSemaphore.WaitAsync(cancellationToken);
+        try
+        {
+            return await SyncAccountRecordsCoreAsync(account, progress, cancellationToken);
+        }
+        finally
+        {
+            _accountRecordSyncSemaphore.Release();
+        }
+    }
+
+
+    /// <summary>
+    /// 启动终末地时在后台自动刷新当前账号的客服中心记录；失败只写日志，不影响游戏启动。
+    /// </summary>
+    public async Task<bool> AutoRefreshAccountRecordsAsync(CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Exchange(ref _accountRecordAutoSyncRunning, 1) == 1)
+        {
+            return false;
+        }
+        try
+        {
+            EndfieldGachaAccount? account = GetCurrentAccount();
+            if (account is null || !HasSavedLoginToken(account.AccountKey))
+            {
+                _logger.LogInformation("Skip Endfield account record auto refresh: no saved account or login token.");
+                return false;
+            }
+            EndfieldAccountRecordSyncResult result = await SyncAccountRecordsAsync(account, null, cancellationToken);
+            _logger.LogInformation("Endfield account records auto refreshed: {Count} items, failed categories: {Failed}.",
+                result.Items.Count, result.FailedCategories.Length);
+            WeakReferenceMessenger.Default.Send(new EndfieldAccountRecordsSyncedMessage(account.AccountKey));
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Auto refresh Endfield account records failed.");
+            return false;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _accountRecordAutoSyncRunning, 0);
+        }
+    }
+
+
+    private async Task<EndfieldAccountRecordSyncResult> SyncAccountRecordsCoreAsync(EndfieldGachaAccount account,
+        IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
         string loginToken = GetSavedLoginToken(account.AccountKey);
         progress?.Report("正在刷新客服中心授权");
         string bindingToken = await GetOAuthTokenAsync(loginToken, cancellationToken);

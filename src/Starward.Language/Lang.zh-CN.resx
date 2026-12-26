@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -520,6 +520,9 @@
   </data>
   <data name="GameSettingPage_GameNotInstalled" xml:space="preserve">
     <value>游戏未安装</value>
+  </data>
+  <data name="GameSettingPage_GameLogNotFound" xml:space="preserve">
+    <value>未找到游戏日志文件夹，请先启动一次游戏后再试。</value>
   </data>
   <data name="GameSettingPage_FPSWarning" xml:space="preserve">
     <value>帧率设置为 120 后将导致游戏内图形设置无法使用</value>
@@ -1775,6 +1778,12 @@
   </data>
   <data name="PreDownloadDialog_StartPreInstall" xml:space="preserve">
     <value>开始预下载</value>
+  </data>
+  <data name="PreDownloadDialog_StartingDownloadService" xml:space="preserve">
+    <value>正在启动下载服务…</value>
+  </data>
+  <data name="PreDownloadDialog_DownloadServiceStartTimeout" xml:space="preserve">
+    <value>下载服务启动超时，请允许管理员权限请求后重试。</value>
   </data>
   <data name="GameLauncherSettingDialog_StartRepairing" xml:space="preserve">
     <value>开始修复</value>
@@ -3301,5 +3310,119 @@
   </data>
   <data name="HoyolabToolboxPage_PetitPlanetCard" xml:space="preserve">
     <value>星球名片</value>
+  </data>
+  <data name="HoyolabToolboxPage_DeduceV2" xml:space="preserve">
+    <value>启幕编演</value>
+  </data>
+  <data name="HoyolabToolboxPage_ThresholdSimulation" xml:space="preserve">
+    <value>临界推演</value>
+  </data>
+  <data name="HoyolabToolboxPage_HoloBoss" xml:space="preserve">
+    <value>拟境湮灭战</value>
+  </data>
+  <data name="HoyolabToolboxPage_ClimbingTower" xml:space="preserve">
+    <value>拟真鏖战试炼</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3NewAbyss" xml:space="preserve">
+    <value>超弦空间</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3BattleField" xml:space="preserve">
+    <value>记忆战场</value>
+  </data>
+  <data name="HoyolabToolboxPage_BH3GodWar" xml:space="preserve">
+    <value>往世乐土</value>
+  </data>
+  <data name="GameRecordPage_CurrentPeriod" xml:space="preserve">
+    <value>本期</value>
+  </data>
+  <data name="GameRecordPage_PreviousPeriod" xml:space="preserve">
+    <value>上期</value>
+  </data>
+  <data name="GameRecordPage_Score" xml:space="preserve">
+    <value>得分</value>
+  </data>
+  <data name="GameRecordPage_Lineup" xml:space="preserve">
+    <value>出战阵容</value>
+  </data>
+  <data name="GameRecordPage_ClearTime" xml:space="preserve">
+    <value>通关时间</value>
+  </data>
+  <data name="GameRecordPage_NoClearRecord" xml:space="preserve">
+    <value>暂无通关记录</value>
+  </data>
+  <data name="GameRecordPage_BestScore" xml:space="preserve">
+    <value>最佳得分</value>
+  </data>
+  <data name="GameRecordPage_MaxScore" xml:space="preserve">
+    <value>满分</value>
+  </data>
+  <data name="GameRecordPage_FloorCount" xml:space="preserve">
+    <value>通关层数</value>
+  </data>
+  <data name="GameRecordPage_Season" xml:space="preserve">
+    <value>赛季</value>
+  </data>
+  <data name="GameRecordPage_AbyssGrade" xml:space="preserve">
+    <value>段位</value>
+  </data>
+  <data name="GameRecordPage_Cup" xml:space="preserve">
+    <value>奖杯</value>
+  </data>
+  <data name="GameRecordPage_ChallengeCount" xml:space="preserve">
+    <value>挑战次数</value>
+  </data>
+  <data name="GameRecordPage_Stage" xml:space="preserve">
+    <value>阶段</value>
+  </data>
+  <data name="GameRecordPage_FinalEnding" xml:space="preserve">
+    <value>达成结局</value>
+  </data>
+  <data name="GameRecordPage_Bonds" xml:space="preserve">
+    <value>触发羁绊</value>
+  </data>
+  <data name="GameRecordPage_Teams" xml:space="preserve">
+    <value>作战编队</value>
+  </data>
+  <data name="GameRecordPage_LoadFailed" xml:space="preserve">
+    <value>加载失败，请稍后重试</value>
+  </data>
+  <data name="GameRecordPage_LoadingData" xml:space="preserve">
+    <value>正在加载…</value>
+  </data>
+  <data name="GameRecordPage_ArmorRecord" xml:space="preserve">
+    <value>装甲成绩单</value>
+  </data>
+  <data name="GameRecordPage_Collections" xml:space="preserve">
+    <value>图鉴收集</value>
+  </data>
+  <data name="GameRecordPage_Rank" xml:space="preserve">
+    <value>排名</value>
+  </data>
+  <data name="GameRecordPage_NoChallenge" xml:space="preserve">
+    <value>未挑战</value>
+  </data>
+  <data name="GameRecordPage_ChallengeRecord" xml:space="preserve">
+    <value>挑战记录</value>
+  </data>
+  <data name="GameRecordPage_HighScore" xml:space="preserve">
+    <value>最高积分</value>
+  </data>
+  <data name="GameRecordPage_BossInfo" xml:space="preserve">
+    <value>敌方首领</value>
+  </data>
+  <data name="GameRecordPage_RankPercentage" xml:space="preserve">
+    <value>排名百分比</value>
+  </data>
+  <data name="GameRecordPage_CupChange" xml:space="preserve">
+    <value>奖杯变动</value>
+  </data>
+  <data name="GameRecordPage_StageProgress" xml:space="preserve">
+    <value>关卡得分</value>
+  </data>
+  <data name="GameRecordPage_TitleLabel" xml:space="preserve">
+    <value>作战记录</value>
+  </data>
+  <data name="GameRecordPage_NoDataTip" xml:space="preserve">
+    <value>当前账号在此玩法下暂无记录</value>
   </data>
 </root>

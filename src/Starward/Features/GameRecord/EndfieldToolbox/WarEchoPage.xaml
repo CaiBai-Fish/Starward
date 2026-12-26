@@ -76,17 +76,23 @@
                                        Text="{x:Bind RecommendLevelText}" />
                         </StackPanel>
 
-                        <ItemsControl Grid.Column="1"
+                        <ScrollViewer Grid.Column="1"
+                                      MaxWidth="516"
                                       VerticalAlignment="Center"
-                                      ItemTemplate="{StaticResource EndfieldCharTileTemplate}"
-                                      ItemsSource="{x:Bind Chars}"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      HorizontalScrollMode="Enabled"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      VerticalScrollMode="Disabled"
                                       Visibility="{x:Bind HasChars, Converter={StaticResource EndfieldBoolToVisibility}}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
+                            <ItemsControl ItemTemplate="{StaticResource EndfieldCharTileTemplate}"
+                                          ItemsSource="{x:Bind Chars}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </ScrollViewer>
 
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
@@ -113,7 +119,51 @@
     </Page.Resources>
 
     <Grid x:Name="Grid_Root">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0"
+                    Margin="16,22,0,0"
+                    Spacing="10">
+            <Button HorizontalAlignment="Left"
+                    Click="Button_Refresh_Click"
+                    Style="{StaticResource EndfieldGhostButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                    <TextBlock Text="刷新" />
+                </StackPanel>
+            </Button>
+            <ListView x:Name="ListView_Weeks"
+                      ItemsSource="{x:Bind Record.Weeks}"
+                      SelectionChanged="ListView_Weeks_SelectionChanged"
+                      SelectionMode="Single"
+                      Visibility="{x:Bind Record.HasWeeks, Converter={StaticResource EndfieldBoolToVisibility}}">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="Margin" Value="0,3,0,3" />
+                        <Setter Property="Padding" Value="4,0,4,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:WarEchoWeekView">
+                        <StackPanel Padding="12,8"
+                                    Spacing="2"
+                                    Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                                    CornerRadius="4">
+                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Bind StarsText}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackPanel>
+
         <ScrollViewer x:Name="ScrollViewer_Main"
+                      Grid.Column="1"
                       HorizontalScrollBarVisibility="Disabled"
                       HorizontalScrollMode="Disabled"
                       VerticalScrollBarVisibility="Auto">
@@ -133,15 +183,6 @@
                                    Text="战争回响" />
                         <TextBlock Style="{StaticResource EndfieldMetaTextStyle}" Text="森空岛 · 终末地赛季战绩" />
                     </StackPanel>
-                    <Button Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Click="Button_Refresh_Click"
-                            Style="{StaticResource EndfieldGhostButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
-                            <TextBlock Text="刷新" />
-                        </StackPanel>
-                    </Button>
                 </Grid>
 
                 <InfoBar x:Name="InfoBar_Message"
@@ -158,12 +199,16 @@
 
                 <StackPanel x:Name="Panel_Content" Spacing="16" Visibility="Collapsed">
 
-                    <Border Height="248"
+                    <Border x:Name="Border_Banner"
+                            Height="128"
                             BorderBrush="{ThemeResource EndfieldStrokeBrush}"
                             BorderThickness="1"
-                            CornerRadius="14">
+                            CornerRadius="14"
+                            SizeChanged="Border_Banner_SizeChanged">
                         <Grid>
-                            <Image x:Name="Image_Banner" Stretch="UniformToFill" />
+                            <Image x:Name="Image_Banner"
+                                   Stretch="UniformToFill"
+                                   ImageOpened="Image_Banner_ImageOpened" />
                             <Border>
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -173,21 +218,21 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <Grid Padding="24">
-                                <StackPanel VerticalAlignment="Bottom" Spacing="10">
-                                    <Border Padding="10,3"
+                            <Grid Padding="16,10">
+                                <StackPanel VerticalAlignment="Bottom" Spacing="4">
+                                    <Border Padding="8,2"
                                             HorizontalAlignment="Left"
                                             Background="#E62F62B8"
                                             CornerRadius="4">
-                                        <TextBlock FontSize="12"
+                                        <TextBlock FontSize="11"
                                                    Foreground="White"
                                                    Text="战争回响" />
                                     </Border>
-                                    <TextBlock FontSize="34"
+                                    <TextBlock FontSize="24"
                                                FontWeight="SemiBold"
                                                Foreground="White"
                                                Text="{x:Bind Record.SeasonName}" />
-                                    <TextBlock FontSize="13"
+                                    <TextBlock FontSize="12"
                                                Foreground="#CCFFFFFF"
                                                Text="{x:Bind Record.DateRange}" />
                                 </StackPanel>
@@ -197,11 +242,11 @@
                                             Spacing="18">
                                     <StackPanel HorizontalAlignment="Center" Spacing="2">
                                         <TextBlock HorizontalAlignment="Center"
-                                                   FontSize="30"
+                                                   FontSize="24"
                                                    FontWeight="Bold"
                                                    Foreground="White"
                                                    Text="{x:Bind Record.StarsText}" />
-                                        <TextBlock FontSize="11"
+                                        <TextBlock FontSize="10"
                                                    Foreground="#B3FFFFFF"
                                                    Text="赛季星级" />
                                     </StackPanel>
@@ -290,21 +335,6 @@
                         <TextBlock FontSize="16"
                                    FontWeight="SemiBold"
                                    Text="轮换任务" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="Button_Week1"
-                                Click="Week_Click"
-                                Style="{StaticResource EndfieldTabButtonSelectedStyle}"
-                                Tag="0" />
-                        <Button x:Name="Button_Week2"
-                                Click="Week_Click"
-                                Style="{StaticResource EndfieldTabButtonStyle}"
-                                Tag="1" />
-                        <Button x:Name="Button_Week3"
-                                Click="Week_Click"
-                                Style="{StaticResource EndfieldTabButtonStyle}"
-                                Tag="2" />
                     </StackPanel>
 
                     <Border Style="{StaticResource EndfieldStatCardStyle}">

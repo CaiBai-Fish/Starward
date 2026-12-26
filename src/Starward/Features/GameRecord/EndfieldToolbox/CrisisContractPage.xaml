@@ -111,10 +111,62 @@
                 </Grid>
             </Border>
         </DataTemplate>
+        <DataTemplate x:Key="CrisisRecordListItemTemplate" x:DataType="local:CrisisContractRecordView">
+            <StackPanel Padding="12,8"
+                        Spacing="2"
+                        Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                        CornerRadius="4">
+                <TextBlock FontWeight="SemiBold" Text="{x:Bind TimestampText}" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock FontSize="12"
+                               Foreground="{ThemeResource EndfieldGoldBrush}"
+                               Text="{x:Bind StatusText}" />
+                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="指标 " /><Run Text="{x:Bind IndicatorCountText}" />
+                    </TextBlock>
+                    <TextBlock FontSize="12"
+                               Foreground="{ThemeResource EndfieldGoldBrush}"
+                               Text="最佳"
+                               Visibility="{x:Bind IsBest, Converter={StaticResource EndfieldBoolToVisibility}}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
     </Page.Resources>
 
     <Grid x:Name="Grid_Root">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0"
+                    Margin="16,22,0,0"
+                    Spacing="10">
+            <Button HorizontalAlignment="Left"
+                    Click="Button_Refresh_Click"
+                    Style="{StaticResource EndfieldGhostButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                    <TextBlock Text="刷新" />
+                </StackPanel>
+            </Button>
+            <ListView x:Name="ListView_Records"
+                      ItemTemplate="{StaticResource CrisisRecordListItemTemplate}"
+                      ItemsSource="{x:Bind RecordList}"
+                      SelectionChanged="ListView_Records_SelectionChanged"
+                      SelectionMode="Single"
+                      Visibility="{x:Bind RecordList, Converter={StaticResource ObjectToVisibilityConverter}}">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="Margin" Value="0,3,0,3" />
+                        <Setter Property="Padding" Value="4,0,4,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+        </StackPanel>
+
         <ScrollViewer x:Name="ScrollViewer_Main"
+                      Grid.Column="1"
                       HorizontalScrollBarVisibility="Disabled"
                       HorizontalScrollMode="Disabled"
                       VerticalScrollBarVisibility="Auto">
@@ -134,15 +186,6 @@
                                    Text="危机合约" />
                         <TextBlock Style="{StaticResource EndfieldMetaTextStyle}" Text="森空岛 · 终末地赛季战绩" />
                     </StackPanel>
-                    <Button Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Click="Button_Refresh_Click"
-                            Style="{StaticResource EndfieldGhostButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
-                            <TextBlock Text="刷新" />
-                        </StackPanel>
-                    </Button>
                 </Grid>
 
                 <InfoBar x:Name="InfoBar_Message"
@@ -278,41 +321,23 @@
 
                     <StackPanel x:Name="Panel_History" Spacing="16">
                         <StackPanel Spacing="10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Style="{StaticResource EndfieldSectionCaptionStyle}" Text="//" />
-                                    <TextBlock FontSize="16"
-                                               FontWeight="SemiBold"
-                                               Text="最佳纪录" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1"
-                                           VerticalAlignment="Center"
-                                           Style="{StaticResource EndfieldMetaTextStyle}"
-                                           Text="本账号最高指标" />
-                            </Grid>
-                            <ContentControl HorizontalContentAlignment="Stretch"
-                                            Content="{x:Bind Record.BestRecord}"
-                                            ContentTemplate="{StaticResource CrisisRecordTemplate}" />
-                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       Text="暂无最佳记录"
-                                       Visibility="{x:Bind Record.HasBestRecord, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="10">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Style="{StaticResource EndfieldSectionCaptionStyle}" Text="//" />
                                 <TextBlock FontSize="16"
                                            FontWeight="SemiBold"
                                            Text="历史纪录" />
                             </StackPanel>
-                            <ItemsControl ItemTemplate="{StaticResource CrisisRecordTemplate}" ItemsSource="{x:Bind Record.Records}" />
-                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       Text="暂无历史记录"
-                                       Visibility="{x:Bind Record.HasRecords, Converter={StaticResource EndfieldBoolToVisibilityReversed}}" />
+                            <ContentControl HorizontalContentAlignment="Stretch"
+                                            Content="{x:Bind SelectedRecord}"
+                                            ContentTemplate="{StaticResource CrisisRecordTemplate}"
+                                            Visibility="{x:Bind SelectedRecord, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                            <TextBlock x:Name="TextBlock_NoRecord"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="暂无历史记录" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                       Text="点击左侧历史记录可切换查看对应详情。"
+                                       Visibility="{x:Bind SelectedRecord, Converter={StaticResource ObjectToVisibilityConverter}}" />
                         </StackPanel>
                     </StackPanel>
 

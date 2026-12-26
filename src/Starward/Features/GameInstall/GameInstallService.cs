@@ -1,4 +1,4 @@
-﻿using Grpc.Core;
+using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
@@ -261,7 +261,7 @@ internal class GameInstallService
         {
             request.CutsceneBlockList.AddRange(blockList);
         }
-        if (await RpcService.EnsureRpcServerRunningAsync())
+        if (await RpcService.EnsureRpcServerRunningAsync(cancellation))
         {
             _logger.LogInformation("""
                 Start game install task: 
@@ -271,8 +271,8 @@ internal class GameInstallService
                 AudioLanguage: {audioLanguage}
                 """, operation, gameId.Id, gameId.GameBiz, installPath, audioLanguage);
             int limit = Math.Clamp(AppConfig.SpeedLimitKBPerSecond * 1024, 0, int.MaxValue);
-            await _gameInstallerClient.SetRateLimiterAsync(new RateLimiterMessage { Enable = limit > 0, BytesPerSecond = limit }, cancellationToken: cancellation);
-            await _gameInstallerClient.CreateContextAsync(request, cancellationToken: cancellation);
+            await _gameInstallerClient.SetRateLimiterAsync(new RateLimiterMessage { Enable = limit > 0, BytesPerSecond = limit }, deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellation);
+            await _gameInstallerClient.CreateContextAsync(request, deadline: DateTime.UtcNow.AddMinutes(2), cancellationToken: cancellation);
             var dto = await _gameInstallerClient.StartOrContinueTaskAsync(request, deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellation);
             StartUpdateTaskProgress();
             return AddOrUpdateTask(dto);

@@ -41,6 +41,24 @@
                 </Grid>
             </Border>
         </DataTemplate>
+
+        <DataTemplate x:Key="RecordListItemTemplate" x:DataType="local:ArknightsRecordItemView">
+            <Grid MinWidth="120"
+                  MaxWidth="190"
+                  Padding="12,8"
+                  Background="{ThemeResource CustomOverlayAcrylicBrush}"
+                  CornerRadius="4">
+                <StackPanel Spacing="2">
+                    <TextBlock FontWeight="SemiBold"
+                               Text="{x:Bind Title}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="{x:Bind Value}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
     </Page.Resources>
 
     <Grid>
@@ -265,8 +283,12 @@
             </NavigationView.MenuItems>
 
             <Grid>
-                <ScrollViewer x:Name="ScrollViewer_Records">
-                    <StackPanel Padding="24,16,24,24" Spacing="12">
+                <Grid x:Name="ScrollViewer_Records">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="24,16,24,0" Spacing="8">
                         <ProgressRing x:Name="ProgressRing_Loading"
                                       Width="32"
                                       Height="32"
@@ -275,9 +297,40 @@
                         <TextBlock x:Name="TextBlock_Error"
                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                    TextWrapping="Wrap" />
-                        <ItemsControl x:Name="Items_Records" ItemTemplate="{StaticResource RecordItemTemplate}" />
                     </StackPanel>
-                </ScrollViewer>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ScrollViewer Grid.Column="0"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Padding="12,4,0,24">
+                                <ListView x:Name="ListView_Records"
+                                          ItemTemplate="{StaticResource RecordListItemTemplate}"
+                                          SelectionChanged="ListView_Records_SelectionChanged"
+                                          SelectionMode="Single">
+                                    <ListView.ItemContainerStyle>
+                                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                                            <Setter Property="Margin" Value="0,3,0,3" />
+                                            <Setter Property="Padding" Value="4,0,4,0" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                </ListView>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <ScrollViewer Grid.Column="1"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Padding="24,4,24,24">
+                                <ContentControl x:Name="ContentControl_RecordDetail"
+                                                HorizontalContentAlignment="Stretch"
+                                                ContentTemplate="{StaticResource RecordItemTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
                 <Frame x:Name="Frame_EndfieldContent" Visibility="Collapsed" />
             </Grid>
         </NavigationView>
