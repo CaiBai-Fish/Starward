@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
@@ -156,6 +156,7 @@ public class BackgroundService
                 "arknights_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
                 "arknights_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
                 "azurpromilia_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_azurpromilia.jpg"),
+                "silverpalace_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_silverpalace.jpg"),
                 _ => null,
             };
             if (fallbackFile is not null && File.Exists(fallbackFile))
@@ -324,6 +325,7 @@ public class BackgroundService
             "endfield_global" => LauncherProvider.HypergryphGlobal,
             "azurpromilia_cn" => LauncherProvider.ManjuuCN,
             "arknights_global" => LauncherProvider.YostarEN,
+            "silverpalace_cn" => LauncherProvider.ElementaCN,
             _ => null,
         };
         return provider is null ? null : LauncherConfigModel.GetBuiltInGames(provider.Value).FirstOrDefault(x => x.Id == gameId.Id);

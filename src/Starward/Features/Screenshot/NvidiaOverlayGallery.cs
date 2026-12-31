@@ -143,6 +143,9 @@ internal static class NvidiaOverlayGallery
                     case "azurpromilia_cn":
                         yield return "Azur Promilia";
                         break;
+                    case "silverpalace_cn":
+                        yield return "Silver Palace";
+                        break;
                 }
                 break;
         }

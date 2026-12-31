@@ -12,10 +12,15 @@ using Starward.Core.Manjuu;
 using Starward.Core.Yostar;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
+using Starward.GameInstall.SilverPalace;
 using Starward.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Vanara.PInvoke;
 using Windows.System;
@@ -194,6 +199,11 @@ public sealed partial class GameBannerAndPost : UserControl
             {
                 content = await GetYostarContentAsync();
             }
+            else if (CurrentGameId.GameBiz.Value is "silverpalace_cn")
+            {
+                await UpdateSilverPalaceContentAsync();
+                return;
+            }
             else
             {
                 content = await _hoYoPlayService.GetGameContentAsync(CurrentGameId);
@@ -210,6 +220,187 @@ public sealed partial class GameBannerAndPost : UserControl
         catch (Exception ex)
         {
             _logger.LogError(ex, "Get game launcher content ({CurrentGameId})", CurrentGameId);
+        }
+    }
+
+
+    /// <summary>
+    /// 《白银之城》国服启动器模板：先用磁盘缓存立即渲染轮播与公告，再请求接口刷新。
+    /// </summary>
+    private async Task UpdateSilverPalaceContentAsync()
+    {
+        bool hasCached = false;
+        try
+        {
+            string? cachedManifest = SilverPalaceContentClient.TryReadCachedManifestJson();
+            if (cachedManifest is not null && AppConfig.EnableBannerAndPost)
+            {
+                GameContent? cached = BuildSilverPalaceContent(cachedManifest);
+                if (cached is not null)
+                {
+                    Banners = cached.Banners;
+                    PostGroups = GamePostGroup.FromGameContent(cached);
+                    ShowBannerAndPost = true;
+                    hasCached = ShowBannerAndPost;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Load cached Silver Palace content.");
+        }
+        if (!AppConfig.EnableBannerAndPost)
+        {
+            ShowBannerAndPost = false;
+            return;
+        }
+        try
+        {
+            using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+            {
+                Timeout = TimeSpan.FromMinutes(2),
+            };
+            var client = new SilverPalaceContentClient(http);
+            string manifestJson = await client.GetTemplateManifestJsonAsync(CancellationToken.None);
+            GameContent? content = BuildSilverPalaceContent(manifestJson);
+            if (content is not null)
+            {
+                Banners = content.Banners;
+                PostGroups = GamePostGroup.FromGameContent(content);
+                ShowBannerAndPost = true;
+            }
+            else if (!hasCached)
+            {
+                ShowBannerAndPost = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Get game launcher content ({CurrentGameId})", CurrentGameId);
+            if (!hasCached)
+            {
+                ShowBannerAndPost = false;
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// 把《白银之城》国服启动器模板 manifest 转换为 Starward 的轮播与资讯模型（按当前时间与 zh_CN 过滤）。
+    /// </summary>
+    private GameContent? BuildSilverPalaceContent(string manifestJson)
+    {
+        using JsonDocument doc = JsonDocument.Parse(manifestJson);
+        if (!doc.RootElement.TryGetProperty("modules", out JsonElement modules))
+        {
+            return null;
+        }
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        List<GameBanner> banners = [];
+        if (modules.TryGetProperty("carousel", out JsonElement carousel) && carousel.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement item in carousel.EnumerateArray()
+                .Where(x => IsSilverPalaceModuleActive(x, now))
+                .OrderBy(x => GetSilverPalaceSort(x)))
+            {
+                if (!TryGetSilverPalaceZh(item, out JsonElement lang))
+                {
+                    continue;
+                }
+                if (!lang.TryGetProperty("image", out JsonElement image)
+                    || !image.TryGetProperty("cdn", out JsonElement cdn)
+                    || cdn.GetString() is not string url || string.IsNullOrWhiteSpace(url))
+                {
+                    continue;
+                }
+                banners.Add(new GameBanner
+                {
+                    Id = item.TryGetProperty("slotId", out JsonElement slot) ? slot.ToString() : url,
+                    Image = new GameImage
+                    {
+                        Url = url,
+                        Link = image.TryGetProperty("link", out JsonElement link) ? link.GetString() ?? "" : "",
+                    },
+                });
+            }
+        }
+        List<GamePost> posts = [];
+        AddSilverPalacePosts(modules, "announcements", GamePostType.POST_TYPE_ANNOUNCE, now, posts);
+        AddSilverPalacePosts(modules, "active", GamePostType.POST_TYPE_ACTIVITY, now, posts);
+        AddSilverPalacePosts(modules, "info", GamePostType.POST_TYPE_INFO, now, posts);
+        return new GameContent
+        {
+            GameId = CurrentGameId,
+            Language = "zh-Hans",
+            Banners = banners,
+            Posts = posts,
+            SocialMediaList = [],
+        };
+    }
+
+
+    private static bool TryGetSilverPalaceZh(JsonElement item, out JsonElement lang)
+    {
+        lang = default;
+        return item.TryGetProperty("langs", out JsonElement langs)
+            && langs.TryGetProperty("zh_CN", out lang)
+            && lang.ValueKind is JsonValueKind.Object;
+    }
+
+
+    private static bool IsSilverPalaceModuleActive(JsonElement item, long now)
+    {
+        if (item.TryGetProperty("startTime", out JsonElement start) && start.TryGetInt64(out long startTime) && startTime > now)
+        {
+            return false;
+        }
+        if (item.TryGetProperty("endTime", out JsonElement end) && end.TryGetInt64(out long endTime) && endTime <= now)
+        {
+            return false;
+        }
+        return true;
+    }
+
+
+    private static long GetSilverPalaceSort(JsonElement item)
+    {
+        return item.TryGetProperty("sort", out JsonElement sort) && sort.TryGetInt64(out long value) ? value : 0;
+    }
+
+
+    private static void AddSilverPalacePosts(JsonElement modules, string moduleName, string postType, long now, List<GamePost> posts)
+    {
+        if (!modules.TryGetProperty(moduleName, out JsonElement array) || array.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+        foreach (JsonElement item in array.EnumerateArray()
+            .Where(x => IsSilverPalaceModuleActive(x, now))
+            .OrderBy(x => GetSilverPalaceSort(x)))
+        {
+            if (!TryGetSilverPalaceZh(item, out JsonElement lang))
+            {
+                continue;
+            }
+            string title = lang.TryGetProperty("content", out JsonElement content) ? content.GetString() ?? "" : "";
+            string link = lang.TryGetProperty("link", out JsonElement linkElement) ? linkElement.GetString() ?? "" : "";
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                continue;
+            }
+            string date = "";
+            if (item.TryGetProperty("startTime", out JsonElement start) && start.TryGetInt64(out long startTime))
+            {
+                try { date = DateTimeOffset.FromUnixTimeMilliseconds(startTime).LocalDateTime.ToString("MM/dd"); } catch { }
+            }
+            posts.Add(new GamePost
+            {
+                Id = item.TryGetProperty("slotId", out JsonElement slot) ? slot.ToString() : link,
+                Type = postType,
+                Title = title,
+                Link = link,
+                Date = date,
+            });
         }
     }
 

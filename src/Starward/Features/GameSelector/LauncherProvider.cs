@@ -11,4 +11,5 @@ public enum LauncherProvider
     HypergryphGlobal = 2,
     ManjuuCN = 3,
     YostarEN = 4,
+    ElementaCN = 5,
 }

@@ -175,6 +175,14 @@ public sealed partial class InstallGameDialog : ContentDialogBase
 
     private async Task<bool> GetGameResourceAsync(CancellationToken cancellation)
     {
+        if (CurrentGameId.GameBiz.Value is "silverpalace_cn")
+        {
+            var (version, bytes) = await _thirdPartyInstallInfoService.GetSilverPalaceInstallInfoAsync(cancellation);
+            LatestGameVersion = version;
+            FullGameResourceSizeText = FullCompressedResourceSizeText = FullUncompressedResourceSizeText = SizeTextFormat.ToGB(bytes);
+            FullUncompressedResourceSize = bytes;
+            return true;
+        }
         AudioLanguage audioLanguage = GetDefaultAudioLanguage();
         if (GameConfig.DefaultDownloadMode is DownloadMode.DOWNLOAD_MODE_FILE)
         {

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
 using System.Collections.Generic;
@@ -119,11 +119,11 @@ public partial class LauncherConfigModel : ObservableObject
     {
         if (CultureInfo.CurrentUICulture.Name is "zh-CN")
         {
-            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN];
+            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN, ElementaCN];
         }
         else
         {
-            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN];
+            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN, ElementaCN];
         }
     }
 
@@ -260,6 +260,11 @@ public partial class LauncherConfigModel : ObservableObject
         Provider = LauncherProvider.YostarEN,
     };
 
+    public static LauncherConfigModel ElementaCN => new("elementa-cn", 1, 1, ServerRegion.miHoYo, "Elementa", "ms-appx:///Assets/Image/icon_leyuansu.png", "ms-appx:///Assets/Image/icon_leyuansu.png", false, false)
+    {
+        Provider = LauncherProvider.ElementaCN,
+    };
+
 
     /// <summary>
     /// 占位：第三方渠道的内置游戏清单。
@@ -285,6 +290,10 @@ public partial class LauncherConfigModel : ObservableObject
             LauncherProvider.YostarEN =>
             [
                 CreateGameInfo("arknights_global", "Arknights (EN)", "ms-appx:///Assets/Image/icon_arknights.png", "ms-appx:///Assets/Image/icon_arknights_logo.png", "ms-appx:///Assets/Image/background_arknights.jpg"),
+            ],
+            LauncherProvider.ElementaCN =>
+            [
+                CreateGameInfo("silverpalace_cn", "白银之城", "ms-appx:///Assets/Image/icon_silverpalace.png", "ms-appx:///Assets/Image/icon_silverpalace.png", "ms-appx:///Assets/Image/background_silverpalace.jpg"),
             ],
             _ => [],
         };

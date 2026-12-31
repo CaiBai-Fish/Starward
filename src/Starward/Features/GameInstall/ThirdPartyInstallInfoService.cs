@@ -3,10 +3,13 @@ using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
+using Starward.Core.SilverPalace;
 using Starward.Core.Yostar;
+using Starward.GameInstall.SilverPalace;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,7 +31,7 @@ public class ThirdPartyInstallInfoService
     private readonly YostarGameClient _yostarGameClient = AppConfig.GetService<YostarGameClient>();
 
 
-    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "arknights_global";
+    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "arknights_global" or "silverpalace_cn";
 
 
     /// <summary>
@@ -42,6 +45,7 @@ public class ThirdPartyInstallInfoService
             "endfield_global" => new LauncherConfig("hypergryph-global", 6, 6, ServerRegion.HoYoverse),
             "azurpromilia_cn" => new LauncherConfig("manjuu-cn", 1, 1, ServerRegion.miHoYo),
             "arknights_global" => new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
+            "silverpalace_cn" => new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
             _ => null,
         };
     }
@@ -57,6 +61,7 @@ public class ThirdPartyInstallInfoService
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             "azurpromilia_cn" => "AzurPromilia.exe",
+            "silverpalace_cn" => "SilverPalaceClient.exe",
             _ => null,
         };
         if (exeName is null)
@@ -68,6 +73,7 @@ public class ThirdPartyInstallInfoService
             "endfield_cn" or "endfield_global" => "Endfield Game",
             "arknights_cn" or "arknights_global" => "Arknights",
             "azurpromilia_cn" => "AzurPromilia_Game",
+            "silverpalace_cn" => "Silver Palace",
             _ => "Game",
         };
         return Task.FromResult<GameConfig?>(new GameConfig
@@ -77,6 +83,22 @@ public class ThirdPartyInstallInfoService
             InstallationDir = installationDir,
             DefaultDownloadMode = DownloadMode.DOWNLOAD_MODE_FILE,
         });
+    }
+
+
+    /// <summary>
+    /// 《白银之城》安装信息：最新版本与文件清单总大小（字节）。
+    /// </summary>
+    public async Task<(string Version, long DownloadBytes)> GetSilverPalaceInstallInfoAsync(CancellationToken cancellation = default)
+    {
+        using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All })
+        {
+            Timeout = TimeSpan.FromMinutes(2),
+        };
+        var resources = new SilverPalaceResources(http);
+        SilverPalaceRelease release = await resources.GetReleaseAsync(cancellation);
+        SilverPalaceManifest manifest = await resources.GetManifestAsync(release, cancellation);
+        return (manifest.Version, manifest.Files.Sum(file => file.Size));
     }
 
 
@@ -192,4 +214,3 @@ public class ThirdPartyInstallInfoService
     }
 
 }
-

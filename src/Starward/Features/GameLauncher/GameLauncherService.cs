@@ -12,12 +12,14 @@ using Starward.Features.GameInstall;
 using Starward.Features.GameSelector;
 using Starward.GameInstall.Service;
 using Starward.Helpers.EndfieldLaunch;
+using Starward.Helpers.SilverPalaceLaunch;
 using Starward.Features.GameSetting;
 using Starward.Features.Passport;
 using Starward.Features.PlayTime;
 using Starward.GameInstall;
 using Starward.GameInstall.HotUpdate;
 using Starward.GameInstall.Model;
+using Starward.GameInstall.SilverPalace;
 using Starward.Helpers;
 using System;
 using System.Collections.Generic;
@@ -59,6 +61,9 @@ internal partial class GameLauncherService
 
 
     private readonly ManjuuGameInstallService _manjuuGameInstallService = AppConfig.GetService<ManjuuGameInstallService>();
+
+
+    private readonly SilverPalaceGameInstallService _silverPalaceGameInstallService = AppConfig.GetService<SilverPalaceGameInstallService>();
 
 
     private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
@@ -316,7 +321,7 @@ internal partial class GameLauncherService
         GameInstallProgress? resumedTask = _thirdPartyInstallTasks.TryGetValue(gameBiz.Value, out GameInstallProgress? paused)
             && paused.State is RunnerState.Paused ? paused : null;
         CancellationTokenSource? cts = null;
-        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "endfield_cn" or "endfield_global" or "arknights_cn")
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "endfield_cn" or "endfield_global" or "arknights_cn" or "silverpalace_cn")
         {
             cts = resumedTask is not null
                 ? new CancellationTokenSource()
@@ -417,6 +422,53 @@ internal partial class GameLauncherService
                 if (manjuuProgress.State is not RunnerState.Paused)
                 {
                     _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, manjuuProgress));
+                    if (cts is not null)
+                    {
+                        _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
+                    }
+                }
+            }
+            return;
+        }
+
+        if (gameBiz.Value is "silverpalace_cn")
+        {
+            GameInstallProgress silverPalaceProgress = resumedTask ?? new()
+            {
+                LauncherConfig = new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
+                GameId = new GameId(gameBiz.Value, gameBiz),
+                InstallPath = installPath,
+                Operation = GameInstallOperation.Install,
+                Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                State = RunnerState.Running,
+                Step = RunnerStep.Pending,
+                ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes,
+            };
+            _thirdPartyInstallTasks[gameBiz.Value] = silverPalaceProgress;
+            try
+            {
+                WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(silverPalaceProgress));
+                await _silverPalaceGameInstallService.DownloadAsync(installPath, silverPalaceProgress, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                silverPalaceProgress.State = RunnerState.Paused;
+                silverPalaceProgress.Step = RunnerStep.None;
+                silverPalaceProgress.NetworkDownloadSpeed = 0;
+                silverPalaceProgress.RemainTimeSeconds = 0;
+                _logger.LogInformation("Third-party download paused: {biz}", gameBiz.Value);
+            }
+            catch (Exception ex)
+            {
+                silverPalaceProgress.State = RunnerState.Error;
+                silverPalaceProgress.ErrorMessage = ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (silverPalaceProgress.State is not RunnerState.Paused)
+                {
+                    _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, silverPalaceProgress));
                     if (cts is not null)
                     {
                         _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
@@ -672,6 +724,24 @@ internal partial class GameLauncherService
                     }
                 }
             }
+            if (gameBiz.Value is "silverpalace_cn")
+            {
+                // SilverPalace/Content/Paks/version.txt，内容形如 version:1.0.0.0
+                string path = Path.Combine(installPath, "SilverPalace", "Content", "Paks", "version.txt");
+                if (File.Exists(path))
+                {
+                    string version = File.ReadAllText(path).Trim();
+                    const string prefix = "version:";
+                    if (version.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        version = version[prefix.Length..];
+                    }
+                    if (Version.TryParse(version.Trim(), out Version? parsed))
+                    {
+                        return parsed;
+                    }
+                }
+            }
         }
         catch { }
         return null;
@@ -707,6 +777,16 @@ internal partial class GameLauncherService
                 {
                     YostarGameConfig yostarConfig = await _yostarGameClient.GetGameConfigAsync(cancellation);
                     _ = Version.TryParse(yostarConfig.LatestVersion, out Version? latestVersion);
+                    return (latestVersion, null);
+                }
+                if (gameId.GameBiz.Value is "silverpalace_cn")
+                {
+                    using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+                    {
+                        Timeout = TimeSpan.FromMinutes(2),
+                    };
+                    SilverPalaceRelease release = await new SilverPalaceResources(http).GetReleaseAsync(cancellation);
+                    _ = Version.TryParse(release.Version.Current, out Version? latestVersion);
                     return (latestVersion, null);
                 }
             }
@@ -905,6 +985,7 @@ internal partial class GameLauncherService
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             "azurpromilia_cn" => "AzurPromilia.exe",
+            "silverpalace_cn" => "SilverPalaceClient-Win64-Shipping.exe",
             _ => null,
         };
         return name;
@@ -915,7 +996,31 @@ internal partial class GameLauncherService
     /// 占位：是否为第三方渠道游戏。
     /// </summary>
     public static bool IsThirdPartyGameBiz(GameBiz gameBiz) =>
-        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn";
+        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn" or "silverpalace_cn";
+
+
+    /// <summary>
+    /// 解析第三方游戏可执行文件的完整路径。白银之城的游戏本体位于安装根目录下的 SilverPalace\Binaries\Win64，
+    /// 同时兼容直接把 exe 所在目录记录为安装目录的情况。
+    /// </summary>
+    private static string ResolveGameExePath(GameId gameId, string installPath, string exeName)
+    {
+        if (gameId.GameBiz.Value is "silverpalace_cn")
+        {
+            string nested = Path.Join(installPath, "SilverPalace", "Binaries", "Win64", exeName);
+            if (File.Exists(nested))
+            {
+                return nested;
+            }
+            string flat = Path.Join(installPath, exeName);
+            if (File.Exists(flat))
+            {
+                return flat;
+            }
+            return nested;
+        }
+        return Path.Join(installPath, exeName);
+    }
 
 
     /// <summary>
@@ -929,7 +1034,7 @@ internal partial class GameLauncherService
         installPath ??= GetGameInstallPath(gameId);
         if (!string.IsNullOrWhiteSpace(installPath))
         {
-            var exe = Path.Join(installPath, await GetGameExeNameAsync(gameId, cancellation));
+            var exe = ResolveGameExePath(gameId, installPath, await GetGameExeNameAsync(gameId, cancellation));
             return File.Exists(exe);
         }
         return false;
@@ -996,7 +1101,7 @@ internal partial class GameLauncherService
             string? exe = null, verb = null;
             if (Directory.Exists(installPath))
             {
-                var e = Path.Join(installPath, await GetGameExeNameAsync(gameId, cancellation));
+                var e = ResolveGameExePath(gameId, installPath!, await GetGameExeNameAsync(gameId, cancellation));
                 if (File.Exists(e))
                 {
                     exe = e;
@@ -1022,10 +1127,10 @@ internal partial class GameLauncherService
             {
                 var folder = GetGameInstallPath(gameId);
                 var name = await GetGameExeNameAsync(gameId, cancellation);
-                exe = Path.Join(folder, name);
+                exe = ResolveGameExePath(gameId, folder ?? "", name);
                 verb = "runas";
                 // 占位：蛮啾游戏由游戏自身申请管理员权限，启动器不提权
-                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                if (gameId.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn")
                 {
                     verb = null;
                 }
@@ -1097,11 +1202,19 @@ internal partial class GameLauncherService
                 }
             }
 
+            SilverPalaceLaunchSession? silverPalaceSession = null;
+            if (gameId.GameBiz.Value is "silverpalace_cn")
+            {
+                // 游戏会校验官方启动器写入共享内存的 Ticket，直接启动会在数秒后无声退出。
+                silverPalaceSession = SilverPalaceLaunchSession.Create(exe!);
+                arg = $"SilverPalace -Key={silverPalaceSession.KeyArgument}" + (string.IsNullOrWhiteSpace(arg) ? "" : " " + arg);
+                _logger.LogInformation("Start Silver Palace with launcher handshake: {path}", exe);
+            }
             var info = new ProcessStartInfo
             {
                 FileName = exe,
                 Arguments = arg,
-                UseShellExecute = gameId.GameBiz.Value is not "azurpromilia_cn",
+                UseShellExecute = !(gameId.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn"),
                 Verb = verb,
                 WorkingDirectory = Path.GetDirectoryName(exe),
             };
@@ -1124,9 +1237,19 @@ internal partial class GameLauncherService
                     previousTraceId = "",
                 });
             }
-            Process? process = Process.Start(info);
+            Process? process;
+            try
+            {
+                process = Process.Start(info);
+            }
+            catch
+            {
+                silverPalaceSession?.Dispose();
+                throw;
+            }
             if (process != null)
             {
+                silverPalaceSession?.AttachToProcess(process);
                 if (thirdPartyTool || AppConfig.StartGameWithCMD)
                 {
                     return await _playTimeRecorderService.StartProcessToLogAsync(gameId);
@@ -1136,6 +1259,10 @@ internal partial class GameLauncherService
                     await _playTimeRecorderService.StartProcessToLogAsync(gameId, process.Id);
                     return process;
                 }
+            }
+            else
+            {
+                silverPalaceSession?.Dispose();
             }
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ERROR_CANCELLED)

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 using Starward.Core.HoYoPlay;
 
@@ -17,7 +17,7 @@ public class GameInfoModel : ObservableObject
     /// <summary>
     /// 占位：蓝色星原的 Logo 是横版白字，显示尺寸需要比其他游戏小一些。
     /// </summary>
-    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn";
+    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn";
 
 
     public double LogoWidth => IsCompactLogo ? 100 : 120;

@@ -238,6 +238,7 @@ internal static class DatabaseService
                            WHEN 'endfield_global'    THEN 'hypergryph-global'
                            WHEN 'azurpromilia_cn'    THEN 'manjuu-cn'
                            WHEN 'arknights_global'   THEN 'yostar-en'
+                           WHEN 'silverpalace_cn'    THEN 'elementa-cn'
                            WHEN 'hyg_cn'             THEN 'hypergryph-cn'
                            ELSE 'jGHBHlcOq1'
                        END,

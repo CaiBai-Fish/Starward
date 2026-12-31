@@ -427,6 +427,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
         string exeFileName = gameInfo.GameBiz.Value switch
         {
             "azurpromilia_cn" => "AzurPromilia.exe",
+            "silverpalace_cn" => "SilverPalaceClient-Win64-Shipping.exe",
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             _ => "",
@@ -588,7 +589,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                             FindGameModel item = list[0];
                             item.Paths.Add(new FindGameModelPath
                             {
-                                InstallPath = dir,
+                                InstallPath = NormalizeThirdPartyInstallPath(item, dir),
                                 Version = GetGameVersion(item, md5, configIni),
                                 SizeText = GetFolderSize(dir),
                             });
@@ -603,7 +604,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                             {
                                 item.Paths.Add(new FindGameModelPath
                                 {
-                                    InstallPath = dir,
+                                    InstallPath = NormalizeThirdPartyInstallPath(item, dir),
                                     Version = GetGameVersion(item, md5, configIni),
                                     SizeText = GetFolderSize(dir),
                                 });
@@ -618,7 +619,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                                 {
                                     item1.Paths.Add(new FindGameModelPath
                                     {
-                                        InstallPath = dir,
+                                        InstallPath = NormalizeThirdPartyInstallPath(item1, dir),
                                         Version = GetGameVersion(item1, md5, configIni),
                                         SizeText = GetFolderSize(dir),
                                     });
@@ -642,6 +643,26 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     {
         long size = new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(x => x.Length);
         return $"{(double)size / (1 << 30):F2} GB";
+    }
+
+
+    /// <summary>
+    /// 扫描结果默认记录 exe 所在目录；白银之城的 exe 位于游戏根目录下的 SilverPalace\Binaries\Win64，
+    /// 这里统一转回游戏根目录，Starward 启动时再定位到子目录里的游戏本体。
+    /// </summary>
+    private static string NormalizeThirdPartyInstallPath(FindGameModel model, string dir)
+    {
+        if (model.GameInfo.GameBiz.Value is "silverpalace_cn")
+        {
+            DirectoryInfo info = new(dir);
+            if (string.Equals(info.Name, "Win64", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(info.Parent?.Name, "Binaries", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(info.Parent?.Parent?.Name, "SilverPalace", StringComparison.OrdinalIgnoreCase))
+            {
+                return info.Parent!.Parent!.Parent?.FullName ?? dir;
+            }
+        }
+        return dir;
     }
 
 
@@ -704,4 +725,3 @@ public class FindGameModelPath
 
     public string SizeText { get; set; }
 }
-

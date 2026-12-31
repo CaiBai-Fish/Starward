@@ -64,6 +64,7 @@ internal partial class GameFeatureConfig
             "arknights_cn" or "arknights_global" => arknights_record,
             "endfield_cn" or "endfield_global" => endfield_gacha,
             "azurpromilia_cn" => third_party_screenshot,
+            "silverpalace_cn" => third_party_screenshot,
             _ => Default,
         };
         return config;

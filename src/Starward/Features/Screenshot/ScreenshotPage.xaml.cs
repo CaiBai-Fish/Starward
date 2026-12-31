@@ -278,15 +278,51 @@ public sealed partial class ScreenshotPage : PageBase
     /// 第三方游戏的官方/游戏内截图目录。
     /// 终末地截图保存在 Starward 数据目录的 Screenshots\Endfield；蓝色星原在系统的「图片\LSXY_PHOTO」。
     /// </summary>
-    private static string? GetThirdPartyScreenshotFolder(GameBiz gameBiz)
+    private string? GetThirdPartyScreenshotFolder(GameBiz gameBiz)
     {
         return gameBiz.Value switch
         {
             "endfield_cn" or "endfield_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Starward-N", "Screenshots", "Endfield"),
             "azurpromilia_cn" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LSXY_PHOTO"),
             "arknights_cn" or "arknights_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Arknights_Screenshots"),
+            "silverpalace_cn" => GetSilverPalaceScreenshotFolder(),
             _ => null,
         };
+    }
+
+
+    /// <summary>
+    /// 《白银之城》：UE 默认截图目录位于安装根目录 SilverPalace\Saved\Screenshots\Windows（F6 留影模式）。
+    /// 依次探测安装目录与用户目录下的候选路径；都不存在时在安装根目录下创建默认路径。
+    /// </summary>
+    private string? GetSilverPalaceScreenshotFolder()
+    {
+        try
+        {
+            string? installPath = GameLauncherService.GetGameInstallPath(CurrentGameId);
+            List<string> candidates = [];
+            if (!string.IsNullOrWhiteSpace(installPath))
+            {
+                candidates.Add(Path.Join(installPath, "SilverPalace", "Saved", "Screenshots", "Windows"));
+                candidates.Add(Path.Join(installPath, "SilverPalace", "Saved", "Screenshots"));
+            }
+            candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SilverPalace", "Saved", "Screenshots", "Windows"));
+            candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SilverPalace"));
+            candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Silver Palace"));
+            string? existing = candidates.FirstOrDefault(Directory.Exists);
+            if (existing is not null)
+            {
+                return existing;
+            }
+            if (!string.IsNullOrWhiteSpace(installPath))
+            {
+                string created = candidates[0];
+                Directory.CreateDirectory(created);
+                return created;
+            }
+        }
+        catch { }
+        return null;
     }
 
 
