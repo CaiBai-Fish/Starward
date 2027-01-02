@@ -79,6 +79,8 @@ Starward-N 是基于上游的社区 fork。如果 Starward 对你有帮助，可
 - [Hi3Helper.Plugin.Hypergryph](https://github.com/misaka10843/Hi3Helper.Plugin.Hypergryph)：终末地父进程伪装桥改编自其 `GameDecoyParentBridge`。
 - [Xel-Launcher](https://github.com/lTinchl/Xel-Launcher) 与 [EndfieldNoLauncher](https://github.com/BlockyDeer/endfield-nolauncher)：终末地启动辅助进程参考了其使用 `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS` 创建游戏进程的方式。
 
+《白银之城》相关支持还参考了社区项目 [SilverPalaceQuickLaunch](https://github.com/WGecy/SilverPalaceQuickLaunch)（MIT）：启动时写入共享内存的 Ticket 载荷格式与进程启动参数沿用其逆向整理的结果。
+
 
 ## 截图
 

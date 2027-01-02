@@ -82,6 +82,8 @@ Hypergryph game support also references the following community projects:
 - [Hi3Helper.Plugin.Hypergryph](https://github.com/misaka10843/Hi3Helper.Plugin.Hypergryph): the Endfield parent-process decoy bridge is adapted from its `GameDecoyParentBridge`.
 - [Xel-Launcher](https://github.com/lTinchl/Xel-Launcher) and [EndfieldNoLauncher](https://github.com/BlockyDeer/endfield-nolauncher): the Endfield launch worker follows their approach of creating the game process with `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`.
 
+Silver Palace support also references the community project [SilverPalaceQuickLaunch](https://github.com/WGecy/SilverPalaceQuickLaunch) (MIT): the shared-memory launch ticket payload format and process launch parameters follow its reverse-engineering notes.
+
 
 ## Screenshot
 
