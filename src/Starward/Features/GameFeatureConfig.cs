@@ -65,6 +65,7 @@ internal partial class GameFeatureConfig
             "endfield_cn" or "endfield_global" => endfield_gacha,
             "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => third_party_screenshot,
             "silverpalace_cn" or "silverpalace_global" => third_party_screenshot,
+            "kirara_cn" or "kirara_global" => third_party_screenshot,
             _ => Default,
         };
         return config;

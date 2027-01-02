@@ -17,7 +17,7 @@ public class GameInfoModel : ObservableObject
     /// <summary>
     /// 占位：蓝色星原的 Logo 是横版白字，显示尺寸需要比其他游戏小一些。
     /// </summary>
-    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global" or "arknights_global" or "endfield_global";
+    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global" or "arknights_global" or "endfield_global" or "kirara_cn" or "kirara_global";
 
 
     public double LogoWidth => IsCompactLogo ? 100 : 120;

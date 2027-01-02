@@ -176,33 +176,7 @@ public sealed class ArknightsSandboxRecord
 }
 
 
-public sealed class ArknightsGarrisonRecord
-{
-    public string SeasonName { get; set; } = "";
-
-    public DateTimeOffset StartTime { get; set; }
-
-    public DateTimeOffset EndTime { get; set; }
-
-    public List<ArknightsGarrisonMatch> Matches { get; set; } = [];
-}
-
-
-public sealed class ArknightsGarrisonMatch
-{
-    public long Timestamp { get; set; }
-
-    public int KillCount { get; set; }
-
-    public int Trophy { get; set; }
-
-    public bool Completed { get; set; }
-
-    public string BandId { get; set; } = "";
-}
-
-
-public sealed class ArknightsRecordService
+public sealed partial class ArknightsRecordService
 {
     private const string SklandAppCode = "4ca99fa6b56cc2ba";
 
@@ -367,12 +341,15 @@ public sealed class ArknightsRecordService
     }
 
 
-    private async Task<JsonDocument> GetSignedAsync(string url, SklandCredential credential, CancellationToken cancellationToken)
+    private async Task<JsonDocument> GetSignedAsync(string url, SklandCredential credential, CancellationToken cancellationToken,
+        bool battleProfile = false, IReadOnlyDictionary<string, string>? extraHeaders = null)
     {
         long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 1;
         Uri uri = new(url);
         string query = uri.Query.TrimStart('?');
-        string headerJson = $"{{\"platform\":\"\",\"timestamp\":\"{timestamp}\",\"dId\":\"\",\"vName\":\"\"}}";
+        string platform = battleProfile ? "3" : "";
+        string vName = battleProfile ? "1.0.0" : "";
+        string headerJson = $"{{\"platform\":\"{platform}\",\"timestamp\":\"{timestamp}\",\"dId\":\"\",\"vName\":\"{vName}\"}}";
         string secret = $"{uri.AbsolutePath}{query}{timestamp}{headerJson}";
         byte[] hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(credential.Token), Encoding.UTF8.GetBytes(secret));
         string hexHash = Convert.ToHexString(hash).ToLowerInvariant();
@@ -382,9 +359,16 @@ public sealed class ArknightsRecordService
         request.Headers.TryAddWithoutValidation("cred", credential.Cred);
         request.Headers.TryAddWithoutValidation("sign", sign);
         request.Headers.TryAddWithoutValidation("timestamp", timestamp.ToString(CultureInfo.InvariantCulture));
-        request.Headers.TryAddWithoutValidation("platform", "");
+        request.Headers.TryAddWithoutValidation("platform", platform);
         request.Headers.TryAddWithoutValidation("dId", "");
-        request.Headers.TryAddWithoutValidation("vName", "");
+        request.Headers.TryAddWithoutValidation("vName", vName);
+        if (extraHeaders is not null)
+        {
+            foreach (KeyValuePair<string, string> header in extraHeaders)
+            {
+                request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            }
+        }
         using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -637,57 +621,39 @@ public sealed class ArknightsRecordService
         CancellationToken cancellationToken)
     {
         using JsonDocument resource = await GetSignedAsync("https://zonai.skland.com/api/ms/game/arknights/garrison/resource", credential, cancellationToken);
-        if (!resource.RootElement.TryGetProperty("data", out JsonElement resourceData)
-            || resourceData.ValueKind is not JsonValueKind.Object
-            || !resourceData.TryGetProperty("resources", out JsonElement resources)
-            || resources.ValueKind is not JsonValueKind.Array
-            || !resources.EnumerateArray().Any())
+        List<ArknightsGarrisonResourceInfo> resources = ArknightsGarrisonParser.ParseResources(resource.RootElement);
+        if (resources.Count == 0)
         {
             return;
         }
-        JsonElement first = resources[0];
-        JsonElement version = first.TryGetProperty("versionInfo", out JsonElement versionElement) ? versionElement : default;
-        string activityId = GetString(version, "activityId");
+        ArknightsGarrisonResourceInfo current = resources[0];
+        string activityId = current.ActivityId;
         if (string.IsNullOrWhiteSpace(activityId))
         {
             return;
         }
         ArknightsGarrisonRecord garrison = new()
         {
-            SeasonName = GetString(version, "seasonName"),
-            StartTime = ParseUnixTime(GetString(version, "startTime")),
-            EndTime = ParseUnixTime(GetString(version, "endTime")),
+            ActivityId = activityId,
+            VersionId = current.VersionId,
+            SeasonName = current.SeasonName,
+            StartTime = ParseUnixTime(current.StartTime),
+            EndTime = ParseUnixTime(current.EndTime),
         };
+        record.Garrison = garrison;
         using JsonDocument info = await GetSignedAsync(
             $"https://zonai.skland.com/api/ms/game/arknights/garrison/info?uid={uid}&activityId={Uri.EscapeDataString(activityId)}",
-            credential, cancellationToken);
-        if (info.RootElement.TryGetProperty("data", out JsonElement infoData)
-            && infoData.ValueKind is JsonValueKind.Object
-            && infoData.TryGetProperty("history", out JsonElement history)
-            && history.ValueKind is JsonValueKind.Object
-            && history.TryGetProperty("records", out JsonElement records)
-            && records.ValueKind is JsonValueKind.Array)
-        {
-            foreach (JsonElement item in records.EnumerateArray())
+            credential, cancellationToken, battleProfile: true,
+            extraHeaders: new Dictionary<string, string>
             {
-                string id = GetString(item, "id");
-                long timestamp = 0;
-                int dash = id.LastIndexOf('-');
-                if (dash >= 0)
-                {
-                    long.TryParse(id[(dash + 1)..], out timestamp);
-                }
-                garrison.Matches.Add(new ArknightsGarrisonMatch
-                {
-                    Timestamp = timestamp,
-                    KillCount = GetInt32(item, "killCnt"),
-                    Trophy = GetInt32(item, "trophyAfter"),
-                    Completed = GetInt32(item, "completeState") == 1,
-                    BandId = GetString(item, "bandId"),
-                });
-            }
-        }
-        record.Garrison = garrison;
+                ["x-transformed"] = "base64",
+                ["Origin"] = "https://act.skland.com",
+                ["Referer"] = $"https://act.skland.com/arknights/auto-chess?activityId={Uri.EscapeDataString(activityId)}",
+            });
+        using JsonDocument decoded = ArknightsGarrisonParser.DecodeInfoData(info.RootElement);
+        JsonElement infoData = decoded.RootElement;
+        ArknightsGarrisonParser.ParseCareer(GetObject(infoData, "career"), resources, garrison);
+        ArknightsGarrisonParser.ParseHistory(GetObject(infoData, "history"), resources, garrison);
     }
 
 

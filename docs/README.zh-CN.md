@@ -2,7 +2,7 @@
 
 > **Starward** 出自星穹铁道开服前的宣传语———愿此行，终抵群星 (May This Journey Lead Us **Starward**)。
 
-Starward-N 是基于 [Scighost/Starward](https://github.com/Scighost/Starward) 的开源第三方游戏启动器，集中管理米哈游、鹰角、蛮啾与 Yostar 渠道游戏的安装、启动、更新与账号记录。除了启动器的基本功能外，还包含：
+Starward-N 是基于 [Scighost/Starward](https://github.com/Scighost/Starward) 的开源第三方游戏启动器，集中管理米哈游、鹰角、蛮啾、Yostar 与库洛游戏渠道游戏的安装、启动、更新与账号记录。除了启动器的基本功能外，还包含：
 
 -  记录游戏时间
 -  切换游戏账号

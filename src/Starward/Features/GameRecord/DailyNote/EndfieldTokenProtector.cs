@@ -39,7 +39,7 @@ internal static class EndfieldTokenProtector
                     CryptProtectUiForbidden, out output);
             if (!succeeded)
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "无法安全保存鹰角账号登录信息。");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "无法安全保存账号登录信息。");
             }
             var result = new byte[output.Size];
             Marshal.Copy(output.Data, result, 0, output.Size);

@@ -105,6 +105,7 @@
                                    HorizontalAlignment="Right"
                                    GameCommand="{x:Bind ClickStartGameButtonCommand}"
                                    GameState="{x:Bind GameState}"
+                                   LocateGameOnInstall="{x:Bind LocateGameOnInstall}"
                                    RunningGameProcessInfo="{x:Bind RunningGameInfo}"
                                    RunningGameTime="{x:Bind RunningGameTime}"
                                    SettingCommand="{x:Bind OpenGameLauncherSettingDialogCommand}" />
@@ -232,6 +233,10 @@
             <sfgd:DailyNoteButton Width="40"
                                   Height="40"
                                   CurrentGameId="{x:Bind CurrentGameId}" />
+            <!--  鸣潮体力（库街区）  -->
+            <sfgd:WutheringWavesDailyNoteButton Width="40"
+                                                Height="40"
+                                                CurrentGameId="{x:Bind CurrentGameId}" />
         </StackPanel>
 
     </Grid>

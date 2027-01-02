@@ -14,7 +14,6 @@ using Starward.Features.GameRecord.BH3;
 using Starward.Features.GameRecord.Genshin;
 using Starward.Features.GameRecord.StarRail;
 using Starward.Features.GameRecord.ZZZ;
-using Starward.Features.Gacha.Endfield;
 using System;
 using System.Threading.Tasks;
 
@@ -47,6 +46,34 @@ public sealed partial class DailyNoteButton : UserControl
     {
         this.InitializeComponent();
         this.Visibility = Visibility.Collapsed;
+        _hypergryphDailyNoteService.AccountsChanged += HypergryphDailyNoteService_AccountsChanged;
+    }
+
+
+    private void Flyout_DailyNote_Opening(object? sender, object e)
+    {
+        // 鹰角账号可能在明日方舟记录、终末地工具箱等其他入口登录或更新，每次打开便笺都重新读取；
+        // 库街区账号事件由 DailyNoteButton 内部自行刷新。
+        if (IsArknightsEnabled || IsEndfieldEnabled)
+        {
+            RefreshDailyNoteCommand.Execute(false);
+        }
+    }
+
+
+    private void HypergryphDailyNoteService_AccountsChanged(object? sender, EventArgs e)
+    {
+        if (!(IsArknightsEnabled || IsEndfieldEnabled))
+        {
+            return;
+        }
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (this.IsLoaded && (IsArknightsEnabled || IsEndfieldEnabled))
+            {
+                RefreshDailyNoteCommand.Execute(true);
+            }
+        });
     }
 
 
@@ -252,16 +279,8 @@ public sealed partial class DailyNoteButton : UserControl
                 return;
             }
             ErrorMessage = "正在读取该鹰角账号的角色…";
-            await _hypergryphDailyNoteService.AddAccountAsync(dialog.LoginToken);
-            try
-            {
-                // 鹰角通行证对体力便笺与森空岛工具箱通用，登录一次就同步写入工具箱的终末地账号。
-                await AppConfig.GetService<EndfieldGachaService>().AddAccountsFromLoginTokenAsync(dialog.LoginToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Sync Hypergryph account to Endfield toolbox failed.");
-            }
+            // 鹰角通行证对明日方舟与终末地通用：一次登录同步写入体力便笺、明日方舟记录、终末地工具箱/抽卡。
+            await HypergryphAccountSync.SyncFromLoginTokenAsync(dialog.LoginToken);
             ErrorMessage = null;
             Button_LoginHypergryph.Visibility = Visibility.Collapsed;
             RefreshDailyNoteCommand.Execute(true);

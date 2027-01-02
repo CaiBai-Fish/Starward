@@ -53,6 +53,8 @@ public sealed partial class ArknightsRecordPage : Page
 
     private Dictionary<string, List<ArknightsRecordItemView>> _sections = [];
 
+    private List<ArknightsGarrisonMatchView> _garrisonMatches = [];
+
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -77,6 +79,7 @@ public sealed partial class ArknightsRecordPage : Page
         NavigationViewItem_EndfieldWar.Visibility = Visibility.Collapsed;
         NavigationViewItem_EndfieldMonument.Visibility = Visibility.Collapsed;
         Frame_EndfieldContent.Visibility = Visibility.Collapsed;
+        Grid_Garrison.Visibility = Visibility.Collapsed;
         ScrollViewer_Records.Visibility = Visibility.Visible;
         ListView_Records.ItemsSource = null;
         ContentControl_RecordDetail.Content = null;
@@ -170,6 +173,7 @@ public sealed partial class ArknightsRecordPage : Page
                         item.Visibility = Visibility.Collapsed;
                     }
                 }
+                Grid_Garrison.Visibility = Visibility.Collapsed;
                 NavigationViewItem_EndfieldAccount.Visibility = Visibility.Visible;
                 NavigationViewItem_EndfieldCrisis.Visibility = Visibility.Visible;
                 NavigationViewItem_EndfieldWar.Visibility = Visibility.Visible;
@@ -210,10 +214,10 @@ public sealed partial class ArknightsRecordPage : Page
         }
         _sections = new()
         {
-            ["garrison"] = BuildGarrison(record),
             ["rogue"] = BuildRogues(record),
             ["activity"] = BuildActivityRecords(record),
         };
+        ApplyGarrisonRecord(record);
         if (NavigationView_Records.SelectedItem is not NavigationViewItem selected || selected.Tag is "endfield_account" or "endfield_crisis" or "endfield_war" or "endfield_monument")
         {
             NavigationView_Records.SelectedItem = NavigationViewItem_Garrison;
@@ -225,6 +229,14 @@ public sealed partial class ArknightsRecordPage : Page
     private void ShowSection(string key)
     {
         Frame_EndfieldContent.Visibility = Visibility.Collapsed;
+        if (key == "garrison")
+        {
+            ScrollViewer_Records.Visibility = Visibility.Collapsed;
+            Grid_Garrison.Visibility = Visibility.Visible;
+            ShowGarrisonSection();
+            return;
+        }
+        Grid_Garrison.Visibility = Visibility.Collapsed;
         ScrollViewer_Records.Visibility = Visibility.Visible;
         List<ArknightsRecordItemView> list = _sections.TryGetValue(key, out List<ArknightsRecordItemView>? value) ? value : [];
         ListView_Records.ItemsSource = list;
@@ -264,6 +276,7 @@ public sealed partial class ArknightsRecordPage : Page
     private void ShowEndfieldRecord(string key)
     {
         ScrollViewer_Records.Visibility = Visibility.Collapsed;
+        Grid_Garrison.Visibility = Visibility.Collapsed;
         Frame_EndfieldContent.Visibility = Visibility.Visible;
         Type pageType = key switch
         {
@@ -281,6 +294,7 @@ public sealed partial class ArknightsRecordPage : Page
     private void ShowEndfieldAccount()
     {
         ScrollViewer_Records.Visibility = Visibility.Collapsed;
+        Grid_Garrison.Visibility = Visibility.Collapsed;
         Frame_EndfieldContent.Visibility = Visibility.Visible;
         if (Frame_EndfieldContent.Content is not EndfieldAccountRecordPage)
         {
@@ -328,7 +342,7 @@ public sealed partial class ArknightsRecordPage : Page
             {
                 return;
             }
-            await _dailyNoteService.AddAccountAsync(dialog.LoginToken);
+            await HypergryphAccountSync.SyncFromLoginTokenAsync(dialog.LoginToken);
             await RefreshRecordAsync();
         }
         catch (Exception ex)
@@ -429,33 +443,85 @@ public sealed partial class ArknightsRecordPage : Page
     }
 
 
-    private static List<ArknightsRecordItemView> BuildGarrison(ArknightsRecord record)
+    private void ApplyGarrisonRecord(ArknightsRecord record)
     {
-        List<ArknightsRecordItemView> list = [];
-        if (record.Garrison is ArknightsGarrisonRecord garrison)
+        ArknightsGarrisonRecord? garrison = record.Garrison;
+        if (garrison is null)
         {
-            foreach (ArknightsGarrisonMatch match in garrison.Matches.OrderByDescending(x => x.Timestamp).Take(30))
+            TextBlock_GarrisonSeason.Text = "卫戍协议";
+            TextBlock_GarrisonVersion.Text = "";
+            TextBlock_GarrisonRange.Text = "";
+            ItemsRepeater_GarrisonStats.ItemsSource = null;
+            ItemsRepeater_GarrisonTitles.ItemsSource = null;
+            StackPanel_GarrisonTitles.Visibility = Visibility.Collapsed;
+            _garrisonMatches = [];
+            if (Grid_Garrison.Visibility == Visibility.Visible)
             {
-                string time = match.Timestamp > 0
-                    ? DateTimeOffset.FromUnixTimeSeconds(match.Timestamp).ToLocalTime().ToString("MM-dd HH:mm")
-                    : "";
-                list.Add(new ArknightsRecordItemView
-                {
-                    Title = $"{garrison.SeasonName} · {time}",
-                    Subtitle = $"击杀 {match.KillCount} · 奖杯 {match.Trophy}",
-                    Value = match.Completed ? "完成" : "未完成",
-                });
+                ShowGarrisonSection();
             }
-            if (list.Count == 0)
-            {
-                list.Add(new ArknightsRecordItemView { Title = garrison.SeasonName, Subtitle = "当前活动暂无战绩" });
-            }
+            return;
         }
-        if (list.Count == 0)
+        TextBlock_GarrisonSeason.Text = string.IsNullOrWhiteSpace(garrison.SeasonName) ? "卫戍协议" : $"卫戍协议 · {garrison.SeasonName}";
+        TextBlock_GarrisonVersion.Text = string.IsNullOrWhiteSpace(garrison.VersionId) ? "" : garrison.VersionId;
+        TextBlock_GarrisonRange.Text = FormatGarrisonRange(garrison.StartTime, garrison.EndTime);
+        ItemsRepeater_GarrisonStats.ItemsSource = ArknightsGarrisonViewFactory.BuildOverviewStats(garrison);
+        List<ArknightsGarrisonTagView> titles = ArknightsGarrisonViewFactory.BuildTitleTags(garrison);
+        ItemsRepeater_GarrisonTitles.ItemsSource = titles;
+        StackPanel_GarrisonTitles.Visibility = titles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _garrisonMatches = garrison.Matches
+            .OrderByDescending(x => x.GameEndTs > 0 ? x.GameEndTs : x.Timestamp)
+            .Select(ArknightsGarrisonViewFactory.BuildMatchView)
+            .ToList();
+        if (Grid_Garrison.Visibility == Visibility.Visible)
         {
-            list.Add(new ArknightsRecordItemView { Title = "暂无卫戍协议战绩" });
+            ShowGarrisonSection();
         }
-        return list;
+    }
+
+
+    private static string FormatGarrisonRange(DateTimeOffset start, DateTimeOffset end)
+    {
+        if (start == DateTimeOffset.MinValue && end == DateTimeOffset.MinValue)
+        {
+            return "";
+        }
+        string startText = start == DateTimeOffset.MinValue ? "?" : start.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+        string endText = end == DateTimeOffset.MinValue ? "?" : end.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+        return $"{startText} - {endText}";
+    }
+
+
+    private void ShowGarrisonSection()
+    {
+        Frame_EndfieldContent.Visibility = Visibility.Collapsed;
+        ListView_Garrison.ItemsSource = _garrisonMatches;
+        if (_garrisonMatches.Count > 0)
+        {
+            ListView_Garrison.SelectedIndex = 0;
+            ContentControl_GarrisonDetail.Content = ListView_Garrison.SelectedItem;
+            ContentControl_GarrisonDetail.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ContentControl_GarrisonDetail.Content = null;
+            ContentControl_GarrisonDetail.Visibility = Visibility.Collapsed;
+        }
+        TextBlock_GarrisonEmpty.Visibility = _garrisonMatches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+
+    private void ListView_Garrison_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ListView_Garrison.SelectedItem is ArknightsGarrisonMatchView match)
+        {
+            ContentControl_GarrisonDetail.Content = match;
+            ContentControl_GarrisonDetail.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ContentControl_GarrisonDetail.Content = null;
+            ContentControl_GarrisonDetail.Visibility = Visibility.Collapsed;
+        }
     }
 
 

@@ -14,4 +14,5 @@ public enum LauncherProvider
     ElementaCN = 5,
     JimiGlobal = 6,
     NexonKR = 7,
+    KuroGames = 8,
 }

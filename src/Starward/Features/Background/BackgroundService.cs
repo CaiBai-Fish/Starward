@@ -4,6 +4,7 @@ using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
 using Starward.Core.Yostar;
+using Starward.Core.WutheringWaves;
 using Starward.Features.GameLauncher;
 using Starward.Features.GameSelector;
 using Starward.GameInstall;
@@ -157,6 +158,7 @@ public class BackgroundService
                 "arknights_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
                 "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_azurpromilia.jpg"),
                 "silverpalace_cn" or "silverpalace_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_silverpalace.jpg"),
+                "kirara_cn" or "kirara_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_kirara.jpg"),
                 _ => null,
             };
             if (fallbackFile is not null && File.Exists(fallbackFile))
@@ -241,7 +243,7 @@ public class BackgroundService
         List<GameBackground> list = [];
         try
         {
-            string? imageUrl = null, videoUrl = null;
+            string? imageUrl = null, videoUrl = null, themeUrl = null;
             switch (gameId.GameBiz.Value)
             {
                 case "endfield_cn":
@@ -272,6 +274,22 @@ public class BackgroundService
                 case "azurpromilia_jp":
                     imageUrl = await _yostarGameClient.GetLauncherBackgroundUrlAsync(YostarGameConstants.GetProfile(gameId.GameBiz.Value), cancellationToken);
                     break;
+                case "kirara_cn":
+                case "kirara_global":
+                    {
+                        using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All })
+                        {
+                            Timeout = TimeSpan.FromSeconds(30),
+                        };
+                        WutheringWavesBackground? background = await WutheringWavesContentClient.GetBackgroundAsync(http, gameId.GameBiz, cancellationToken);
+                        if (background is not null)
+                        {
+                            imageUrl = background.Poster;
+                            videoUrl = background.Video;
+                            themeUrl = background.Slogan;
+                        }
+                    }
+                    break;
             }
             if (!string.IsNullOrWhiteSpace(imageUrl))
             {
@@ -282,7 +300,7 @@ public class BackgroundService
                     Background = new GameImage { Url = imageUrl },
                     Icon = new GameImage { Url = "" },
                     Video = new GameImage { Url = "" },
-                    Theme = new GameImage { Url = "" },
+                    Theme = new GameImage { Url = themeUrl ?? "" },
                     Type = GameBackground.BACKGROUND_TYPE_UNSPECIFIED,
                 });
                 if (!string.IsNullOrWhiteSpace(videoUrl))
@@ -294,7 +312,7 @@ public class BackgroundService
                         Background = new GameImage { Url = imageUrl },
                         Icon = new GameImage { Url = "" },
                         Video = new GameImage { Url = videoUrl },
-                        Theme = new GameImage { Url = "" },
+                        Theme = new GameImage { Url = themeUrl ?? "" },
                         Type = GameBackground.BACKGROUND_TYPE_VIDEO,
                     });
                 }
@@ -332,6 +350,7 @@ public class BackgroundService
             "azurpromilia_kr" => LauncherProvider.NexonKR,
             "silverpalace_cn" => LauncherProvider.ElementaCN,
             "silverpalace_global" => LauncherProvider.ElementaCN,
+            "kirara_cn" or "kirara_global" => LauncherProvider.KuroGames,
             _ => null,
         };
         return provider is null ? null : LauncherConfigModel.GetBuiltInGames(provider.Value).FirstOrDefault(x => x.Id == gameId.Id);

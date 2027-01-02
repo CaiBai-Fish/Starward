@@ -256,22 +256,25 @@ public sealed partial class InstallGameDialog : ContentDialogBase
     {
         try
         {
-            string baseFolder = "";
+            string installRoot;
             if (AppConfig.IsAppInRemovableStorage)
             {
                 if (File.Exists(AppConfig.StarwardPortableLauncherExecutePath))
                 {
-                    baseFolder = Path.Combine(Path.GetDirectoryName(AppConfig.StarwardPortableLauncherExecutePath)!, "HoYoGame");
+                    installRoot = Path.GetDirectoryName(AppConfig.StarwardPortableLauncherExecutePath)!;
                 }
                 else
                 {
-                    baseFolder = Path.Combine(Path.GetDirectoryName(AppConfig.StarwardExecutePath)!, "HoYoGame");
+                    installRoot = Path.GetDirectoryName(AppConfig.StarwardExecutePath)!;
                 }
             }
             else
             {
-                baseFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "HoYoGame");
+                installRoot = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             }
+            // HoYoGame 只是上游 HoYoPlay 游戏的默认容器目录；第三方渠道直接放在安装根目录下，
+            // 默认形如 <Program Files>\库洛游戏\Wuthering Waves Game。
+            string baseFolder = IsThirdPartyGame ? installRoot : Path.Combine(installRoot, "HoYoGame");
             string target = Path.Combine(baseFolder, LauncherForInstallPath, GameConfig.InstallationDir);
             if (Path.IsPathFullyQualified(target))
             {

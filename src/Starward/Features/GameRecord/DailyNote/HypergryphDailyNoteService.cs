@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Starward.Core;
 using Starward.Core.Hypergryph;
+using Starward.Features.Gacha.Endfield;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -124,85 +125,47 @@ public sealed class HypergryphDailyNoteService
 
     private readonly HypergryphAccountClient _client = new();
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
-
-    private static string AccountFilePath
-    {
-        get
-        {
-            string folder = AppConfig.UserDataFolder ?? AppContext.BaseDirectory;
-            return Path.Combine(folder, "HypergryphAccount.json");
-        }
-    }
-
+    /// <summary>
+    /// 账号列表发生变化（任意入口登录或移除账号）时触发，供体力便笺等界面刷新。
+    /// </summary>
+    public event EventHandler? AccountsChanged;
 
     public HypergryphAccount? GetAccount(string gameBiz)
     {
-        List<HypergryphAccount> accounts = GetAccounts();
-        return accounts.FirstOrDefault(x => x.GameBiz == gameBiz && x.Uid == GetCurrentUid())
-               ?? accounts.FirstOrDefault(x => x.GameBiz == gameBiz);
+        return GetAccounts().FirstOrDefault(x => x.GameBiz == gameBiz);
     }
 
 
     public List<HypergryphAccount> GetAccounts()
     {
-        List<HypergryphAccount> accounts = [];
         try
         {
-            StoredAccounts stored = ReadStoredAccounts();
-            foreach (StoredAccount item in stored.Accounts)
-            {
-                if (string.IsNullOrWhiteSpace(item.Uid) || string.IsNullOrWhiteSpace(item.LoginToken))
+            return HypergryphAccountStore.GetBindings()
+                .Select(x => new HypergryphAccount
                 {
-                    continue;
-                }
-                try
-                {
-                    string token = EndfieldTokenProtector.Unprotect(Convert.FromBase64String(item.LoginToken));
-                    accounts.Add(new HypergryphAccount
-                    {
-                        GameBiz = item.GameBiz,
-                        Uid = item.Uid,
-                        NickName = item.NickName,
-                        ServerName = item.ServerName,
-                        LoginToken = token,
-                    });
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Decrypt saved Hypergryph account {Uid} failed.", item.Uid);
-                }
-            }
+                    GameBiz = x.GameBiz,
+                    Uid = x.Uid,
+                    NickName = x.NickName,
+                    ServerName = x.ServerName,
+                    LoginToken = x.LoginToken,
+                })
+                .ToList();
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Read saved Hypergryph accounts failed.");
-        }
-        return accounts;
-    }
-
-
-    private string GetCurrentUid()
-    {
-        try
-        {
-            return ReadStoredAccounts().CurrentUid;
-        }
-        catch
-        {
-            return "";
+            return [];
         }
     }
 
 
     public void RemoveAccount(string gameBiz)
     {
-        StoredAccounts stored = ReadStoredAccounts();
-        int removed = stored.Accounts.RemoveAll(x => x.GameBiz == gameBiz);
-        if (removed > 0)
+        HypergryphAccount? account = GetAccount(gameBiz);
+        if (account is not null)
         {
-            WriteStoredAccounts(stored);
+            HypergryphAccountStore.RemoveBinding(gameBiz, account.Uid);
+            AccountsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -214,9 +177,8 @@ public sealed class HypergryphDailyNoteService
     public async Task<List<HypergryphAccount>> AddAccountAsync(string loginToken, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(loginToken);
-        string protectedToken = Convert.ToBase64String(EndfieldTokenProtector.Protect(loginToken));
-        StoredAccounts stored = ReadStoredAccounts();
         List<HypergryphAccount> added = [];
+        Exception? firstError = null;
         foreach (string gameBiz in new[] { "arknights_cn", "endfield_cn" })
         {
             HypergryphBindingAccount? binding;
@@ -226,31 +188,13 @@ public sealed class HypergryphDailyNoteService
             }
             catch (Exception ex)
             {
+                firstError ??= ex;
                 _logger.LogWarning(ex, "Query Hypergryph binding failed ({GameBiz}).", gameBiz);
                 continue;
             }
             if (binding is null)
             {
                 continue;
-            }
-            StoredAccount? existing = stored.Accounts.FirstOrDefault(x => x.GameBiz == gameBiz);
-            if (existing is null)
-            {
-                stored.Accounts.Add(new StoredAccount
-                {
-                    GameBiz = gameBiz,
-                    Uid = binding.Uid,
-                    NickName = binding.NickName,
-                    ServerName = binding.ServerName,
-                    LoginToken = protectedToken,
-                });
-            }
-            else
-            {
-                existing.Uid = binding.Uid;
-                existing.NickName = binding.NickName;
-                existing.ServerName = binding.ServerName;
-                existing.LoginToken = protectedToken;
             }
             added.Add(new HypergryphAccount
             {
@@ -263,10 +207,14 @@ public sealed class HypergryphDailyNoteService
         }
         if (added.Count == 0)
         {
+            if (firstError is not null)
+            {
+                throw new InvalidOperationException($"读取鹰角账号绑定角色失败：{firstError.Message}", firstError);
+            }
             throw new InvalidOperationException("该鹰角账号未绑定明日方舟或终末地角色。");
         }
-        stored.CurrentUid = added[0].Uid;
-        WriteStoredAccounts(stored);
+        HypergryphAccountStore.SaveBindings(loginToken, added.Select(x => new HypergryphBindingInput(x.GameBiz, x.Uid, x.NickName, x.ServerName)));
+        AccountsChanged?.Invoke(this, EventArgs.Empty);
         return added;
     }
 
@@ -537,88 +485,7 @@ public sealed class HypergryphDailyNoteService
     }
 
 
-    private StoredAccounts ReadStoredAccounts()
-    {
-        string path = AccountFilePath;
-        if (!File.Exists(path))
-        {
-            return new StoredAccounts();
-        }
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-        JsonElement root = document.RootElement;
-        var stored = new StoredAccounts();
-        if (root.ValueKind is JsonValueKind.Object
-            && root.TryGetProperty("Accounts", out JsonElement accounts)
-            && accounts.ValueKind is JsonValueKind.Array)
-        {
-            stored.CurrentUid = root.TryGetProperty("CurrentUid", out JsonElement current) ? current.GetString() ?? "" : "";
-            foreach (JsonElement element in accounts.EnumerateArray())
-            {
-                StoredAccount? account = ReadStoredAccount(element);
-                if (account is not null)
-                {
-                    stored.Accounts.Add(account);
-                }
-            }
-        }
-        return stored;
-    }
 
-
-    private static StoredAccount? ReadStoredAccount(JsonElement element)
-    {
-        if (element.ValueKind is not JsonValueKind.Object)
-        {
-            return null;
-        }
-        string gameBiz = GetString(element, "GameBiz");
-        string uid = GetString(element, "Uid");
-        string token = GetString(element, "LoginToken");
-        if (string.IsNullOrWhiteSpace(gameBiz) || string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(token))
-        {
-            return null;
-        }
-        return new StoredAccount
-        {
-            GameBiz = gameBiz,
-            Uid = uid,
-            NickName = GetString(element, "NickName"),
-            ServerName = GetString(element, "ServerName"),
-            LoginToken = token,
-        };
-    }
-
-
-    private void WriteStoredAccounts(StoredAccounts accounts)
-    {
-        string path = AccountFilePath;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(accounts, JsonOptions), new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
-    }
-
-
-    private sealed class StoredAccounts
-    {
-        public List<StoredAccount> Accounts { get; set; } = [];
-
-        public string CurrentUid { get; set; } = "";
-    }
-
-
-    private sealed class StoredAccount
-    {
-        public string GameBiz { get; set; } = "";
-
-        public string Uid { get; set; } = "";
-
-        public string NickName { get; set; } = "";
-
-        public string ServerName { get; set; } = "";
-
-        public string LoginToken { get; set; } = "";
-    }
 }
 
 

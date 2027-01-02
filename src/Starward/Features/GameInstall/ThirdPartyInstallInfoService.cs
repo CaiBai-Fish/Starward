@@ -4,6 +4,7 @@ using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
 using Starward.Core.SilverPalace;
+using Starward.Core.WutheringWaves;
 using Starward.Core.Yostar;
 using Starward.GameInstall.SilverPalace;
 using System;
@@ -35,7 +36,7 @@ public class ThirdPartyInstallInfoService
     /// 是否支持由 Starward 安装/更新。蓝原韩服（Nexon）依赖 Nexon 账号与 NGM，
     /// 不提供匿名公开清单，因此仅支持本地识别与启动，不计入安装渠道。
     /// </summary>
-    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_jp" or "arknights_global" or "silverpalace_cn" or "silverpalace_global";
+    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_jp" or "arknights_global" or "silverpalace_cn" or "silverpalace_global" or "kirara_cn" or "kirara_global";
 
 
     /// <summary>
@@ -52,6 +53,7 @@ public class ThirdPartyInstallInfoService
             "arknights_global" or "azurpromilia_jp" => new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
             "silverpalace_cn" => new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
             "silverpalace_global" => new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
+            "kirara_cn" or "kirara_global" => new LauncherConfig("kuro-games", 1, 1, ServerRegion.miHoYo),
             _ => null,
         };
     }
@@ -71,6 +73,7 @@ public class ThirdPartyInstallInfoService
             "azurpromilia_jp" => "AzurPromiliaJP.exe",
             "silverpalace_cn" => "SilverPalaceClient.exe",
             "silverpalace_global" => "SilverPalaceClient.exe",
+            "kirara_cn" or "kirara_global" => WutheringWavesGame.ExecutableName,
             _ => null,
         };
         if (exeName is null)
@@ -86,6 +89,7 @@ public class ThirdPartyInstallInfoService
             "azurpromilia_jp" => "AZUPRO_JP",
             "silverpalace_cn" => "Silver Palace",
             "silverpalace_global" => "Silver Palace",
+            "kirara_cn" or "kirara_global" => WutheringWavesGame.GameDirectoryName,
             _ => "Game",
         };
         return Task.FromResult<GameConfig?>(new GameConfig
@@ -194,6 +198,57 @@ public class ThirdPartyInstallInfoService
                                 Size = file.Size,
                                 DecompressedSize = file.Size,
                             }).ToList(),
+                            AudioPackages = [],
+                            ResListUrl = "",
+                        },
+                        Patches = [],
+                    },
+                };
+            }
+            if (WutheringWavesGame.IsWutheringWaves(gameId.GameBiz))
+            {
+                using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All })
+                {
+                    Timeout = TimeSpan.FromMinutes(2),
+                };
+                WutheringWavesLauncherIndex index = await WutheringWavesManifestClient.GetLauncherIndexAsync(http, gameId.GameBiz, cancellation);
+                string version = index.ResourcePacks.TryGetValue("common", out WutheringWavesResourcePack? commonPack) ? commonPack.Version : "";
+                if (string.IsNullOrWhiteSpace(version))
+                {
+                    return null;
+                }
+                List<GamePackageFile> files = [];
+                foreach (string packName in WutheringWavesGame.GetBundlePacks(index, WutheringWavesGame.DefaultResourceTier))
+                {
+                    (WutheringWavesResourcePack pack, WutheringWavesManifest manifest, string cdnBase) = await WutheringWavesManifestClient.GetManifestAsync(http, index, packName, cancellation);
+                    foreach (WutheringWavesManifestFile file in manifest.Resource)
+                    {
+                        if (string.IsNullOrWhiteSpace(file.Dest) || file.Size < 0 || string.IsNullOrWhiteSpace(file.Md5))
+                        {
+                            continue;
+                        }
+                        files.Add(new GamePackageFile
+                        {
+                            Url = WutheringWavesManifestClient.GetFileUrl(cdnBase, pack, file),
+                            MD5 = file.Md5.ToLowerInvariant(),
+                            Size = file.Size,
+                            DecompressedSize = file.Size,
+                        });
+                    }
+                }
+                if (files.Count == 0)
+                {
+                    return null;
+                }
+                return new GamePackage
+                {
+                    GameId = gameId,
+                    Main = new GamePackageVersion
+                    {
+                        Major = new GamePackageResource
+                        {
+                            Version = version,
+                            GamePackages = files,
                             AudioPackages = [],
                             ResListUrl = "",
                         },

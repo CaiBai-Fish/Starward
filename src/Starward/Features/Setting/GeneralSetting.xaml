@@ -85,7 +85,7 @@
                       Margin="0,8,0,0"
                       Padding="18.5,0,0,0"
                       BorderThickness="0"
-                      CornerRadius="8"
+                      CornerRadius="8,18,18,8"
                       SelectionChanged="ComboBox_GameStartAction_SelectionChanged">
                 <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_DoNothing}" />
                 <ComboBoxItem Content="{x:Bind lang:Lang.ExperienceSettingPage_MinimizeToTaskbar}" />

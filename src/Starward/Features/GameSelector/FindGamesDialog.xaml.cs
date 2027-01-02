@@ -7,6 +7,7 @@ using Microsoft.Win32;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
+using Starward.Core.WutheringWaves;
 using Starward.GameInstall;
 using Starward.GameInstall.Model;
 using Starward.GameInstall.Service;
@@ -432,6 +433,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             "silverpalace_cn" or "silverpalace_global" => "SilverPalaceClient-Win64-Shipping.exe",
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
+            "kirara_cn" or "kirara_global" => WutheringWavesGame.ExecutableName,
             _ => "",
         };
         return new GameConfig
@@ -463,7 +465,102 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             string path = Path.Combine(systemRoot, "Nexon", "AzurPromilia");
             return Directory.Exists(path) ? path : null;
         }
+        if (WutheringWavesGame.IsWutheringWaves(gameInfo.GameBiz.Value))
+        {
+            return FindWutheringWavesInstallPath(gameInfo.GameBiz.Value);
+        }
         return null;
+    }
+
+
+    private static readonly (RegistryHive Hive, RegistryView View, string SubKey, string Channel)[] WutheringWavesUninstallKeys =
+    [
+        (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves", "cn"),
+        (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves Overseas", "global"),
+        (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves", "cn"),
+        (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves Overseas", "global"),
+        (RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves", "cn"),
+        (RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves Overseas", "global"),
+        (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves", "cn"),
+        (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KRInstall Wuthering Waves Overseas", "global"),
+    ];
+
+
+    /// <summary>
+    /// 鸣潮官方启动器的安装记录：卸载注册表项 KRInstall Wuthering Waves（国服）与
+    /// KRInstall Wuthering Waves Overseas（国际服）的 InstallPath，以及旧版写入的
+    /// HKCU\Software\Kuro-Game\Wuthering Waves 的 GameInstallPath。
+    /// </summary>
+    private static string? FindWutheringWavesInstallPath(string gameBiz)
+    {
+        string expected = gameBiz == WutheringWavesGame.GlobalGameBiz ? "global" : "cn";
+        try
+        {
+            foreach (var item in WutheringWavesUninstallKeys)
+            {
+                using RegistryKey? baseKey = RegistryKey.OpenBaseKey(item.Hive, item.View);
+                using RegistryKey? key = baseKey.OpenSubKey(item.SubKey);
+                if (key?.GetValue("InstallPath") is not string installPath || string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath))
+                {
+                    continue;
+                }
+                string root = WutheringWavesGame.NormalizeGameRoot(installPath);
+                if (!File.Exists(WutheringWavesGame.GetExecutablePath(root)))
+                {
+                    continue;
+                }
+                string channel = WutheringWavesGame.DetectChannel(root) ?? item.Channel;
+                if (channel == expected)
+                {
+                    return root;
+                }
+            }
+            using RegistryKey? legacyKey = Registry.CurrentUser.OpenSubKey(@"Software\Kuro-Game\Wuthering Waves");
+            if (legacyKey?.GetValue("GameInstallPath") is string legacyPath && !string.IsNullOrWhiteSpace(legacyPath) && Directory.Exists(legacyPath))
+            {
+                string root = WutheringWavesGame.NormalizeGameRoot(legacyPath);
+                if (File.Exists(WutheringWavesGame.GetExecutablePath(root))
+                    && (WutheringWavesGame.DetectChannel(root) ?? "cn") == expected)
+                {
+                    return root;
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
+
+    /// <summary>
+    /// 判断目录内的 Client-Win64-Shipping.exe 是否为鸣潮，并识别其渠道。
+    /// 该 exe 名称在 UE 游戏中很常见，必须同时具备启动器配置、库洛 SDK 目录或注册表记录之一。
+    /// </summary>
+    private static bool TryGetWutheringWavesChannel(string dir, out string channel)
+    {
+        channel = "";
+        try
+        {
+            string root = WutheringWavesGame.NormalizeGameRoot(dir);
+            string? detected = WutheringWavesGame.DetectChannel(root);
+            if (detected is not null)
+            {
+                channel = detected;
+                return true;
+            }
+            foreach (var item in WutheringWavesUninstallKeys)
+            {
+                using RegistryKey? baseKey = RegistryKey.OpenBaseKey(item.Hive, item.View);
+                using RegistryKey? key = baseKey.OpenSubKey(item.SubKey);
+                if (key?.GetValue("InstallPath") is string installPath && Directory.Exists(installPath)
+                    && string.Equals(WutheringWavesGame.NormalizeGameRoot(installPath), root, StringComparison.OrdinalIgnoreCase))
+                {
+                    channel = item.Channel;
+                    return true;
+                }
+            }
+        }
+        catch { }
+        return false;
     }
 
 
@@ -507,6 +604,19 @@ public sealed partial class FindGamesDialog : ContentDialogBase
         }
         try
         {
+            if (WutheringWavesGame.IsWutheringWaves(model.GameInfo.GameBiz.Value))
+            {
+                if (!TryGetWutheringWavesChannel(dir, out string channel))
+                {
+                    return false;
+                }
+                return model.GameInfo.GameBiz.Value switch
+                {
+                    WutheringWavesGame.ChinaGameBiz => channel is "cn",
+                    WutheringWavesGame.GlobalGameBiz => channel is "global",
+                    _ => false,
+                };
+            }
             if (model.GameInfo.GameBiz.Value is "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_kr")
             {
                 string fullPath = Path.GetFullPath(dir);
@@ -686,6 +796,10 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             {
                 return info.Parent!.Parent!.Parent?.FullName ?? dir;
             }
+        }
+        if (WutheringWavesGame.IsWutheringWaves(model.GameInfo.GameBiz.Value))
+        {
+            return WutheringWavesGame.NormalizeGameRoot(dir);
         }
         return dir;
     }

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -53,6 +53,23 @@ public sealed partial class StartGameButton : UserControl
     public bool GameStateIsInstalling => GameState is GameState.Installing;
 
 
+    /// <summary>
+    /// 第三方渠道中不提供 Starward 安装/更新的游戏（如鸣潮、蓝原韩服），未定位到游戏时按钮显示「定位游戏」。
+    /// </summary>
+    public bool LocateGameOnInstall
+    {
+        get => field;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(StartGameButtonText));
+                OnPropertyChanged(nameof(GameActionAccessibilityText));
+            }
+        }
+    }
+
+
     public bool IsAccentColorBackgroundVisible => Button_GameAction.IsEnabled && GameState is not GameState.Installing;
 
 
@@ -63,7 +80,7 @@ public sealed partial class StartGameButton : UserControl
     {
         GameState.StartGame => Lang.LauncherPage_StartGame,
         GameState.GameIsRunning => RunningGameTime ?? Lang.LauncherPage_GameIsRunning,
-        GameState.InstallGame => Lang.LauncherPage_InstallGame,
+        GameState.InstallGame => LocateGameOnInstall ? Lang.InstallGameDialog_LocateGame : Lang.LauncherPage_InstallGame,
         GameState.UpdateGame => Lang.LauncherPage_UpdateGame,
         GameState.UpdatePlugin => Lang.StartGameButton_UpdatePlugin,
         GameState.Installing => "",

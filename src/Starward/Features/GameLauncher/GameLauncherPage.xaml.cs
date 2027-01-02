@@ -9,6 +9,7 @@ using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
+using Starward.Core.WutheringWaves;
 using Starward.Features.Background;
 using Starward.Features.CloudGame;
 using Starward.Features.GameInstall;
@@ -219,6 +220,12 @@ public sealed partial class GameLauncherPage : PageBase
     /// </summary>
     public bool InstalledLocateGameEnabled => GameState is GameState.InstallGame && !IsInstallPathRemovableTipEnabled;
 
+
+    /// <summary>
+    /// 仅支持本地识别与启动的第三方游戏（鸣潮、蓝原韩服等）不在 Starward 内安装。
+    /// </summary>
+    public bool LocateGameOnInstall => GameLauncherService.IsThirdPartyGameBiz(CurrentGameBiz) && !ThirdPartyInstallInfoService.IsSupported(CurrentGameBiz);
+
     /// <summary>
     /// 预下载按钮是否可用
     /// </summary>
@@ -256,7 +263,7 @@ public sealed partial class GameLauncherPage : PageBase
 
 
     /// <summary>
-    /// 是否显示 DX11 选项（仅终末地）
+    /// 是否显示 DX11 选项（终末地、鸣潮）
     /// </summary>
     private bool _isDX11OptionVisible;
     public bool IsDX11OptionVisible
@@ -301,7 +308,7 @@ public sealed partial class GameLauncherPage : PageBase
 
 
     /// <summary>
-    /// 启用 DX11（仅终末地）
+    /// 启用 DX11（终末地、鸣潮）
     /// </summary>
     private bool _enableDX11;
     public bool EnableDX11
@@ -346,7 +353,7 @@ public sealed partial class GameLauncherPage : PageBase
             if (GameLauncherService.IsThirdPartyGameBiz(CurrentGameId.GameBiz))
             {
                 IsDX12OptionVisible = false;
-                IsDX11OptionVisible = CurrentGameId.GameBiz.Value is "endfield_cn" or "endfield_global";
+                IsDX11OptionVisible = CurrentGameId.GameBiz.Value is "endfield_cn" or "endfield_global" || WutheringWavesGame.IsWutheringWaves(CurrentGameId.GameBiz);
                 if (IsDX11OptionVisible)
                 {
                     _enableDX11 = AppConfig.GetEnableDX11(CurrentGameId) ?? false;
@@ -718,6 +725,11 @@ public sealed partial class GameLauncherPage : PageBase
     {
         try
         {
+            if (LocateGameOnInstall)
+            {
+                await LocateGameAsync();
+                return;
+            }
             if (_gameLauncherService.GetThirdPartyInstallTask(CurrentGameId) is not null || _gameInstallTask is not null)
             {
                 await ChangeGameInstallTaskStateAsync();

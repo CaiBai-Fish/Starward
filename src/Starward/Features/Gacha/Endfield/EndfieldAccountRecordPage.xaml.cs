@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Starward.Features;
+using Starward.Features.GameRecord.DailyNote;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -380,8 +381,12 @@ public sealed partial class EndfieldAccountRecordPage : PageBase
         try
         {
             var progress = new Progress<string>(text => StatusText = text);
-            List<EndfieldGachaAccount> accounts = await _service.AddAccountsFromLoginTokenAsync(
+            List<EndfieldGachaAccount> accounts = await HypergryphAccountSync.SyncFromLoginTokenAsync(
                 loginToken, progress, _syncCancellationTokenSource!.Token);
+            if (accounts.Count == 0)
+            {
+                throw new InvalidOperationException("该鹰角账号下没有可用的终末地角色。");
+            }
             EndfieldGachaAccount account = accounts[0];
             LoadAccounts(account.AccountKey);
             if (syncAccountRecords)

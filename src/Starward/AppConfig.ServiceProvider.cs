@@ -18,6 +18,7 @@ using Starward.Core.Manjuu;
 using Starward.Core.Passport;
 using Starward.Core.SelfQuery;
 using Starward.Core.Yostar;
+using Starward.Core.WutheringWaves;
 using Starward.Features.Background;
 using Starward.Features.Database;
 using Starward.Features.Gacha;
@@ -112,7 +113,8 @@ public static partial class AppConfig
     sc.AddSingleton<ThirdPartyInstallInfoService>();
     sc.AddSingleton<YostarGameInstallService>();
 	sc.AddSingleton<ManjuuGameInstallService>();
-	sc.AddSingleton<SilverPalaceGameInstallService>();
+    sc.AddSingleton<SilverPalaceGameInstallService>();
+    sc.AddSingleton<WutheringWavesGameInstallService>();
         sc.AddSingleton<SetupService>();
 
         sc.AddSingleton<GenshinGachaClient>();
@@ -145,6 +147,7 @@ public static partial class AppConfig
         sc.AddSingleton<GameRecordZZZService>();
         sc.AddSingleton<GameRecordHYGService>();
         sc.AddSingleton<HypergryphDailyNoteService>();
+        sc.AddSingleton<WutheringWavesDailyNoteService>();
         sc.AddSingleton<ArknightsDailyNoteService>();
         sc.AddSingleton<ArknightsRecordService>();
         sc.AddSingleton<WindowsDeviceFpService>();
@@ -174,6 +177,7 @@ public static partial class AppConfig
         sc.AddHttpClient<HypergryphLauncherClient>().ConfigStarwardHttpClient();
         sc.AddHttpClient<ManjuuLauncherClient>().ConfigStarwardHttpClient();
         sc.AddHttpClient<YostarGameClient>().ConfigStarwardHttpClient();
+        sc.AddHttpClient<WutheringWavesDailyNoteClient>().ConfigStarwardHttpClient();
     }
 
 

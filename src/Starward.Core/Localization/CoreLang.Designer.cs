@@ -302,6 +302,14 @@ namespace Starward.Core.Localization {
                 return ResourceManager.GetString("Game_PetitPlanet", resourceCulture);
             }
         }
+        /// <summary>
+        ///   查找类似 Wuthering Waves 的本地化字符串。
+        /// </summary>
+        public static string Game_WutheringWaves {
+            get {
+                return ResourceManager.GetString("Game_WutheringWaves", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   查找类似 Bilibili 的本地化字符串。

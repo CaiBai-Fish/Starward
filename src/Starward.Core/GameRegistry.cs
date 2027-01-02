@@ -47,6 +47,10 @@ public class GameRegistry
 
     public const string GamePath_hyg_cn = @"HKEY_CURRENT_USER\Software\miHoYo\星布谷地";
 
+    // 库洛游戏：官方启动器写入的游戏配置（旧版 / 兼容回退）
+    public const string GamePath_kirara_cn = @"HKEY_CURRENT_USER\Software\Kuro-Game\Wuthering Waves";
+    public const string GamePath_kirara_global = @"HKEY_CURRENT_USER\Software\Kuro-Game\Wuthering Waves";
+
 
 
     // Launcher Config

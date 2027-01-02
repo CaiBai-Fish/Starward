@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using Starward.Core;
+using Starward.Core.WutheringWaves;
 using Starward.Features.GameLauncher;
 using Starward.GameInstall;
 using Starward.Helpers;
@@ -286,6 +287,7 @@ public sealed partial class ScreenshotPage : PageBase
             "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LSXY_PHOTO"),
             "arknights_cn" or "arknights_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Arknights_Screenshots"),
             "silverpalace_cn" or "silverpalace_global" => GetSilverPalaceScreenshotFolder(),
+            "kirara_cn" or "kirara_global" => GetWutheringWavesScreenshotFolder(),
             _ => null,
         };
     }
@@ -309,6 +311,44 @@ public sealed partial class ScreenshotPage : PageBase
             candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SilverPalace", "Saved", "Screenshots", "Windows"));
             candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SilverPalace"));
             candidates.Add(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Silver Palace"));
+            string? existing = candidates.FirstOrDefault(Directory.Exists);
+            if (existing is not null)
+            {
+                return existing;
+            }
+            if (!string.IsNullOrWhiteSpace(installPath))
+            {
+                string created = candidates[0];
+                Directory.CreateDirectory(created);
+                return created;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+
+    /// <summary>
+    /// 《鸣潮》：游戏内截图保存在 &lt;游戏根目录&gt;\Client\Saved\ScreenShot
+    /// （旧版本或部分客户端写作 Screenshots）。依次探测安装目录与用户目录，均不存在时在游戏根目录创建默认路径。
+    /// </summary>
+    private string? GetWutheringWavesScreenshotFolder()
+    {
+        try
+        {
+            string? installPath = GameLauncherService.GetGameInstallPath(CurrentGameId);
+            List<string> candidates = [];
+            if (!string.IsNullOrWhiteSpace(installPath))
+            {
+                string gameRoot = WutheringWavesGame.NormalizeGameRoot(installPath);
+                candidates.Add(Path.Join(gameRoot, "Client", "Saved", "ScreenShot"));
+                candidates.Add(Path.Join(gameRoot, "Client", "Saved", "Screenshots"));
+                candidates.Add(Path.Join(installPath, "Wuthering Waves Game", "Client", "Saved", "ScreenShot"));
+                candidates.Add(Path.Join(installPath, "Wuthering Waves Game", "Client", "Saved", "Screenshots"));
+            }
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            candidates.Add(Path.Join(localAppData, "Wuthering Waves", "Saved", "ScreenShot"));
+            candidates.Add(Path.Join(localAppData, "Wuthering Waves", "Saved", "Screenshots"));
             string? existing = candidates.FirstOrDefault(Directory.Exists);
             if (existing is not null)
             {

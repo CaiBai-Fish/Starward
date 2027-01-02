@@ -1,9 +1,10 @@
-﻿global using Starward.Language;
+global using Starward.Language;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Windows.AppLifecycle;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Features.GameLauncher;
+using Starward.Features.GameRecord.DailyNote;
 using Starward.Features.RPC;
 using Starward.Features.UrlProtocol;
 using Starward.Helpers.EndfieldLaunch;
@@ -42,6 +43,11 @@ public static class Program
 
         global::WinRT.ComWrappersSupport.InitializeComWrappers();
         AppConfig.CheckEnviroment();
+        if (AppConfig.UserDataFolder is not null)
+        {
+            // 把旧版分散在 JSON / EndfieldGachaAuth 中的鹰角账号无损迁移到唯一的 SQLite 存储。
+            HypergryphAccountStore.EnsureMigrated();
+        }
         HandleStartupAsync(args).GetAwaiter().GetResult();
 
         global::Microsoft.UI.Xaml.Application.Start((p) =>

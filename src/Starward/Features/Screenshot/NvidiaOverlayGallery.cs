@@ -146,6 +146,9 @@ internal static class NvidiaOverlayGallery
                     case "silverpalace_cn" or "silverpalace_global":
                         yield return "Silver Palace";
                         break;
+                    case "kirara_cn" or "kirara_global":
+                        yield return "Wuthering Waves";
+                        break;
                 }
                 break;
         }

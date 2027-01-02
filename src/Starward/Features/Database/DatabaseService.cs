@@ -243,6 +243,8 @@ internal static class DatabaseService
                            WHEN 'arknights_global'   THEN 'yostar-en'
                            WHEN 'silverpalace_cn'    THEN 'elementa-cn'
                            WHEN 'silverpalace_global' THEN 'elementa-cn'
+                           WHEN 'kirara_cn'          THEN 'kuro-games'
+                           WHEN 'kirara_global'      THEN 'kuro-games'
                            WHEN 'hyg_cn'             THEN 'hypergryph-cn'
                            ELSE 'jGHBHlcOq1'
                        END,
@@ -471,6 +473,8 @@ internal static class DatabaseService
         Sql_v24,
         Sql_v25,
         Sql_v26,
+        Sql_v27,
+        Sql_v28,
     ];
 
 
@@ -1474,6 +1478,55 @@ internal static class DatabaseService
         );
 
         PRAGMA USER_VERSION = 26;
+        COMMIT TRANSACTION;
+        """;
+
+    private const string Sql_v27 = """
+        BEGIN TRANSACTION;
+
+        CREATE TABLE IF NOT EXISTS HypergryphPassport
+        (
+            PassportId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            TokenHash  TEXT    NOT NULL UNIQUE,
+            LoginToken BLOB    NOT NULL,
+            UpdateTime TEXT    NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS HypergryphGameBinding
+        (
+            PassportId INTEGER NOT NULL,
+            GameBiz    TEXT    NOT NULL,
+            Uid        TEXT    NOT NULL,
+            NickName   TEXT,
+            ServerName TEXT,
+            PRIMARY KEY (PassportId, GameBiz, Uid)
+        );
+        CREATE INDEX IF NOT EXISTS IX_HypergryphGameBinding_GameBiz_Uid ON HypergryphGameBinding (GameBiz, Uid);
+
+        CREATE TABLE IF NOT EXISTS HypergryphSelection
+        (
+            Module TEXT NOT NULL PRIMARY KEY,
+            Uid    TEXT NOT NULL
+        );
+
+        PRAGMA USER_VERSION = 27;
+        COMMIT TRANSACTION;
+        """;
+
+    private const string Sql_v28 = """
+        BEGIN TRANSACTION;
+
+        CREATE TABLE IF NOT EXISTS HypergryphLegacyAccount
+        (
+            Id          INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            Source      TEXT    NOT NULL,
+            Uid         TEXT,
+            Payload     TEXT    NOT NULL,
+            Reason      TEXT,
+            CreatedTime TEXT    NOT NULL
+        );
+
+        PRAGMA USER_VERSION = 28;
         COMMIT TRANSACTION;
         """;
 

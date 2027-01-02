@@ -53,7 +53,9 @@
 
 
         <Button.Flyout>
-            <Flyout Placement="LeftEdgeAlignedTop">
+            <Flyout x:Name="Flyout_DailyNote"
+                    Opening="Flyout_DailyNote_Opening"
+                    Placement="LeftEdgeAlignedTop">
                 <Grid MinWidth="160">
                     <Grid.RowDefinitions>
                         <RowDefinition />

@@ -5,7 +5,7 @@ English | [简体中文](./docs/README.zh-CN.md)
 
 > **Starward** comes from the slogan of Star Rail: May This Journey Lead Us **Starward**. Starward-N keeps that name and continues the journey.
 
-Starward-N is an open-source third-party game launcher based on [Scighost/Starward](https://github.com/Scighost/Starward). It manages installation, launching, updating, and account records for games from miHoYo, Hypergryph, Manjuu, and Yostar in a single window. In addition to the launcher basics, it includes:
+Starward-N is an open-source third-party game launcher based on [Scighost/Starward](https://github.com/Scighost/Starward). It manages installation, launching, updating, and account records for games from miHoYo, Hypergryph, Manjuu, Yostar, and Kuro Games in a single window. In addition to the launcher basics, it includes:
 
 -  Record game time
 -  Switch game accounts

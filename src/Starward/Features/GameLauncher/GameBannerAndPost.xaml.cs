@@ -10,6 +10,7 @@ using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
 using Starward.Core.SilverPalace;
+using Starward.Core.WutheringWaves;
 using Starward.Core.Yostar;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
@@ -210,6 +211,10 @@ public sealed partial class GameBannerAndPost : UserControl
                 // Nexon 韩服仅支持本地识别与启动，不请求其他渠道的公告接口。
                 ShowBannerAndPost = false;
                 return;
+            }
+            else if (WutheringWavesGame.IsWutheringWaves(CurrentGameId.GameBiz))
+            {
+                content = await GetWutheringWavesContentAsync();
             }
             else
             {
@@ -541,6 +546,91 @@ public sealed partial class GameBannerAndPost : UserControl
         {
             GameId = CurrentGameId,
             Language = "en",
+            Banners = banners,
+            Posts = posts,
+            SocialMediaList = [],
+        };
+    }
+
+
+    /// <summary>
+    /// 《鸣潮》官方启动器公告与轮播：guidance 下的公告/活动/资讯分组与 slideshow。
+    /// </summary>
+    private async Task<GameContent?> GetWutheringWavesContentAsync()
+    {
+        using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+        };
+        WutheringWavesInformation? information = await WutheringWavesContentClient.GetInformationAsync(http, CurrentGameId.GameBiz, CancellationToken.None);
+        if (information is null)
+        {
+            return null;
+        }
+        List<GameBanner> banners = [];
+        foreach (WutheringWavesSlide slide in information.Slideshow.Take(20))
+        {
+            string image = slide.Url?.Trim() ?? "";
+            if (!WutheringWavesContentClient.IsAllowedImageUrl(image))
+            {
+                continue;
+            }
+            string link = slide.JumpUrl?.Trim() ?? "";
+            banners.Add(new GameBanner
+            {
+                Id = banners.Count.ToString(),
+                Image = new GameImage
+                {
+                    Url = image,
+                    Link = WutheringWavesContentClient.IsAllowedLink(link) ? link : "",
+                },
+            });
+        }
+        List<GamePost> posts = [];
+        if (information.Guidance is WutheringWavesGuidance guidance)
+        {
+            (string? Group, string Type)[] groups =
+            [
+                (nameof(guidance.Notice), GamePostType.POST_TYPE_ANNOUNCE),
+                (nameof(guidance.Activity), GamePostType.POST_TYPE_ACTIVITY),
+                (nameof(guidance.News), GamePostType.POST_TYPE_INFO),
+            ];
+            foreach ((string? groupName, string type) in groups)
+            {
+                WutheringWavesGuidanceGroup? group = groupName switch
+                {
+                    nameof(guidance.Notice) => guidance.Notice,
+                    nameof(guidance.Activity) => guidance.Activity,
+                    nameof(guidance.News) => guidance.News,
+                    _ => null,
+                };
+                if (group is null || group.FunctionSwitch != 1)
+                {
+                    continue;
+                }
+                foreach (WutheringWavesGuidanceItem item in group.Contents.Take(32))
+                {
+                    string title = item.Content?.Trim() ?? "";
+                    string link = item.JumpUrl?.Trim() ?? "";
+                    if (string.IsNullOrWhiteSpace(title) || !WutheringWavesContentClient.IsAllowedLink(link))
+                    {
+                        continue;
+                    }
+                    posts.Add(new GamePost
+                    {
+                        Id = $"kuro-{posts.Count}",
+                        Type = type,
+                        Title = title,
+                        Link = link,
+                        Date = item.Time?.Trim() ?? "",
+                    });
+                }
+            }
+        }
+        return new GameContent
+        {
+            GameId = CurrentGameId,
+            Language = "zh-Hans",
             Banners = banners,
             Posts = posts,
             SocialMediaList = [],

@@ -87,31 +87,15 @@ public sealed class ArknightsDailyNoteService
 
     private const string BrowserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.6422.112 Safari/537.36";
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
     private readonly ILogger<ArknightsDailyNoteService> _logger;
 
     private readonly HttpClient _httpClient;
 
-    private readonly HypergryphDailyNoteService _hypergryphDailyNoteService;
 
-
-    public ArknightsDailyNoteService(ILogger<ArknightsDailyNoteService> logger, HttpClient httpClient,
-        HypergryphDailyNoteService hypergryphDailyNoteService)
+    public ArknightsDailyNoteService(ILogger<ArknightsDailyNoteService> logger, HttpClient httpClient)
     {
         _logger = logger;
         _httpClient = httpClient;
-        _hypergryphDailyNoteService = hypergryphDailyNoteService;
-    }
-
-
-    private static string AccountFilePath
-    {
-        get
-        {
-            string folder = AppConfig.UserDataFolder ?? AppContext.BaseDirectory;
-            return Path.Combine(folder, "ArknightsAccount.json");
-        }
     }
 
 
@@ -134,56 +118,25 @@ public sealed class ArknightsDailyNoteService
         List<ArknightsAccount> accounts = [];
         try
         {
-            StoredArknightsAccounts stored = ReadStoredAccounts();
-            currentUid = stored.CurrentUid;
-            foreach (StoredArknightsAccount item in stored.Accounts)
+            accounts = HypergryphAccountStore.GetBindings("arknights_cn")
+                .Select(x => new ArknightsAccount
+                {
+                    Uid = x.Uid,
+                    NickName = x.NickName,
+                    ServerName = x.ServerName,
+                    LoginToken = x.LoginToken,
+                })
+                .ToList();
+            string selectedUid = HypergryphAccountStore.GetSelection("arknights");
+            if (!accounts.Any(x => x.Uid == selectedUid))
             {
-                if (string.IsNullOrWhiteSpace(item.Uid) || string.IsNullOrWhiteSpace(item.LoginToken))
-                {
-                    continue;
-                }
-                try
-                {
-                    string token = EndfieldTokenProtector.Unprotect(Convert.FromBase64String(item.LoginToken));
-                    accounts.Add(new ArknightsAccount
-                    {
-                        Uid = item.Uid,
-                        NickName = item.NickName,
-                        ServerName = item.ServerName,
-                        LoginToken = token,
-                    });
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Decrypt saved Arknights account {Uid} failed.", item.Uid);
-                }
+                selectedUid = accounts.FirstOrDefault()?.Uid ?? "";
             }
+            currentUid = selectedUid;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Read saved Arknights accounts failed.");
-        }
-        if (accounts.Count == 0)
-        {
-            // 复用已登录的鹰角通行证（森空岛）账号，避免重复登录。
-            try
-            {
-                HypergryphAccount? passport = _hypergryphDailyNoteService.GetAccount("arknights_cn");
-                if (passport is not null && !string.IsNullOrWhiteSpace(passport.LoginToken))
-                {
-                    accounts.Add(new ArknightsAccount
-                    {
-                        Uid = passport.Uid,
-                        NickName = passport.NickName,
-                        ServerName = passport.ServerName,
-                        LoginToken = passport.LoginToken,
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Read Hypergryph passport account failed.");
-            }
         }
         return accounts;
     }
@@ -195,11 +148,9 @@ public sealed class ArknightsDailyNoteService
         {
             return;
         }
-        StoredArknightsAccounts stored = ReadStoredAccounts();
-        if (stored.Accounts.Any(x => x.Uid == uid))
+        if (GetAccounts().Any(x => x.Uid == uid))
         {
-            stored.CurrentUid = uid;
-            WriteStoredAccounts(stored);
+            HypergryphAccountStore.SetSelection("arknights", uid);
         }
     }
 
@@ -210,87 +161,7 @@ public sealed class ArknightsDailyNoteService
         {
             return;
         }
-        StoredArknightsAccounts stored = ReadStoredAccounts();
-        int index = stored.Accounts.FindIndex(x => x.Uid == uid);
-        if (index >= 0)
-        {
-            stored.Accounts.RemoveAt(index);
-            if (stored.CurrentUid == uid)
-            {
-                stored.CurrentUid = stored.Accounts.FirstOrDefault()?.Uid ?? "";
-            }
-            WriteStoredAccounts(stored);
-        }
-    }
-
-
-    private StoredArknightsAccounts ReadStoredAccounts()
-    {
-        string path = AccountFilePath;
-        if (!File.Exists(path))
-        {
-            return new StoredArknightsAccounts();
-        }
-        string json = File.ReadAllText(path);
-        using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
-        StoredArknightsAccounts stored = new();
-        if (root.ValueKind is JsonValueKind.Object
-            && root.TryGetProperty("Accounts", out JsonElement accounts)
-            && accounts.ValueKind is JsonValueKind.Array)
-        {
-            stored.CurrentUid = root.TryGetProperty("CurrentUid", out JsonElement current) ? current.GetString() ?? "" : "";
-            foreach (JsonElement element in accounts.EnumerateArray())
-            {
-                StoredArknightsAccount? account = ReadStoredAccount(element);
-                if (account is not null)
-                {
-                    stored.Accounts.Add(account);
-                }
-            }
-        }
-        else
-        {
-            StoredArknightsAccount? account = ReadStoredAccount(root);
-            if (account is not null)
-            {
-                stored.Accounts.Add(account);
-                stored.CurrentUid = account.Uid;
-            }
-        }
-        return stored;
-    }
-
-
-    private static StoredArknightsAccount? ReadStoredAccount(JsonElement element)
-    {
-        if (element.ValueKind is not JsonValueKind.Object)
-        {
-            return null;
-        }
-        string uid = element.TryGetProperty("Uid", out JsonElement uidElement) ? uidElement.GetString() ?? "" : "";
-        string token = element.TryGetProperty("LoginToken", out JsonElement tokenElement) ? tokenElement.GetString() ?? "" : "";
-        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(token))
-        {
-            return null;
-        }
-        return new StoredArknightsAccount
-        {
-            Uid = uid,
-            NickName = element.TryGetProperty("NickName", out JsonElement nickname) ? nickname.GetString() ?? "" : "",
-            ServerName = element.TryGetProperty("ServerName", out JsonElement server) ? server.GetString() ?? "" : "",
-            LoginToken = token,
-        };
-    }
-
-
-    private void WriteStoredAccounts(StoredArknightsAccounts accounts)
-    {
-        string path = AccountFilePath;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(accounts, JsonOptions), new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
+        HypergryphAccountStore.RemoveBinding("arknights_cn", uid);
     }
 
 
@@ -343,27 +214,8 @@ public sealed class ArknightsDailyNoteService
         {
             throw new InvalidOperationException("该鹰角账号未绑定明日方舟角色。");
         }
-        StoredArknightsAccounts stored = ReadStoredAccounts();
-        StoredArknightsAccount? existing = stored.Accounts.FirstOrDefault(x => x.Uid == account.Uid);
-        string protectedToken = Convert.ToBase64String(EndfieldTokenProtector.Protect(loginToken));
-        if (existing is null)
-        {
-            stored.Accounts.Add(new StoredArknightsAccount
-            {
-                Uid = account.Uid,
-                NickName = account.NickName,
-                ServerName = account.ServerName,
-                LoginToken = protectedToken,
-            });
-        }
-        else
-        {
-            existing.NickName = account.NickName;
-            existing.ServerName = account.ServerName;
-            existing.LoginToken = protectedToken;
-        }
-        stored.CurrentUid = account.Uid;
-        WriteStoredAccounts(stored);
+        HypergryphAccountStore.SaveBindings(loginToken, [new HypergryphBindingInput("arknights_cn", account.Uid, account.NickName, account.ServerName)]);
+        HypergryphAccountStore.SetSelection("arknights", account.Uid);
         return account;
     }
 
@@ -516,25 +368,4 @@ public sealed class ArknightsDailyNoteService
         }
         return defaultValue;
     }
-
-
-    private sealed class StoredArknightsAccount
-    {
-        public string Uid { get; set; } = "";
-
-        public string NickName { get; set; } = "";
-
-        public string ServerName { get; set; } = "";
-
-        public string LoginToken { get; set; } = "";
-    }
-
-
-    private sealed class StoredArknightsAccounts
-    {
-        public string CurrentUid { get; set; } = "";
-
-        public List<StoredArknightsAccount> Accounts { get; set; } = [];
-    }
-
 }

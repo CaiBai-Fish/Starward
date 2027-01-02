@@ -1,6 +1,7 @@
 using Dapper;
 using Microsoft.Extensions.Logging;
 using Starward.Features.Database;
+using Starward.Features.GameRecord.DailyNote;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -81,9 +82,7 @@ internal sealed partial class EndfieldGachaService
 
     public bool HasSavedLoginToken(string accountKey)
     {
-        using var connection = DatabaseService.CreateConnection();
-        return connection.QueryFirst<int>(
-            "SELECT COUNT(*) FROM EndfieldGachaAuth WHERE AccountKey = @accountKey;", new { accountKey }) > 0;
+        return HypergryphAccountStore.HasSavedLoginTokenForEndfieldAccount(accountKey);
     }
 
     public async Task<List<EndfieldGachaAccount>> AddAccountsFromCookieAsync(string cookie,
@@ -102,7 +101,7 @@ internal sealed partial class EndfieldGachaService
     }
 
 
-    private static string ExtractLoginToken(string cookie)
+    internal static string ExtractLoginToken(string cookie)
     {
         foreach (string segment in cookie.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -263,57 +262,14 @@ internal sealed partial class EndfieldGachaService
 
     private void SaveAccountsAndLoginToken(List<EndfieldGachaAccount> accounts, string loginToken)
     {
-        byte[] protectedToken = EndfieldTokenProtector.Protect(loginToken);
-        using var connection = DatabaseService.CreateConnection();
-        using var transaction = connection.BeginTransaction();
-        foreach (EndfieldGachaAccount account in accounts)
-        {
-            connection.Execute(
-                """
-                INSERT INTO EndfieldGachaAccount
-                (AccountKey, Uid, RoleId, RoleName, ServerId, ServerName, LastSyncTime)
-                VALUES (@AccountKey, @Uid, @RoleId, @RoleName, @ServerId, @ServerName, @LastSyncTime)
-                ON CONFLICT(AccountKey) DO UPDATE SET
-                    Uid = excluded.Uid,
-                    RoleId = excluded.RoleId,
-                    RoleName = excluded.RoleName,
-                    ServerId = excluded.ServerId,
-                    ServerName = excluded.ServerName;
-                """, account, transaction);
-            connection.Execute(
-                """
-                INSERT INTO EndfieldGachaAuth (AccountKey, LoginToken, UpdateTime)
-                VALUES (@AccountKey, @LoginToken, @UpdateTime)
-                ON CONFLICT(AccountKey) DO UPDATE SET
-                    LoginToken = excluded.LoginToken,
-                    UpdateTime = excluded.UpdateTime;
-                """, new
-                {
-                    account.AccountKey,
-                    LoginToken = protectedToken,
-                    UpdateTime = DateTimeOffset.Now,
-                }, transaction);
-        }
-        transaction.Commit();
+        // 通行证 Token 只保存在 HypergryphPassport（SQLite），EndfieldGachaAccount 仅保留账号与角色信息。
+        HypergryphAccountStore.SaveEndfieldAccounts(accounts, loginToken);
     }
 
     internal string GetSavedLoginToken(string accountKey)
     {
-        using var connection = DatabaseService.CreateConnection();
-        byte[]? protectedToken = connection.QueryFirstOrDefault<byte[]>(
-            "SELECT LoginToken FROM EndfieldGachaAuth WHERE AccountKey = @accountKey;", new { accountKey });
-        if (protectedToken is null || protectedToken.Length == 0)
-        {
-            throw new InvalidOperationException("此角色尚未登录鹰角账号，请重新登录后同步。");
-        }
-        try
-        {
-            return EndfieldTokenProtector.Unprotect(protectedToken);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("已保存的鹰角账号登录信息无法读取，请重新登录。", ex);
-        }
+        return HypergryphAccountStore.GetSavedLoginTokenForEndfieldAccount(accountKey)
+               ?? throw new InvalidOperationException("此角色尚未登录鹰角账号，请重新登录后同步。");
     }
 
     private async Task<string> GetOAuthTokenAsync(string loginToken, CancellationToken cancellationToken)

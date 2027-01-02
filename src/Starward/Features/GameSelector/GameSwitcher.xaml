@@ -60,6 +60,7 @@
                           Translation="0,0,8">
                         <sc:CachedImage Width="40"
                                         Height="40"
+                                        CornerRadius="8"
                                         Source="{x:Bind GameIcon}"
                                         Style="{ThemeResource NoAnimationImageExStyle}" />
                         <sc:CachedImage Width="18"

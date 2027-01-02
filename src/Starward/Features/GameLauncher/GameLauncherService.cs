@@ -8,6 +8,7 @@ using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
 using Starward.Core.SilverPalace;
+using Starward.Core.WutheringWaves;
 using Starward.Core.Yostar;
 using Starward.Features.GameInstall;
 using Starward.Features.GameSelector;
@@ -65,6 +66,9 @@ internal partial class GameLauncherService
 
 
     private readonly SilverPalaceGameInstallService _silverPalaceGameInstallService = AppConfig.GetService<SilverPalaceGameInstallService>();
+
+
+    private readonly WutheringWavesGameInstallService _wutheringWavesGameInstallService = AppConfig.GetService<WutheringWavesGameInstallService>();
 
 
     private readonly ThirdPartyInstallInfoService _thirdPartyInstallInfoService = AppConfig.GetService<ThirdPartyInstallInfoService>();
@@ -322,7 +326,7 @@ internal partial class GameLauncherService
         GameInstallProgress? resumedTask = _thirdPartyInstallTasks.TryGetValue(gameBiz.Value, out GameInstallProgress? paused)
             && paused.State is RunnerState.Paused ? paused : null;
         CancellationTokenSource? cts = null;
-        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "endfield_cn" or "endfield_global" or "arknights_cn" or "silverpalace_cn" or "silverpalace_global")
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "endfield_cn" or "endfield_global" or "arknights_cn" or "silverpalace_cn" or "silverpalace_global" or "kirara_cn" or "kirara_global")
         {
             cts = resumedTask is not null
                 ? new CancellationTokenSource()
@@ -472,6 +476,53 @@ internal partial class GameLauncherService
                 if (silverPalaceProgress.State is not RunnerState.Paused)
                 {
                     _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, silverPalaceProgress));
+                    if (cts is not null)
+                    {
+                        _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
+                    }
+                }
+            }
+            return;
+        }
+
+        if (WutheringWavesGame.IsWutheringWaves(gameBiz))
+        {
+            GameInstallProgress wutheringWavesProgress = resumedTask ?? new()
+            {
+                LauncherConfig = new LauncherConfig("kuro-games", 1, 1, ServerRegion.miHoYo),
+                GameId = new GameId(gameBiz.Value, gameBiz),
+                InstallPath = installPath,
+                Operation = GameInstallOperation.Install,
+                Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                State = RunnerState.Running,
+                Step = RunnerStep.Pending,
+                ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes,
+            };
+            _thirdPartyInstallTasks[gameBiz.Value] = wutheringWavesProgress;
+            try
+            {
+                WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(wutheringWavesProgress));
+                await _wutheringWavesGameInstallService.DownloadAsync(installPath, wutheringWavesProgress, gameBiz, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                wutheringWavesProgress.State = RunnerState.Paused;
+                wutheringWavesProgress.Step = RunnerStep.None;
+                wutheringWavesProgress.NetworkDownloadSpeed = 0;
+                wutheringWavesProgress.RemainTimeSeconds = 0;
+                _logger.LogInformation("Third-party download paused: {biz}", gameBiz.Value);
+            }
+            catch (Exception ex)
+            {
+                wutheringWavesProgress.State = RunnerState.Error;
+                wutheringWavesProgress.ErrorMessage = ex.Message;
+                throw;
+            }
+            finally
+            {
+                if (wutheringWavesProgress.State is not RunnerState.Paused)
+                {
+                    _thirdPartyInstallTasks.TryRemove(new KeyValuePair<string, GameInstallProgress>(gameBiz.Value, wutheringWavesProgress));
                     if (cts is not null)
                     {
                         _thirdPartyInstallCts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(gameBiz.Value, cts));
@@ -745,6 +796,25 @@ internal partial class GameLauncherService
                     }
                 }
             }
+            if (WutheringWavesGame.IsWutheringWaves(gameBiz))
+            {
+                // launcherDownloadConfig.json 顶层 version
+                foreach (string dir in new[] { installPath, Path.Combine(installPath, WutheringWavesGame.GameDirectoryName) })
+                {
+                    string path = Path.Combine(dir, WutheringWavesGame.LauncherConfigFileName);
+                    if (!File.Exists(path))
+                    {
+                        continue;
+                    }
+                    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+                    if (document.RootElement.TryGetProperty("version", out JsonElement version)
+                        && Version.TryParse(version.GetString(), out Version? parsed))
+                    {
+                        return parsed;
+                    }
+                }
+                return null;
+            }
         }
         catch { }
         return null;
@@ -792,6 +862,16 @@ internal partial class GameLauncherService
                     };
                     SilverPalaceRelease release = await new SilverPalaceResources(http, gameId.GameBiz.Value).GetReleaseAsync(cancellation);
                     _ = Version.TryParse(release.Version.Current, out Version? latestVersion);
+                    return (latestVersion, null);
+                }
+                if (WutheringWavesGame.IsWutheringWaves(gameId.GameBiz))
+                {
+                    using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+                    {
+                        Timeout = TimeSpan.FromMinutes(2),
+                    };
+                    WutheringWavesLauncherIndex index = await WutheringWavesManifestClient.GetLauncherIndexAsync(http, gameId.GameBiz, cancellation);
+                    _ = Version.TryParse(index.ResourcePacks.TryGetValue("common", out WutheringWavesResourcePack? commonPack) ? commonPack.Version : null, out Version? latestVersion);
                     return (latestVersion, null);
                 }
             }
@@ -992,6 +1072,7 @@ internal partial class GameLauncherService
             "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_kr" => "AzurPromilia.exe",
             "azurpromilia_jp" => "AzurPromiliaJP.exe",
             "silverpalace_cn" or "silverpalace_global" => "SilverPalaceClient-Win64-Shipping.exe",
+            "kirara_cn" or "kirara_global" => WutheringWavesGame.ExecutableName,
             _ => null,
         };
         return name;
@@ -1002,7 +1083,7 @@ internal partial class GameLauncherService
     /// 占位：是否为第三方渠道游戏。
     /// </summary>
     public static bool IsThirdPartyGameBiz(GameBiz gameBiz) =>
-        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global";
+        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global" or "kirara_cn" or "kirara_global";
 
 
     /// <summary>
@@ -1011,6 +1092,18 @@ internal partial class GameLauncherService
     /// </summary>
     private static string ResolveGameExePath(GameId gameId, string installPath, string exeName)
     {
+        if (WutheringWavesGame.IsWutheringWaves(gameId.GameBiz))
+        {
+            // 官方启动器安装根目录包含 Wuthering Waves Game 子目录；也兼容直接记录游戏根目录
+            foreach (string candidate in WutheringWavesGame.GetExecutableCandidates(installPath))
+            {
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+            return WutheringWavesGame.GetExecutablePath(installPath);
+        }
         if (SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value))
         {
             string nested = Path.Join(installPath, "SilverPalace", "Binaries", "Win64", exeName);
@@ -1162,6 +1255,20 @@ internal partial class GameLauncherService
                     sb.Append(" -force-d3d11");
                 }
                 string? userArgument = AppConfig.GetStartArgument(gameId)?.Trim();
+                if (WutheringWavesGame.IsWutheringWaves(gameId.GameBiz))
+                {
+                    // 鸣潮 3.7+ 需要 -krqlv=<sd|hd|uhd> 声明资源档位；未传入时按已安装档位自动补齐。
+                    if (string.IsNullOrWhiteSpace(userArgument) || !userArgument.Contains("-krqlv", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string tier = WutheringWavesGame.GetInstalledResourceTier(GetGameInstallPath(gameId) ?? "");
+                        sb.Append($" -krqlv={tier}");
+                    }
+                    // 与官方启动器“以 DX11 启动游戏”选项一致，勾选后追加 -dx11。
+                    if (AppConfig.GetEnableDX11(gameId) is true)
+                    {
+                        sb.Append(" -dx11");
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(userArgument))
                 {
                     sb.Append(' ').Append(userArgument);

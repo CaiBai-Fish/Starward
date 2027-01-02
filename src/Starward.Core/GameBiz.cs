@@ -64,6 +64,9 @@ public record struct GameBiz
     public const string azurpromilia_kr = "azurpromilia_kr";
     public const string silverpalace_cn = "silverpalace_cn";
     public const string silverpalace_global = "silverpalace_global";
+    public const string kirara = "kirara";
+    public const string kirara_cn = "kirara_cn";
+    public const string kirara_global = "kirara_global";
 
 
 
@@ -91,7 +94,7 @@ public record struct GameBiz
         hkrpg_cn or hkrpg_global or hkrpg_bilibili => true,
         nap_cn or nap_global or nap_bilibili => true,
         hyg_cn or hyg_global => true,
-        arknights_cn or arknights_global or endfield_cn or endfield_global or azurpromilia_cn or azurpromilia_jp or azurpromilia_global or azurpromilia_kr or silverpalace_cn or silverpalace_global => true,
+        arknights_cn or arknights_global or endfield_cn or endfield_global or azurpromilia_cn or azurpromilia_jp or azurpromilia_global or azurpromilia_kr or silverpalace_cn or silverpalace_global or kirara_cn or kirara_global => true,
         _ => false,
     };
 
@@ -116,6 +119,7 @@ public record struct GameBiz
         hkrpg => CoreLang.Game_HonkaiStarRail,
         nap => CoreLang.Game_ZZZ,
         hyg => CoreLang.Game_PetitPlanet,
+        kirara => CoreLang.Game_WutheringWaves,
         _ => "",
     };
 
@@ -145,6 +149,8 @@ public record struct GameBiz
         nap_cn or nap_bilibili => GameRegistry.GamePath_nap_cn,
         nap_global => GameRegistry.GamePath_nap_global,
         hyg_cn => GameRegistry.GamePath_hyg_cn,
+        kirara_cn => GameRegistry.GamePath_kirara_cn,
+        kirara_global => GameRegistry.GamePath_kirara_global,
         _ => "HKEY_CURRENT_USER",
     };
 
@@ -153,4 +159,3 @@ public record struct GameBiz
 
 
 }
-

@@ -232,7 +232,7 @@ public sealed partial class EndfieldToolboxPage : Starward.Features.PageBase
             {
                 return;
             }
-            await _gachaService.AddAccountsFromLoginTokenAsync(dialog.LoginToken);
+            await HypergryphAccountSync.SyncFromLoginTokenAsync(dialog.LoginToken);
             LoadAccounts();
             if (Frame_Content.Visibility == Visibility.Visible && _accountPage is not null)
             {
@@ -287,7 +287,7 @@ public sealed partial class EndfieldToolboxPage : Starward.Features.PageBase
         }
         try
         {
-            await _gachaService.AddAccountsFromCookieAsync(textBox.Text);
+            await HypergryphAccountSync.SyncFromCookieAsync(textBox.Text);
             LoadAccounts();
             if (_currentCategory is "crisis" or "war" or "monument")
             {

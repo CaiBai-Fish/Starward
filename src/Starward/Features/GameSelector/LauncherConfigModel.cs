@@ -120,11 +120,11 @@ public partial class LauncherConfigModel : ObservableObject
     {
         if (CultureInfo.CurrentUICulture.Name is "zh-CN")
         {
-            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR];
+            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR, KuroGames];
         }
         else
         {
-            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR];
+            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR, KuroGames];
         }
     }
 
@@ -267,6 +267,11 @@ public partial class LauncherConfigModel : ObservableObject
         Provider = LauncherProvider.NexonKR,
     };
 
+    public static LauncherConfigModel KuroGames => new("kuro-games", 1, 1, ServerRegion.miHoYo, "库洛游戏", "ms-appx:///Assets/Image/icon_kuro.png", "ms-appx:///Assets/Image/icon_kuro.png", false, false)
+    {
+        Provider = LauncherProvider.KuroGames,
+    };
+
 
     /// <summary>
     /// 占位：第三方渠道的内置游戏清单。
@@ -306,6 +311,11 @@ public partial class LauncherConfigModel : ObservableObject
             LauncherProvider.NexonKR =>
             [
                 CreateGameInfo("azurpromilia_kr", "Azur Promilia (KR)", "ms-appx:///Assets/Image/icon_azurpromilia.png", "ms-appx:///Assets/Image/icon_azurpromilia_kr_logo.png", "ms-appx:///Assets/Image/background_azurpromilia.jpg"),
+            ],
+            LauncherProvider.KuroGames =>
+            [
+                CreateGameInfo("kirara_cn", "鸣潮", "ms-appx:///Assets/Image/icon_kirara.png", "ms-appx:///Assets/Image/icon_kirara_logo.png", "ms-appx:///Assets/Image/background_kirara.jpg"),
+                CreateGameInfo("kirara_global", "Wuthering Waves (Global)", "ms-appx:///Assets/Image/icon_kirara.png", "ms-appx:///Assets/Image/icon_kirara_global_logo.png", "ms-appx:///Assets/Image/background_kirara.jpg"),
             ],
             _ => [],
         };

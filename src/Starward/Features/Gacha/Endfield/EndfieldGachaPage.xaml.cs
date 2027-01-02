@@ -551,8 +551,13 @@ public sealed partial class EndfieldGachaPage : PageBase
         try
         {
             var progress = new Progress<string>(text => StatusText = text);
-            List<EndfieldGachaAccount> accounts = await _service.AddAccountsFromLoginTokenAsync(
+            // 一次鹰角通行证登录同时同步体力便笺与明日方舟记录，其他游戏无需再次登录。
+            List<EndfieldGachaAccount> accounts = await HypergryphAccountSync.SyncFromLoginTokenAsync(
                 loginToken, progress, _syncCancellationTokenSource!.Token);
+            if (accounts.Count == 0)
+            {
+                throw new InvalidOperationException("该鹰角账号下没有可用的终末地角色。");
+            }
             EndfieldGachaAccount account = accounts[0];
             LoadAccounts(account.AccountKey);
             EndfieldGachaSyncResult result = await _service.SyncAccountAsync(
