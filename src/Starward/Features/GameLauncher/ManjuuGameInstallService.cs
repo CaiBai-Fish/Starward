@@ -66,9 +66,8 @@ internal sealed class ManjuuGameInstallService
     private readonly record struct ManjuuExcludedEntry(int FileType, string FilePath);
 
 
-    public async Task DownloadAsync(string installPath, GameInstallProgress progress, CancellationToken cancellationToken)
+    public async Task DownloadAsync(string installPath, GameInstallProgress progress, ManjuuGameProfile profile, CancellationToken cancellationToken)
     {
-        ManjuuGameProfile profile = ManjuuGameConstants.ChinaAzurPromilia;
         progress.Step = RunnerStep.Verifying;
         Directory.CreateDirectory(installPath);
         foreach (string file in Directory.EnumerateFiles(installPath, "*", SearchOption.AllDirectories))
@@ -94,7 +93,7 @@ internal sealed class ManjuuGameInstallService
         }
         string cdnBaseUrl = version.DomainList?.FirstOrDefault()
             ?? packageConfig.Preload?.DomainList?.FirstOrDefault()
-            ?? ManjuuGameConstants.CdnBaseUrl;
+            ?? profile.CdnBaseUrl;
         if (!cdnBaseUrl.EndsWith('/'))
         {
             cdnBaseUrl += "/";
@@ -217,7 +216,7 @@ internal sealed class ManjuuGameInstallService
         progress.PercentProgress = 1;
         progress.Step = RunnerStep.Pending;
         progress.State = RunnerState.Finish;
-        WriteInstallMetadata(installPath, versionCode, versionName, version.LaunchEntry ?? ManjuuGameConstants.ExeName);
+        WriteInstallMetadata(installPath, profile, versionCode, versionName, version.LaunchEntry ?? profile.ExeName);
     }
 
 
@@ -438,7 +437,7 @@ internal sealed class ManjuuGameInstallService
     }
 
 
-    private void WriteInstallMetadata(string installPath, string versionCode, string versionName, string launchEntry)
+    private void WriteInstallMetadata(string installPath, ManjuuGameProfile profile, string versionCode, string versionName, string launchEntry)
     {
         try
         {
@@ -453,7 +452,7 @@ internal sealed class ManjuuGameInstallService
         }
         try
         {
-            string subKey = string.Join(Path.DirectorySeparatorChar, "SOFTWARE", "AzurPromilia", $"{ManjuuGameConstants.GameId}_{ManjuuGameConstants.ChannelCode}");
+            string subKey = string.Join(Path.DirectorySeparatorChar, "SOFTWARE", "AzurPromilia", $"{profile.GameId}_{profile.ChannelCode}");
             using RegistryKey key = Registry.CurrentUser.CreateSubKey(subKey, true);
             key.SetValue("Path", installPath, RegistryValueKind.String);
             key.SetValue("Version", versionCode, RegistryValueKind.String);

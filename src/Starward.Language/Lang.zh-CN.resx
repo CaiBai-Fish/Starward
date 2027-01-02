@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -3424,5 +3424,161 @@
   </data>
   <data name="GameRecordPage_NoDataTip" xml:space="preserve">
     <value>当前账号在此玩法下暂无记录</value>
+  </data>
+  <data name="EndfieldDlss_Title" xml:space="preserve">
+    <value>DLSS 5 插件</value>
+  </data>
+  <data name="EndfieldDlss_Description" xml:space="preserve">
+    <value>第三方插件：为 Vulkan 模式的终末地提供 DLSS 5 神经渲染（NR）与 MFG Unlock。非 Starward 官方功能，不提供支持。</value>
+  </data>
+  <data name="EndfieldDlss_Risk" xml:space="preserve">
+    <value>该插件由第三方作者提供并会注入游戏进程，游戏使用 ACE 反作弊，插件作者不保证账号安全。继续操作即表示你了解并自行承担风险。</value>
+  </data>
+  <data name="EndfieldDlss_NotInstalled" xml:space="preserve">
+    <value>未安装</value>
+  </data>
+  <data name="EndfieldDlss_UpdateAvailable" xml:space="preserve">
+    <value>已安装（{0}），可更新到 {1}</value>
+  </data>
+  <data name="EndfieldDlss_UpToDate" xml:space="preserve">
+    <value>已是最新版本（{0}）</value>
+  </data>
+  <data name="EndfieldDlss_Install" xml:space="preserve">
+    <value>安装插件</value>
+  </data>
+  <data name="EndfieldDlss_Update" xml:space="preserve">
+    <value>更新插件</value>
+  </data>
+  <data name="EndfieldDlss_Uninstall" xml:space="preserve">
+    <value>卸载插件</value>
+  </data>
+  <data name="EndfieldDlss_Refresh" xml:space="preserve">
+    <value>刷新状态</value>
+  </data>
+  <data name="EndfieldDlss_OpenReShade" xml:space="preserve">
+    <value>下载 ReShade 6.8.0 Addon 版</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmInstall" xml:space="preserve">
+    <value>我已了解风险，继续安装</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUpdate" xml:space="preserve">
+    <value>我已了解风险，继续更新</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUninstall" xml:space="preserve">
+    <value>确认卸载</value>
+  </data>
+  <data name="EndfieldDlss_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUninstallMessage" xml:space="preserve">
+    <value>将调用插件包自带的卸载脚本，把插件文件移到游戏目录旁的 DLSS5-Recovery-Backups，并还原驱动与显存预算改动。请先退出游戏。</value>
+  </data>
+  <data name="EndfieldDlss_GameRunning" xml:space="preserve">
+    <value>请先退出游戏后再操作。</value>
+  </data>
+  <data name="EndfieldDlss_NoInstallPath" xml:space="preserve">
+    <value>未找到游戏安装路径。</value>
+  </data>
+  <data name="EndfieldDlss_Downloading" xml:space="preserve">
+    <value>正在下载插件包 {0:F1} / {1:F1} MB</value>
+  </data>
+  <data name="EndfieldDlss_Verifying" xml:space="preserve">
+    <value>正在校验插件包…</value>
+  </data>
+  <data name="EndfieldDlss_Extracting" xml:space="preserve">
+    <value>正在解压插件包… {0:F0}%</value>
+  </data>
+  <data name="EndfieldDlss_Installing" xml:space="preserve">
+    <value>正在写入文件… {0:F0}%</value>
+  </data>
+  <data name="EndfieldDlss_InstalledOk" xml:space="preserve">
+    <value>插件安装完成，重启游戏后生效。</value>
+  </data>
+  <data name="EndfieldDlss_Uninstalling" xml:space="preserve">
+    <value>正在卸载插件…</value>
+  </data>
+  <data name="EndfieldDlss_UninstalledOk" xml:space="preserve">
+    <value>插件已卸载，建议在游戏启动器中执行一次校验/修复。</value>
+  </data>
+  <data name="EndfieldDlss_UninstallIncomplete" xml:space="preserve">
+    <value>插件文件已移除，但驱动设置或 Windows 显存预算未完全还原（退出码 {0}）。请关闭其他程序后重试卸载。</value>
+  </data>
+  <data name="EndfieldDlss_UninstallFailed" xml:space="preserve">
+    <value>卸载失败（退出码 {0}）：{1}</value>
+  </data>
+  <data name="EndfieldDlss_Check_LaunchMode" xml:space="preserve">
+    <value>启动模式</value>
+  </data>
+  <data name="EndfieldDlss_Check_DX11On" xml:space="preserve">
+    <value>已勾选 DirectX11 启动，插件仅支持 Vulkan 模式</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanOk" xml:space="preserve">
+    <value>将使用 Vulkan 模式启动</value>
+  </data>
+  <data name="EndfieldDlss_Check_Hags" xml:space="preserve">
+    <value>硬件加速 GPU 计划（HAGS）</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsOn" xml:space="preserve">
+    <value>已开启</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsOff" xml:space="preserve">
+    <value>未开启，请在 Windows 设置 &gt; 系统 &gt; 屏幕 &gt; 显示卡 中开启</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsUnknown" xml:space="preserve">
+    <value>无法检测，请手动确认已开启</value>
+  </data>
+  <data name="EndfieldDlss_Check_Gpu" xml:space="preserve">
+    <value>显卡与驱动</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuOk" xml:space="preserve">
+    <value>{0}，驱动 {1}</value>
+  </data>
+  <data name="EndfieldDlss_Check_DriverOld" xml:space="preserve">
+    <value>{0}，驱动 {1} 低于 615.00</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuUnsupported" xml:space="preserve">
+    <value>{0} 不在 RTX 20/30/40/50 系支持范围</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuUnknown" xml:space="preserve">
+    <value>无法检测到 NVIDIA 显卡与驱动版本</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShade" xml:space="preserve">
+    <value>ReShade 加载器</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeOk" xml:space="preserve">
+    <value>已安装 6.8.0</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeWrong" xml:space="preserve">
+    <value>检测到版本 {0}，插件仅适配 ReShade 6.8.0（更高版本无效）</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeMissing" xml:space="preserve">
+    <value>未检测到 ReShade 6.8.0 Addon 版，请手动运行 ReShade_Setup_6.8.0_Addon.exe 安装到游戏目录</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayer" xml:space="preserve">
+    <value>ReShade Vulkan 层</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerOk" xml:space="preserve">
+    <value>已注册并启用</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerDisabled" xml:space="preserve">
+    <value>注册项未启用（值 {0}）</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerMissing" xml:space="preserve">
+    <value>未检测到 ReShade 的 Vulkan 隐式层注册，请以 Vulkan 方式重新安装 ReShade</value>
+  </data>
+  <data name="EndfieldDlss_Check_Game" xml:space="preserve">
+    <value>游戏进程</value>
+  </data>
+  <data name="EndfieldDlss_Check_GameClosed" xml:space="preserve">
+    <value>游戏未运行</value>
+  </data>
+  <data name="EndfieldDlss_Check_GameRunning" xml:space="preserve">
+    <value>游戏正在运行，操作前请先退出</value>
+  </data>
+  <data name="EndfieldDlss_NeedReShade" xml:space="preserve">
+    <value>请先安装 ReShade 6.8.0 Addon 版，然后刷新状态。</value>
+  </data>
+  <data name="EndfieldDlss_OpFailed" xml:space="preserve">
+    <value>操作失败：{0}</value>
   </data>
 </root>

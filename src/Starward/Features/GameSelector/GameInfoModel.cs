@@ -17,10 +17,19 @@ public class GameInfoModel : ObservableObject
     /// <summary>
     /// 占位：蓝色星原的 Logo 是横版白字，显示尺寸需要比其他游戏小一些。
     /// </summary>
-    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn";
+    private bool IsCompactLogo => GameInfo.GameBiz.Value is "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global" or "arknights_global" or "endfield_global";
 
 
     public double LogoWidth => IsCompactLogo ? 100 : 120;
+
+
+    /// <summary>
+    /// 悬停遮罩中显示的 Logo 尺寸；横版 logo 需要更宽的显示区域。
+    /// </summary>
+    public double HoverLogoWidth => IsCompactLogo ? 104 : 40;
+
+
+    public double HoverLogoHeight => IsCompactLogo ? 56 : 40;
 
 
     public Stretch LogoStretch => IsCompactLogo ? Stretch.Uniform : Stretch.UniformToFill;

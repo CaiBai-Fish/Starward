@@ -155,8 +155,8 @@ public class BackgroundService
                 "endfield_cn" or "endfield_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_endfield.jpg"),
                 "arknights_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
                 "arknights_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_arknights.jpg"),
-                "azurpromilia_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_azurpromilia.jpg"),
-                "silverpalace_cn" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_silverpalace.jpg"),
+                "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_azurpromilia.jpg"),
+                "silverpalace_cn" or "silverpalace_global" => Path.Combine(AppContext.BaseDirectory, @"Assets\Image\background_silverpalace.jpg"),
                 _ => null,
             };
             if (fallbackFile is not null && File.Exists(fallbackFile))
@@ -250,9 +250,11 @@ public class BackgroundService
                     (imageUrl, videoUrl) = await _hypergryphLauncherClient.GetMainBackgroundAsync(HypergryphGameConstants.GetProfile(gameId.GameBiz), "zh-cn", cancellationToken);
                     break;
                 case "azurpromilia_cn":
+                case "azurpromilia_global":
                     {
                         // 蛮啾：mediaContentMap["12"] 为动态背景视频，["1"] 为静态背景图
-                        ManjuuLauncherContent manjuuContent = await _manjuuLauncherClient.GetContentAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellationToken);
+                        ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameId.GameBiz.Value);
+                        ManjuuLauncherContent manjuuContent = await _manjuuLauncherClient.GetContentAsync(profile, cancellationToken);
                         if (manjuuContent.MediaContentMap.TryGetValue("12", out List<ManjuuMediaItem>? videoItems)
                             && videoItems.OrderBy(x => x.Sort).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Video)) is ManjuuMediaItem video)
                         {
@@ -267,7 +269,8 @@ public class BackgroundService
                     }
                     break;
                 case "arknights_global":
-                    imageUrl = await _yostarGameClient.GetLauncherBackgroundUrlAsync(cancellationToken);
+                case "azurpromilia_jp":
+                    imageUrl = await _yostarGameClient.GetLauncherBackgroundUrlAsync(YostarGameConstants.GetProfile(gameId.GameBiz.Value), cancellationToken);
                     break;
             }
             if (!string.IsNullOrWhiteSpace(imageUrl))
@@ -324,8 +327,11 @@ public class BackgroundService
             "arknights_cn" or "endfield_cn" => LauncherProvider.HypergryphCN,
             "endfield_global" => LauncherProvider.HypergryphGlobal,
             "azurpromilia_cn" => LauncherProvider.ManjuuCN,
-            "arknights_global" => LauncherProvider.YostarEN,
+            "azurpromilia_global" => LauncherProvider.JimiGlobal,
+            "azurpromilia_jp" or "arknights_global" => LauncherProvider.YostarEN,
+            "azurpromilia_kr" => LauncherProvider.NexonKR,
             "silverpalace_cn" => LauncherProvider.ElementaCN,
+            "silverpalace_global" => LauncherProvider.ElementaCN,
             _ => null,
         };
         return provider is null ? null : LauncherConfigModel.GetBuiltInGames(provider.Value).FirstOrDefault(x => x.Id == gameId.Id);

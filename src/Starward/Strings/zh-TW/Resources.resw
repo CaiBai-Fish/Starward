@@ -13,9 +13,9 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="WidgetExtensionDisplayName" xml:space="preserve">
-    <value>Starward 即時便箋</value>
+    <value>Starward-N 即時便箋</value>
   </data>
   <data name="WidgetComServerDisplayName" xml:space="preserve">
-    <value>Starward 小工具提供者</value>
+    <value>Starward-N 小工具提供者</value>
   </data>
 </root>

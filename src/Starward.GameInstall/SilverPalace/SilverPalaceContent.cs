@@ -4,50 +4,65 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Starward.Core.SilverPalace;
 
 namespace Starward.GameInstall.SilverPalace;
 
 /// <summary>
-/// 《白银之城》国服启动器模板内容（轮播图、公告、活动、资讯）。
-/// 通过 launch-server-ob.leyuansu.com 的 template/getCurrentVersionV2 获取模板 zip，读取其中的 manifest.json。
+/// 《白银之城》启动器模板内容（轮播图、公告、活动、资讯）。
+/// 通过渠道对应的 launch-server 的 template/getCurrentVersionV2 获取模板 zip，读取其中的 manifest.json。
 /// </summary>
-public sealed class SilverPalaceContentClient(HttpClient http)
+public sealed class SilverPalaceContentClient
 {
-    private const string LauncherVersion = "1.2.8.2351";
+    private readonly HttpClient _http;
+    private readonly SilverPalaceServer _server;
     private const string ServerPublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQ8VBykKJbU402qE1GM6+3Z7D4P+PDhuzi9ibuJzpNXCtsThy+I4c5DQhzA9OkjWq3QU+4TFoXU3f4lluzsACPg==";
     private const string RequestSignatureKey = "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo";
     private const string Service = "launch-server";
-    private const string Endpoint = "https://launch-server-ob.leyuansu.com/api/v2/template/getCurrentVersionV2";
     private const string DefaultUdid = "00b5ee286d80b849cbf5dac7276cca5df64a";
 
     private static readonly SemaphoreSlim _cacheLock = new(1, 1);
-    private static string? _cachedVersion;
-    private static string? _cachedManifestJson;
+    private static readonly Dictionary<string, (string Version, string Manifest)> _memoryCache = new(StringComparer.Ordinal);
     private static readonly object _diskLock = new();
 
 
-    private static string DiskCachePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "cache", "silverpalace-template.json");
+    public SilverPalaceContentClient(HttpClient http, string gameBiz = SilverPalaceGame.ChinaGameBiz)
+    {
+        _http = http;
+        _server = SilverPalaceGame.GetServer(gameBiz);
+    }
+
+
+    private static string DiskCachePath(string gameBiz) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "cache",
+            $"silverpalace-template-{SilverPalaceGame.GetServer(gameBiz).IsGlobal switch { true => "global", false => "cn" }}.json");
 
 
     /// <summary>
     /// 尝试读取上次成功获取的模板 manifest（内存 → 磁盘），用于首屏立即渲染，不发起网络请求。
     /// </summary>
-    public static string? TryReadCachedManifestJson()
+    public static string? TryReadCachedManifestJson(string gameBiz = SilverPalaceGame.ChinaGameBiz)
     {
-        if (_cachedManifestJson is not null)
+        lock (_memoryCache)
         {
-            return _cachedManifestJson;
+            if (_memoryCache.TryGetValue(gameBiz, out var cached))
+            {
+                return cached.Manifest;
+            }
         }
-        LoadDiskCache();
-        return _cachedManifestJson;
+        LoadDiskCache(gameBiz);
+        lock (_memoryCache)
+        {
+            return _memoryCache.TryGetValue(gameBiz, out var cached) ? cached.Manifest : null;
+        }
     }
 
 
-    private static void LoadDiskCache()
+    private static void LoadDiskCache(string gameBiz)
     {
         try
         {
-            string path = DiskCachePath;
+            string path = DiskCachePath(gameBiz);
             if (!File.Exists(path))
             {
                 return;
@@ -59,8 +74,10 @@ public sealed class SilverPalaceContentClient(HttpClient http)
                 && manifest.ValueKind is JsonValueKind.Object
                 && manifest.TryGetProperty("modules", out _))
             {
-                _cachedVersion = version;
-                _cachedManifestJson = manifest.GetRawText();
+                lock (_memoryCache)
+                {
+                    _memoryCache[gameBiz] = (version, manifest.GetRawText());
+                }
             }
         }
         catch
@@ -70,13 +87,13 @@ public sealed class SilverPalaceContentClient(HttpClient http)
     }
 
 
-    private static void SaveDiskCache(string version, string manifestJson)
+    private static void SaveDiskCache(string gameBiz, string version, string manifestJson)
     {
         try
         {
             lock (_diskLock)
             {
-                string path = DiskCachePath;
+                string path = DiskCachePath(gameBiz);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using JsonDocument doc = JsonDocument.Parse(manifestJson);
                 byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new
@@ -106,22 +123,22 @@ public sealed class SilverPalaceContentClient(HttpClient http)
         JsonElement root = templateDoc.RootElement;
         string version = root.GetProperty("templateVersion").GetString() ?? throw new InvalidDataException("Missing Silver Palace template version.");
         string cdnPath = root.GetProperty("cdnPath").GetString() ?? throw new InvalidDataException("Missing Silver Palace template URL.");
-        if (_cachedManifestJson is null)
+        if (!_memoryCache.ContainsKey(_server.GameBiz))
         {
-            LoadDiskCache();
+            LoadDiskCache(_server.GameBiz);
         }
-        if (_cachedManifestJson is not null && _cachedVersion == version)
+        if (_memoryCache.TryGetValue(_server.GameBiz, out var cached) && cached.Version == version)
         {
-            return _cachedManifestJson;
+            return cached.Manifest;
         }
         await _cacheLock.WaitAsync(cancellation);
         try
         {
-            if (_cachedManifestJson is not null && _cachedVersion == version)
+            if (_memoryCache.TryGetValue(_server.GameBiz, out cached) && cached.Version == version)
             {
-                return _cachedManifestJson;
+                return cached.Manifest;
             }
-            byte[] zipBytes = await http.GetByteArrayAsync(cdnPath, cancellation);
+            byte[] zipBytes = await _http.GetByteArrayAsync(cdnPath, cancellation);
             using ZipArchive zip = new(new MemoryStream(zipBytes), ZipArchiveMode.Read);
             ZipArchiveEntry? manifestEntry = zip.Entries.FirstOrDefault(x => x.Name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase));
             if (manifestEntry is null)
@@ -136,9 +153,8 @@ public sealed class SilverPalaceContentClient(HttpClient http)
             {
                 throw new InvalidDataException("Invalid Silver Palace template manifest.");
             }
-            _cachedVersion = version;
-            _cachedManifestJson = manifestJson;
-            SaveDiskCache(version, manifestJson);
+            _memoryCache[_server.GameBiz] = (version, manifestJson);
+            SaveDiskCache(_server.GameBiz, version, manifestJson);
             return manifestJson;
         }
         finally
@@ -150,6 +166,7 @@ public sealed class SilverPalaceContentClient(HttpClient http)
 
     private async Task<string> GetTemplateInfoJsonAsync(CancellationToken cancellation)
     {
+        string endpoint = _server.LaunchServerBaseUrl.TrimEnd('/') + "/api/v2/template/getCurrentVersionV2";
         using var clientKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         using var serverKey = ECDiffieHellman.Create();
         serverKey.ImportSubjectPublicKeyInfo(Convert.FromBase64String(ServerPublicKey), out _);
@@ -163,7 +180,7 @@ public sealed class SilverPalaceContentClient(HttpClient http)
         cipher.Encrypt(body.AsSpan(0, 12), plain, body.AsSpan(12, plain.Length), body.AsSpan(^16));
         string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         string nonce = Guid.NewGuid().ToString();
-        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
             Content = new StringContent(Convert.ToBase64String(body), Encoding.UTF8, "application/json"),
         };
@@ -173,8 +190,11 @@ public sealed class SilverPalaceContentClient(HttpClient http)
         request.Headers.Add("Lys-Nonce", nonce);
         request.Headers.Add("Lys-Service", Service);
         request.Headers.Add("lys-request-base64encoded", "true");
-        request.Headers.Add("X-Launch-Version", LauncherVersion);
-        using HttpResponseMessage response = await http.SendAsync(request, cancellation);
+        request.Headers.Add("X-Launch-Version", _server.LauncherVersion);
+        request.Headers.Add("sdk-udid", DefaultUdid);
+        request.Headers.Add("sdk-launch-id", Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(DefaultUdid))));
+        request.Headers.Add("sdk-launch-lang", _server.Language);
+        using HttpResponseMessage response = await _http.SendAsync(request, cancellation);
         response.EnsureSuccessStatusCode();
         var envelope = await response.Content.ReadFromJsonAsync<LauncherEnvelope>(cancellationToken: cancellation);
         if (envelope is not { Code: 0, Data: not null })

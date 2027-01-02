@@ -6,7 +6,7 @@
 		<LangVersion>preview</LangVersion>
 		<RootNamespace>Starward</RootNamespace>
 		<AssemblyName>Starward-N</AssemblyName>
-		<Version>0.1.5</Version>
+		<Version>0.1.6</Version>
 		<Product>Starward-N</Product>
 		<AssemblyTitle>Starward-N</AssemblyTitle>
 		<Nullable>enable</Nullable>
@@ -95,12 +95,16 @@
 		</Content>
 	</ItemGroup>
 
-	<!-- 覆盖 Starward.Assets 包内的应用图标（包内 Assets/icon.png 为旧图标） -->
-	<Target Name="OverridePackageIcon" BeforeTargets="AssignTargetPaths" Condition="Exists('Assets\app-icon.png')">
+	<!-- 覆盖 Starward.Assets 包内的应用图标与设置页 Logo（包内 Assets/icon.png、Assets/logo.png 为旧品牌资源） -->
+	<Target Name="OverridePackageIcon" BeforeTargets="AssignTargetPaths" Condition="Exists('Assets\app-icon.png') and Exists('Assets\logo.png')">
 		<ItemGroup>
-			<Content Remove="@(Content)" Condition="'%(Content.Link)' == 'Assets\icon.png'" />
+			<Content Remove="@(Content)" Condition="'%(Content.Link)' == 'Assets\icon.png' or '%(Content.Link)' == 'Assets\logo.png'" />
 			<Content Include="Assets\app-icon.png">
 				<Link>Assets\icon.png</Link>
+				<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+			</Content>
+			<Content Include="Assets\logo.png">
+				<Link>Assets\logo.png</Link>
 				<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 			</Content>
 		</ItemGroup>

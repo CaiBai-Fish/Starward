@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
+using Starward.Core.SilverPalace;
 using Starward.Core.Yostar;
 using Starward.Features.ViewHost;
 using Starward.GameInstall;
@@ -191,17 +192,23 @@ public sealed partial class GameBannerAndPost : UserControl
             {
                 content = await GetHypergryphContentAsync();
             }
-            else if (CurrentGameId.GameBiz.Value is "azurpromilia_cn")
+            else if (ManjuuGameConstants.IsManjuuGame(CurrentGameId.GameBiz.Value))
             {
                 content = await GetManjuuContentAsync();
             }
-            else if (CurrentGameId.GameBiz.Value is "arknights_global")
+            else if (YostarGameConstants.IsYostarGame(CurrentGameId.GameBiz.Value))
             {
                 content = await GetYostarContentAsync();
             }
-            else if (CurrentGameId.GameBiz.Value is "silverpalace_cn")
+            else if (SilverPalaceGame.IsSilverPalace(CurrentGameId.GameBiz.Value))
             {
                 await UpdateSilverPalaceContentAsync();
+                return;
+            }
+            else if (CurrentGameId.GameBiz.Value is "azurpromilia_kr")
+            {
+                // Nexon 韩服仅支持本地识别与启动，不请求其他渠道的公告接口。
+                ShowBannerAndPost = false;
                 return;
             }
             else
@@ -232,7 +239,7 @@ public sealed partial class GameBannerAndPost : UserControl
         bool hasCached = false;
         try
         {
-            string? cachedManifest = SilverPalaceContentClient.TryReadCachedManifestJson();
+            string? cachedManifest = SilverPalaceContentClient.TryReadCachedManifestJson(CurrentGameId.GameBiz.Value);
             if (cachedManifest is not null && AppConfig.EnableBannerAndPost)
             {
                 GameContent? cached = BuildSilverPalaceContent(cachedManifest);
@@ -260,7 +267,7 @@ public sealed partial class GameBannerAndPost : UserControl
             {
                 Timeout = TimeSpan.FromMinutes(2),
             };
-            var client = new SilverPalaceContentClient(http);
+            var client = new SilverPalaceContentClient(http, CurrentGameId.GameBiz.Value);
             string manifestJson = await client.GetTemplateManifestJsonAsync(CancellationToken.None);
             GameContent? content = BuildSilverPalaceContent(manifestJson);
             if (content is not null)
@@ -342,9 +349,15 @@ public sealed partial class GameBannerAndPost : UserControl
     private static bool TryGetSilverPalaceZh(JsonElement item, out JsonElement lang)
     {
         lang = default;
-        return item.TryGetProperty("langs", out JsonElement langs)
-            && langs.TryGetProperty("zh_CN", out lang)
-            && lang.ValueKind is JsonValueKind.Object;
+        if (!item.TryGetProperty("langs", out JsonElement langs) || langs.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+        if (langs.TryGetProperty("zh_CN", out lang) && lang.ValueKind is JsonValueKind.Object)
+        {
+            return true;
+        }
+        return langs.TryGetProperty("en_US", out lang) && lang.ValueKind is JsonValueKind.Object;
     }
 
 
@@ -445,7 +458,8 @@ public sealed partial class GameBannerAndPost : UserControl
     /// </summary>
     private async Task<GameContent?> GetManjuuContentAsync()
     {
-        ManjuuLauncherContent launcherContent = await _manjuuLauncherClient.GetContentAsync(ManjuuGameConstants.ChinaAzurPromilia);
+        ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(CurrentGameId.GameBiz.Value);
+        ManjuuLauncherContent launcherContent = await _manjuuLauncherClient.GetContentAsync(profile);
         List<GameBanner> banners = [];
         if (launcherContent.MediaContentMap.TryGetValue("2", out List<ManjuuMediaItem>? items))
         {
@@ -489,7 +503,8 @@ public sealed partial class GameBannerAndPost : UserControl
     /// </summary>
     private async Task<GameContent?> GetYostarContentAsync()
     {
-        YostarOperationsResource resource = await _yostarGameClient.GetOperationsResourceAsync();
+        YostarGameProfile profile = YostarGameConstants.GetProfile(CurrentGameId.GameBiz.Value);
+        YostarOperationsResource resource = await _yostarGameClient.GetOperationsResourceAsync(profile);
         List<GameBanner> banners = resource.Banners
             .Where(x => !string.IsNullOrWhiteSpace(x.BannerImage))
             .Select((x, index) => new GameBanner

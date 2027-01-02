@@ -53,6 +53,19 @@ public record struct GameBiz
     public const string hyg_global = "hyg_global";
 
 
+    // 第三方渠道（Starward-N）；这些游戏的 GameId.Id 与 GameBiz 相同
+    public const string arknights_cn = "arknights_cn";
+    public const string arknights_global = "arknights_global";
+    public const string endfield_cn = "endfield_cn";
+    public const string endfield_global = "endfield_global";
+    public const string azurpromilia_cn = "azurpromilia_cn";
+    public const string azurpromilia_jp = "azurpromilia_jp";
+    public const string azurpromilia_global = "azurpromilia_global";
+    public const string azurpromilia_kr = "azurpromilia_kr";
+    public const string silverpalace_cn = "silverpalace_cn";
+    public const string silverpalace_global = "silverpalace_global";
+
+
 
 
     public static bool TryParse(string? value, out GameBiz gameBiz)
@@ -78,6 +91,7 @@ public record struct GameBiz
         hkrpg_cn or hkrpg_global or hkrpg_bilibili => true,
         nap_cn or nap_global or nap_bilibili => true,
         hyg_cn or hyg_global => true,
+        arknights_cn or arknights_global or endfield_cn or endfield_global or azurpromilia_cn or azurpromilia_jp or azurpromilia_global or azurpromilia_kr or silverpalace_cn or silverpalace_global => true,
         _ => false,
     };
 
@@ -139,5 +153,4 @@ public record struct GameBiz
 
 
 }
-
 

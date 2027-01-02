@@ -140,10 +140,10 @@ internal static class NvidiaOverlayGallery
                     case "arknights_cn" or "arknights_global":
                         yield return "Arknights";
                         break;
-                    case "azurpromilia_cn":
+                    case "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr":
                         yield return "Azur Promilia";
                         break;
-                    case "silverpalace_cn":
+                    case "silverpalace_cn" or "silverpalace_global":
                         yield return "Silver Palace";
                         break;
                 }

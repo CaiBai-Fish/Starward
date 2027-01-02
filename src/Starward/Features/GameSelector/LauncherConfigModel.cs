@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Starward.Core;
 using Starward.Core.HoYoPlay;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -119,11 +120,11 @@ public partial class LauncherConfigModel : ObservableObject
     {
         if (CultureInfo.CurrentUICulture.Name is "zh-CN")
         {
-            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN, ElementaCN];
+            return [miHoYo, HoYoverse, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR];
         }
         else
         {
-            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, YostarEN, ElementaCN];
+            return [HoYoverse, miHoYo, HypergryphCN, HypergryphGlobal, ManjuuCN, JimiGlobal, YostarEN, ElementaCN, NexonKR];
         }
     }
 
@@ -136,27 +137,23 @@ public partial class LauncherConfigModel : ObservableObject
         {
             string? enabled = AppConfig.EnabledLauncherIds;
             var all = GetAll();
-            if (!string.IsNullOrWhiteSpace(enabled))
+            if (enabled is not null)
             {
-                string[] splits = enabled.Split(',');
-                foreach (var item in splits)
+                if (!string.IsNullOrWhiteSpace(enabled))
                 {
-                    if (all.FirstOrDefault(x => x.Id == item) is LauncherConfigModel model)
+                    foreach (var item in enabled.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
-                        list.Add(model);
+                        if (all.FirstOrDefault(x => x.Id == item) is LauncherConfigModel model && !list.Contains(model))
+                        {
+                            list.Add(model);
+                        }
                     }
                 }
+                return list;
             }
         }
         catch { }
-        if (list.Count > 0)
-        {
-            return list;
-        }
-        else
-        {
-            return GetDefault();
-        }
+        return GetDefault();
     }
 
 
@@ -164,20 +161,15 @@ public partial class LauncherConfigModel : ObservableObject
     {
         List<LauncherConfigModel> all = GetAll();
         string? enabled = AppConfig.EnabledLauncherIds;
-        if (!string.IsNullOrWhiteSpace(enabled))
+        IEnumerable<string> enabledIds = enabled is null
+            ? GetDefault().Select(x => x.Id)
+            : string.IsNullOrWhiteSpace(enabled)
+                ? []
+                : enabled.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        HashSet<string> enabledSet = new(enabledIds, StringComparer.Ordinal);
+        foreach (var item in all)
         {
-            foreach (var item in all)
-            {
-                if (enabled.Contains(item.Id))
-                {
-                    item.IsSelected = true;
-                }
-            }
-        }
-        if (all.Count(x => x.IsSelected) is 0)
-        {
-            all[0].IsSelected = true;
-            all[1].IsSelected = true;
+            item.IsSelected = enabledSet.Contains(item.Id);
         }
         return all;
     }
@@ -240,12 +232,12 @@ public partial class LauncherConfigModel : ObservableObject
 
     #region 第三方渠道（占位）
 
-    public static LauncherConfigModel HypergryphCN => new("hypergryph-cn", 1, 1, ServerRegion.miHoYo, "鹰角网络", "ms-appx:///Assets/Image/icon_skland.png", "ms-appx:///Assets/Image/icon_skland.png", false, false)
+    public static LauncherConfigModel HypergryphCN => new("hypergryph-cn", 1, 1, ServerRegion.miHoYo, "鹰角网络", "ms-appx:///Assets/Image/icon_hypergryph.png", "ms-appx:///Assets/Image/icon_hypergryph.png", false, false)
     {
         Provider = LauncherProvider.HypergryphCN,
     };
 
-    public static LauncherConfigModel HypergryphGlobal => new("hypergryph-global", 1, 0, ServerRegion.HoYoverse, "Gryphline", "ms-appx:///Assets/Image/icon_skport.png", "ms-appx:///Assets/Image/icon_skport.png", false, false)
+    public static LauncherConfigModel HypergryphGlobal => new("hypergryph-global", 1, 0, ServerRegion.HoYoverse, "Gryphline", "ms-appx:///Assets/Image/icon_gryphline.png", "ms-appx:///Assets/Image/icon_gryphline.png", false, false)
     {
         Provider = LauncherProvider.HypergryphGlobal,
     };
@@ -255,14 +247,24 @@ public partial class LauncherConfigModel : ObservableObject
         Provider = LauncherProvider.ManjuuCN,
     };
 
-    public static LauncherConfigModel YostarEN => new("yostar-en", 1, 0, ServerRegion.HoYoverse, "Yostar", "ms-appx:///Assets/Image/icon_hoyolab.png", "ms-appx:///Assets/Image/gameicon_hoyolab.png", false, false)
+    public static LauncherConfigModel YostarEN => new("yostar-en", 1, 0, ServerRegion.HoYoverse, "Yostar", "ms-appx:///Assets/Image/icon_yostar.png", "ms-appx:///Assets/Image/icon_yostar.png", false, false)
     {
         Provider = LauncherProvider.YostarEN,
     };
 
-    public static LauncherConfigModel ElementaCN => new("elementa-cn", 1, 1, ServerRegion.miHoYo, "Elementa", "ms-appx:///Assets/Image/icon_leyuansu.png", "ms-appx:///Assets/Image/icon_leyuansu.png", false, false)
+    public static LauncherConfigModel ElementaCN => new("elementa-cn", 1, 1, ServerRegion.miHoYo, "Elementa", "ms-appx:///Assets/Image/icon_elementa.png", "ms-appx:///Assets/Image/icon_elementa.png", false, false)
     {
         Provider = LauncherProvider.ElementaCN,
+    };
+
+    public static LauncherConfigModel JimiGlobal => new("jimi-global", 1, 0, ServerRegion.HoYoverse, "JIMI", "ms-appx:///Assets/Image/icon_jimi.png", "ms-appx:///Assets/Image/icon_jimi.png", false, false)
+    {
+        Provider = LauncherProvider.JimiGlobal,
+    };
+
+    public static LauncherConfigModel NexonKR => new("nexon-kr", 1, 1, ServerRegion.miHoYo, "Nexon", "ms-appx:///Assets/Image/icon_nexon.png", "ms-appx:///Assets/Image/icon_nexon.png", false, false)
+    {
+        Provider = LauncherProvider.NexonKR,
     };
 
 
@@ -281,7 +283,7 @@ public partial class LauncherConfigModel : ObservableObject
             ],
             LauncherProvider.HypergryphGlobal =>
             [
-                CreateGameInfo("endfield_global", "Arknights: Endfield", "ms-appx:///Assets/Image/icon_endfield.png", "ms-appx:///Assets/Image/icon_endfield_logo.png", "ms-appx:///Assets/Image/background_endfield.jpg"),
+                CreateGameInfo("endfield_global", "Arknights: Endfield", "ms-appx:///Assets/Image/icon_endfield.png", "ms-appx:///Assets/Image/icon_endfield_global_logo.png", "ms-appx:///Assets/Image/background_endfield.jpg"),
             ],
             LauncherProvider.ManjuuCN =>
             [
@@ -289,11 +291,21 @@ public partial class LauncherConfigModel : ObservableObject
             ],
             LauncherProvider.YostarEN =>
             [
-                CreateGameInfo("arknights_global", "Arknights (EN)", "ms-appx:///Assets/Image/icon_arknights.png", "ms-appx:///Assets/Image/icon_arknights_logo.png", "ms-appx:///Assets/Image/background_arknights.jpg"),
+                CreateGameInfo("arknights_global", "Arknights (EN)", "ms-appx:///Assets/Image/icon_arknights.png", "ms-appx:///Assets/Image/icon_arknights_global_logo.png", "ms-appx:///Assets/Image/background_arknights.jpg"),
+                CreateGameInfo("azurpromilia_jp", "Azur Promilia (JP)", "ms-appx:///Assets/Image/icon_azurpromilia.png", "ms-appx:///Assets/Image/icon_azurpromilia_jp_logo.png", "ms-appx:///Assets/Image/background_azurpromilia.jpg"),
             ],
             LauncherProvider.ElementaCN =>
             [
-                CreateGameInfo("silverpalace_cn", "白银之城", "ms-appx:///Assets/Image/icon_silverpalace.png", "ms-appx:///Assets/Image/icon_silverpalace.png", "ms-appx:///Assets/Image/background_silverpalace.jpg"),
+                CreateGameInfo("silverpalace_cn", "白银之城", "ms-appx:///Assets/Image/icon_silverpalace_app.png", "ms-appx:///Assets/Image/icon_silverpalace.png", "ms-appx:///Assets/Image/background_silverpalace.jpg"),
+                CreateGameInfo("silverpalace_global", "Silver Palace (Global)", "ms-appx:///Assets/Image/icon_silverpalace_app.png", "ms-appx:///Assets/Image/icon_silverpalace_global_logo.png", "ms-appx:///Assets/Image/background_silverpalace.jpg"),
+            ],
+            LauncherProvider.JimiGlobal =>
+            [
+                CreateGameInfo("azurpromilia_global", "Azur Promilia (Global)", "ms-appx:///Assets/Image/icon_azurpromilia.png", "ms-appx:///Assets/Image/icon_azurpromilia_global_logo.png", "ms-appx:///Assets/Image/background_azurpromilia.jpg"),
+            ],
+            LauncherProvider.NexonKR =>
+            [
+                CreateGameInfo("azurpromilia_kr", "Azur Promilia (KR)", "ms-appx:///Assets/Image/icon_azurpromilia.png", "ms-appx:///Assets/Image/icon_azurpromilia_kr_logo.png", "ms-appx:///Assets/Image/background_azurpromilia.jpg"),
             ],
             _ => [],
         };

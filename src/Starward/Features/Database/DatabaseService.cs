@@ -237,8 +237,12 @@ internal static class DatabaseService
                            WHEN 'arknights_cn'       THEN 'hypergryph-cn'
                            WHEN 'endfield_global'    THEN 'hypergryph-global'
                            WHEN 'azurpromilia_cn'    THEN 'manjuu-cn'
+                           WHEN 'azurpromilia_jp'    THEN 'yostar-en'
+                           WHEN 'azurpromilia_global' THEN 'jimi-global'
+                           WHEN 'azurpromilia_kr'    THEN 'nexon-kr'
                            WHEN 'arknights_global'   THEN 'yostar-en'
                            WHEN 'silverpalace_cn'    THEN 'elementa-cn'
+                           WHEN 'silverpalace_global' THEN 'elementa-cn'
                            WHEN 'hyg_cn'             THEN 'hypergryph-cn'
                            ELSE 'jGHBHlcOq1'
                        END,
@@ -255,6 +259,9 @@ internal static class DatabaseService
                               WHERE s.Key = 'install_path_removable_' || GameEntry.GameBiz
                                 AND lower(s.Value) IN ('true', '1'));
                 """);
+
+            // 白银之城国服/国际服由同一运营，旧测试版曾使用独立的 elementa-global 渠道标识。
+            con.Execute("UPDATE GameEntry SET LauncherId = 'elementa-cn' WHERE LauncherId = 'elementa-global';");
 
             int version = con.QueryFirstOrDefault<int>("PRAGMA USER_VERSION;");
             if (version > DatabaseSqls.Count)

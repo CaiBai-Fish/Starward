@@ -63,8 +63,8 @@ internal partial class GameFeatureConfig
             GameId.hyg_cn or GameId.hyg_global => hyg,
             "arknights_cn" or "arknights_global" => arknights_record,
             "endfield_cn" or "endfield_global" => endfield_gacha,
-            "azurpromilia_cn" => third_party_screenshot,
-            "silverpalace_cn" => third_party_screenshot,
+            "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => third_party_screenshot,
+            "silverpalace_cn" or "silverpalace_global" => third_party_screenshot,
             _ => Default,
         };
         return config;

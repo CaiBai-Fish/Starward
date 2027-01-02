@@ -283,9 +283,9 @@ public sealed partial class ScreenshotPage : PageBase
         return gameBiz.Value switch
         {
             "endfield_cn" or "endfield_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Starward-N", "Screenshots", "Endfield"),
-            "azurpromilia_cn" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LSXY_PHOTO"),
+            "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "LSXY_PHOTO"),
             "arknights_cn" or "arknights_global" => Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Arknights_Screenshots"),
-            "silverpalace_cn" => GetSilverPalaceScreenshotFolder(),
+            "silverpalace_cn" or "silverpalace_global" => GetSilverPalaceScreenshotFolder(),
             _ => null,
         };
     }

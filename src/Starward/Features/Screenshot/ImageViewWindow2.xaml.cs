@@ -945,9 +945,25 @@ public sealed partial class ImageViewWindow2 : Window
             int selected = _playbackItem.AudioTracks.SelectedIndex;
             for (int i = 0; i < count; i++)
             {
+                string text = $"{AudioTracksText} {i + 1}";
+                try
+                {
+                    AudioTrack track = _playbackItem.AudioTracks[i];
+                    string? name = track.Name?.Trim();
+                    string? language = track.Language?.Trim();
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        text = name;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(language))
+                    {
+                        text = $"{text} ({language})";
+                    }
+                }
+                catch { }
                 var item = new RadioMenuFlyoutItem
                 {
-                    Text = $"{AudioTracksText} {i + 1}",
+                    Text = text,
                     GroupName = "VideoAudioTracks",
                     IsChecked = i == selected,
                     Tag = i,

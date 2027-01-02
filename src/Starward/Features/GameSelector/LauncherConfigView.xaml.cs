@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
@@ -195,7 +195,7 @@ public sealed partial class LauncherConfigView : UserControl
             await dialog.ShowAsync();
             if (dialog.GameInstallPathChanged)
             {
-                await UpdateInstalledGamesAsync();
+                await LoadContentAsync();
             }
         }
         catch (Exception ex)

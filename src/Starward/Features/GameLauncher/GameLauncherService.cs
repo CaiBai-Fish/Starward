@@ -7,6 +7,7 @@ using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
 using Starward.Core.Manjuu;
+using Starward.Core.SilverPalace;
 using Starward.Core.Yostar;
 using Starward.Features.GameInstall;
 using Starward.Features.GameSelector;
@@ -321,7 +322,7 @@ internal partial class GameLauncherService
         GameInstallProgress? resumedTask = _thirdPartyInstallTasks.TryGetValue(gameBiz.Value, out GameInstallProgress? paused)
             && paused.State is RunnerState.Paused ? paused : null;
         CancellationTokenSource? cts = null;
-        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "endfield_cn" or "endfield_global" or "arknights_cn" or "silverpalace_cn")
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "endfield_cn" or "endfield_global" or "arknights_cn" or "silverpalace_cn" or "silverpalace_global")
         {
             cts = resumedTask is not null
                 ? new CancellationTokenSource()
@@ -337,8 +338,9 @@ internal partial class GameLauncherService
                 resumedTask.RemainTimeSeconds = 0;
             }
         }
-        if (gameBiz.Value is "arknights_global")
+        if (gameBiz.Value is "arknights_global" or "azurpromilia_jp")
         {
+            YostarGameProfile profile = YostarGameConstants.GetProfile(gameBiz.Value);
             GameInstallProgress yostarProgress = resumedTask ?? new()
             {
                 LauncherConfig = new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
@@ -354,7 +356,7 @@ internal partial class GameLauncherService
             try
             {
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(yostarProgress));
-                await _yostarGameInstallService.DownloadAsync(installPath, yostarProgress, cancellationToken);
+                await _yostarGameInstallService.DownloadAsync(installPath, yostarProgress, profile, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -384,11 +386,12 @@ internal partial class GameLauncherService
             return;
         }
 
-        if (gameBiz.Value is "azurpromilia_cn")
+        if (ManjuuGameConstants.IsManjuuGame(gameBiz.Value))
         {
+            ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameBiz.Value);
             GameInstallProgress manjuuProgress = resumedTask ?? new()
             {
-                LauncherConfig = new LauncherConfig("manjuu-cn", 1, 1, ServerRegion.miHoYo),
+                LauncherConfig = new LauncherConfig(profile.GameBiz == "azurpromilia_cn" ? "manjuu-cn" : "jimi-global", 1, 1, profile.GameBiz == "azurpromilia_cn" ? ServerRegion.miHoYo : ServerRegion.HoYoverse),
                 GameId = new GameId(gameBiz.Value, gameBiz),
                 InstallPath = installPath,
                 Operation = GameInstallOperation.Install,
@@ -401,7 +404,7 @@ internal partial class GameLauncherService
             try
             {
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(manjuuProgress));
-                await _manjuuGameInstallService.DownloadAsync(installPath, manjuuProgress, cancellationToken);
+                await _manjuuGameInstallService.DownloadAsync(installPath, manjuuProgress, profile, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -431,7 +434,7 @@ internal partial class GameLauncherService
             return;
         }
 
-        if (gameBiz.Value is "silverpalace_cn")
+        if (SilverPalaceGame.IsSilverPalace(gameBiz.Value))
         {
             GameInstallProgress silverPalaceProgress = resumedTask ?? new()
             {
@@ -448,7 +451,7 @@ internal partial class GameLauncherService
             try
             {
                 WeakReferenceMessenger.Default.Send(new GameInstallTaskStartedMessage(silverPalaceProgress));
-                await _silverPalaceGameInstallService.DownloadAsync(installPath, silverPalaceProgress, cancellationToken);
+                await _silverPalaceGameInstallService.DownloadAsync(installPath, silverPalaceProgress, gameBiz.Value, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -693,7 +696,7 @@ internal partial class GameLauncherService
                 // 两种来源都不可读时返回 null，由调用方跳过更新判断
                 return null;
             }
-            if (gameBiz.Value is "azurpromilia_cn")
+            if (ManjuuGameConstants.IsManjuuGame(gameBiz.Value))
             {
                 // _index/version
                 string path = Path.Combine(installPath, "_index", "version");
@@ -707,7 +710,7 @@ internal partial class GameLauncherService
                     }
                 }
             }
-            if (gameBiz.Value is "arknights_global")
+            if (YostarGameConstants.IsYostarGame(gameBiz.Value))
             {
                 foreach (string fileName in new[] { "manifest.json", "game-launcher-config.json" })
                 {
@@ -724,7 +727,7 @@ internal partial class GameLauncherService
                     }
                 }
             }
-            if (gameBiz.Value is "silverpalace_cn")
+            if (SilverPalaceGame.IsSilverPalace(gameBiz.Value))
             {
                 // SilverPalace/Content/Paks/version.txt，内容形如 version:1.0.0.0
                 string path = Path.Combine(installPath, "SilverPalace", "Content", "Paks", "version.txt");
@@ -767,25 +770,27 @@ internal partial class GameLauncherService
                     _ = Version.TryParse(latest.Version, out Version? latestVersion);
                     return (latestVersion, null);
                 }
-                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                if (ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value))
                 {
-                    ManjuuGameVersion version = await _manjuuLauncherClient.GetLatestVersionAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellation);
+                    ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameId.GameBiz.Value);
+                    ManjuuGameVersion version = await _manjuuLauncherClient.GetLatestVersionAsync(profile, cancellation);
                     _ = Version.TryParse(version.VersionCode, out Version? latestVersion);
                     return (latestVersion, null);
                 }
-                if (gameId.GameBiz.Value is "arknights_global")
+                if (YostarGameConstants.IsYostarGame(gameId.GameBiz.Value))
                 {
-                    YostarGameConfig yostarConfig = await _yostarGameClient.GetGameConfigAsync(cancellation);
+                    YostarGameProfile profile = YostarGameConstants.GetProfile(gameId.GameBiz.Value);
+                    YostarGameConfig yostarConfig = await _yostarGameClient.GetGameConfigAsync(profile, cancellation);
                     _ = Version.TryParse(yostarConfig.LatestVersion, out Version? latestVersion);
                     return (latestVersion, null);
                 }
-                if (gameId.GameBiz.Value is "silverpalace_cn")
+                if (SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value))
                 {
                     using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
                     {
                         Timeout = TimeSpan.FromMinutes(2),
                     };
-                    SilverPalaceRelease release = await new SilverPalaceResources(http).GetReleaseAsync(cancellation);
+                    SilverPalaceRelease release = await new SilverPalaceResources(http, gameId.GameBiz.Value).GetReleaseAsync(cancellation);
                     _ = Version.TryParse(release.Version.Current, out Version? latestVersion);
                     return (latestVersion, null);
                 }
@@ -984,8 +989,9 @@ internal partial class GameLauncherService
         {
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
-            "azurpromilia_cn" => "AzurPromilia.exe",
-            "silverpalace_cn" => "SilverPalaceClient-Win64-Shipping.exe",
+            "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_kr" => "AzurPromilia.exe",
+            "azurpromilia_jp" => "AzurPromiliaJP.exe",
+            "silverpalace_cn" or "silverpalace_global" => "SilverPalaceClient-Win64-Shipping.exe",
             _ => null,
         };
         return name;
@@ -996,7 +1002,7 @@ internal partial class GameLauncherService
     /// 占位：是否为第三方渠道游戏。
     /// </summary>
     public static bool IsThirdPartyGameBiz(GameBiz gameBiz) =>
-        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn" or "silverpalace_cn";
+        gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "arknights_global" or "azurpromilia_cn" or "azurpromilia_jp" or "azurpromilia_global" or "azurpromilia_kr" or "silverpalace_cn" or "silverpalace_global";
 
 
     /// <summary>
@@ -1005,7 +1011,7 @@ internal partial class GameLauncherService
     /// </summary>
     private static string ResolveGameExePath(GameId gameId, string installPath, string exeName)
     {
-        if (gameId.GameBiz.Value is "silverpalace_cn")
+        if (SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value))
         {
             string nested = Path.Join(installPath, "SilverPalace", "Binaries", "Win64", exeName);
             if (File.Exists(nested))
@@ -1130,7 +1136,7 @@ internal partial class GameLauncherService
                 exe = ResolveGameExePath(gameId, folder ?? "", name);
                 verb = "runas";
                 // 占位：蛮啾游戏由游戏自身申请管理员权限，启动器不提权
-                if (gameId.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn")
+                if (ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value) || gameId.GameBiz.Value is "azurpromilia_jp" or "azurpromilia_kr" || SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value))
                 {
                     verb = null;
                 }
@@ -1147,7 +1153,7 @@ internal partial class GameLauncherService
             if (isThirdParty)
             {
                 // 占位：第三方游戏使用各自启动参数，不参与 HoYoPlay 的 DX12 / 票证流程
-                if (gameId.GameBiz.Value is "azurpromilia_cn")
+                if (ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value) || gameId.GameBiz.Value is "azurpromilia_jp" or "azurpromilia_kr")
                 {
                     sb.Append(ManjuuGameConstants.LaunchArgument);
                 }
@@ -1203,10 +1209,10 @@ internal partial class GameLauncherService
             }
 
             SilverPalaceLaunchSession? silverPalaceSession = null;
-            if (gameId.GameBiz.Value is "silverpalace_cn")
+            if (SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value))
             {
                 // 游戏会校验官方启动器写入共享内存的 Ticket，直接启动会在数秒后无声退出。
-                silverPalaceSession = SilverPalaceLaunchSession.Create(exe!);
+                silverPalaceSession = SilverPalaceLaunchSession.Create(exe!, gameId.GameBiz.Value);
                 arg = $"SilverPalace -Key={silverPalaceSession.KeyArgument}" + (string.IsNullOrWhiteSpace(arg) ? "" : " " + arg);
                 _logger.LogInformation("Start Silver Palace with launcher handshake: {path}", exe);
             }
@@ -1214,12 +1220,13 @@ internal partial class GameLauncherService
             {
                 FileName = exe,
                 Arguments = arg,
-                UseShellExecute = !(gameId.GameBiz.Value is "azurpromilia_cn" or "silverpalace_cn"),
+                UseShellExecute = !(ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value) || gameId.GameBiz.Value is "azurpromilia_jp" or "azurpromilia_kr" || SilverPalaceGame.IsSilverPalace(gameId.GameBiz.Value)),
                 Verb = verb,
                 WorkingDirectory = Path.GetDirectoryName(exe),
             };
-            if (gameId.GameBiz.Value is "azurpromilia_cn")
+            if (ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value))
             {
+                ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameId.GameBiz.Value);
                 // 与官方启动器一致地传入渠道信息环境变量；登录态留空，由游戏内 SDK 自行登录。
                 info.Environment["manjuu_user_info"] = System.Text.Json.JsonSerializer.Serialize(new
                 {
@@ -1229,8 +1236,8 @@ internal partial class GameLauncherService
                 });
                 info.Environment["manjuu_channel_info"] = System.Text.Json.JsonSerializer.Serialize(new
                 {
-                    channelCode = ManjuuGameConstants.ChannelCode,
-                    subChannelCode = ManjuuGameConstants.SubChannelCode,
+                    channelCode = profile.ChannelCode,
+                    subChannelCode = profile.SubChannelCode,
                     tapLoginSwitch = true,
                     initTraceId = "",
                     currentTraceId = "",

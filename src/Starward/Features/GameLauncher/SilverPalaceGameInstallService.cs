@@ -39,11 +39,11 @@ internal sealed class SilverPalaceGameInstallService
     }
 
 
-    public async Task DownloadAsync(string installPath, GameInstallProgress progress, CancellationToken cancellationToken)
+    public async Task DownloadAsync(string installPath, GameInstallProgress progress, string gameBiz, CancellationToken cancellationToken)
     {
         string root = Path.GetFullPath(installPath);
         Directory.CreateDirectory(root);
-        var resources = new SilverPalaceResources(_httpClient);
+        var resources = new SilverPalaceResources(_httpClient, gameBiz);
         progress.Step = RunnerStep.Verifying;
         var release = await resources.GetReleaseAsync(cancellationToken);
         var manifest = await resources.GetManifestAsync(release, cancellationToken);

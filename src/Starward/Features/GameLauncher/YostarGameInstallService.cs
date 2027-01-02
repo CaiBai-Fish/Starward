@@ -42,7 +42,7 @@ internal sealed class YostarGameInstallService
     }
 
 
-    public async Task DownloadAsync(string installPath, GameInstallProgress progress, CancellationToken cancellationToken)
+    public async Task DownloadAsync(string installPath, GameInstallProgress progress, YostarGameProfile profile, CancellationToken cancellationToken)
     {
         progress.Step = RunnerStep.Verifying;
         Directory.CreateDirectory(installPath);
@@ -60,27 +60,27 @@ internal sealed class YostarGameInstallService
         YostarManifest manifest;
         try
         {
-            config = await _client.GetGameConfigAsync(cancellationToken);
+            config = await _client.GetGameConfigAsync(profile, cancellationToken);
             if (config.IsEmpty)
             {
                 throw new InvalidDataException("Yostar 启动器没有返回游戏配置。");
             }
-            cdn = await _client.GetCdnAsync(cancellationToken);
+            cdn = await _client.GetCdnAsync(profile, cancellationToken);
             if (string.IsNullOrWhiteSpace(cdn.PrimaryCdn) && string.IsNullOrWhiteSpace(cdn.BackupCdn))
             {
                 throw new InvalidDataException("Yostar 启动器没有返回下载 CDN。");
             }
-            string manifestUrl = await _client.GetManifestUrlAsync(config.LatestVersion, config.LatestFilePath, cancellationToken);
+            string manifestUrl = await _client.GetManifestUrlAsync(profile, config.LatestVersion, config.LatestFilePath, cancellationToken);
             manifest = await _client.GetManifestAsync(manifestUrl, cancellationToken);
             if (manifest.Files.Count == 0)
             {
                 throw new InvalidDataException("Yostar manifest 为空。");
             }
-            TrySaveCache(config, cdn, manifest);
+            TrySaveCache(profile, config, cdn, manifest);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            if (!TryLoadCache(out config, out cdn, out manifest))
+            if (!TryLoadCache(profile, out config, out cdn, out manifest))
             {
                 throw;
             }
@@ -135,8 +135,8 @@ internal sealed class YostarGameInstallService
         progress.Step = RunnerStep.Downloading;
         progress.ProgressDisplay = ProgressDisplay.Progress | ProgressDisplay.NetworkSpeed | ProgressDisplay.NetworkBytes;
 
-        _logger.LogInformation("Arknights EN install: version {version}, download {count} files ({bytes} bytes), delete {delete} files.",
-            config.LatestVersion, downloadFiles.Count, totalBytes, deleteFiles.Count);
+        _logger.LogInformation("Yostar install ({game}): version {version}, download {count} files ({bytes} bytes), delete {delete} files.",
+            profile.GameBiz, config.LatestVersion, downloadFiles.Count, totalBytes, deleteFiles.Count);
 
         using CancellationTokenSource speedCts = new();
         Task speedTask = Task.Run(async () =>
@@ -202,8 +202,8 @@ internal sealed class YostarGameInstallService
             }
         }
 
-        WriteManifest(installPath, config, manifest);
-        WriteGameConfig(installPath, config);
+        WriteManifest(installPath, profile, config, manifest);
+        WriteGameConfig(installPath, profile, config);
 
         progress.PercentProgress = 1;
         progress.Step = RunnerStep.Pending;
@@ -431,9 +431,9 @@ internal sealed class YostarGameInstallService
     }
 
 
-    private static void WriteManifest(string installPath, YostarGameConfig config, YostarManifest manifest)
+    private static void WriteManifest(string installPath, YostarGameProfile profile, YostarGameConfig config, YostarManifest manifest)
     {
-        string name = YostarGameConstants.GameTag;
+        string name = profile.GameTag;
         string vc = ObjectHash(name, config.LatestVersion, config.LatestFilePath);
         var files = manifest.Files.Select(file => new
         {
@@ -454,14 +454,17 @@ internal sealed class YostarGameInstallService
     }
 
 
-    private static void WriteGameConfig(string installPath, YostarGameConfig config)
+    private static void WriteGameConfig(string installPath, YostarGameProfile profile, YostarGameConfig config)
     {
         string[] parameters = config.StartParams.ToArray();
-        string vc = ObjectHash(YostarGameConstants.GameTag, "Arknights", string.Join(",", parameters), config.LatestVersion, config.UninstallScript);
+        string gameName = string.IsNullOrWhiteSpace(config.StartExeName)
+            ? profile.ExeName
+            : Path.GetFileNameWithoutExtension(config.StartExeName);
+        string vc = ObjectHash(profile.GameTag, gameName, string.Join(",", parameters), config.LatestVersion, config.UninstallScript);
         var data = new
         {
-            tag = YostarGameConstants.GameTag,
-            name = "Arknights",
+            tag = profile.GameTag,
+            name = gameName,
             @params = parameters,
             version = config.LatestVersion,
             gameUninstallScript = config.UninstallScript,
@@ -506,14 +509,14 @@ internal sealed class YostarGameInstallService
     }
 
 
-    private static string CacheFilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "Yostar", YostarGameConstants.GameDirectoryName, "latest-cache.json");
+    private static string CacheFilePath(YostarGameProfile profile) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Starward-N", "Yostar", profile.GameDirectoryName, "latest-cache.json");
 
 
-    private static void TrySaveCache(YostarGameConfig config, YostarCdnInfo cdn, YostarManifest manifest)
+    private static void TrySaveCache(YostarGameProfile profile, YostarGameConfig config, YostarCdnInfo cdn, YostarManifest manifest)
     {
         try
         {
-            string path = CacheFilePath;
+            string path = CacheFilePath(profile);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var files = manifest.Files.Select(x => new { path = x.Path, hash = x.Hash, size = x.Size.ToString() }).ToArray();
             var data = new
@@ -540,14 +543,14 @@ internal sealed class YostarGameInstallService
     }
 
 
-    private static bool TryLoadCache(out YostarGameConfig config, out YostarCdnInfo cdn, out YostarManifest manifest)
+    private static bool TryLoadCache(YostarGameProfile profile, out YostarGameConfig config, out YostarCdnInfo cdn, out YostarManifest manifest)
     {
         config = new YostarGameConfig();
         cdn = new YostarCdnInfo();
         manifest = new YostarManifest();
         try
         {
-            string path = CacheFilePath;
+            string path = CacheFilePath(profile);
             if (!File.Exists(path))
             {
                 return false;

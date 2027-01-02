@@ -22,28 +22,28 @@ public sealed class YostarGameClient
     public HttpClient HttpClient => _httpClient;
 
 
-    private static string CreateAuthorization(string data = "")
+    private static string CreateAuthorization(YostarGameProfile profile, string data = "")
     {
         long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        string head = $"{{\"game_tag\":\"{YostarGameConstants.GameTag}\",\"time\":{time},\"version\":\"{YostarGameConstants.LauncherVersion}\"}}";
-        string sign = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(head + data + YostarGameConstants.AuthSalt)));
+        string head = $"{{\"game_tag\":\"{profile.GameTag}\",\"time\":{time},\"version\":\"{profile.LauncherVersion}\"}}";
+        string sign = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(head + data + profile.AuthSalt)));
         return $"{{\"head\":{head},\"sign\":\"{sign}\"}}";
     }
 
 
-    private async Task<JsonElement> GetDataAsync(string path, CancellationToken cancellationToken)
+    private async Task<JsonElement> GetDataAsync(YostarGameProfile profile, string path, CancellationToken cancellationToken)
     {
         Exception? lastError = null;
         for (int attempt = 1; attempt <= 3; attempt++)
         {
             try
             {
-                using HttpRequestMessage request = new(HttpMethod.Get, YostarGameConstants.ApiBaseUrl + path)
+                using HttpRequestMessage request = new(HttpMethod.Get, profile.ApiBaseUrl + path)
                 {
                     Version = HttpVersion.Version11,
                     VersionPolicy = HttpVersionPolicy.RequestVersionExact,
                 };
-                request.Headers.TryAddWithoutValidation("Authorization", CreateAuthorization());
+                request.Headers.TryAddWithoutValidation("Authorization", CreateAuthorization(profile));
                 request.Headers.TryAddWithoutValidation("Content-Type", "application/json;charset=UTF-8");
                 using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 response.EnsureSuccessStatusCode();
@@ -79,9 +79,13 @@ public sealed class YostarGameClient
     }
 
 
-    public async Task<YostarGameConfig> GetGameConfigAsync(CancellationToken cancellationToken = default)
+    public Task<YostarGameConfig> GetGameConfigAsync(CancellationToken cancellationToken = default)
+        => GetGameConfigAsync(YostarGameConstants.ArknightsEN, cancellationToken);
+
+
+    public async Task<YostarGameConfig> GetGameConfigAsync(YostarGameProfile profile, CancellationToken cancellationToken = default)
     {
-        JsonElement data = await GetDataAsync("/api/launcher/game/config", cancellationToken);
+        JsonElement data = await GetDataAsync(profile, "/api/launcher/game/config", cancellationToken);
         YostarGameConfig config = new()
         {
             LowestVersion = data.TryGetProperty("game_lowest_version", out JsonElement lowest) ? lowest.GetString() ?? "" : "",
@@ -102,9 +106,13 @@ public sealed class YostarGameClient
     /// <summary>
     /// 运营资讯：轮播图与新闻分组（/api/launcher/operations/resource）。
     /// </summary>
-    public async Task<YostarOperationsResource> GetOperationsResourceAsync(CancellationToken cancellationToken = default)
+    public Task<YostarOperationsResource> GetOperationsResourceAsync(CancellationToken cancellationToken = default)
+        => GetOperationsResourceAsync(YostarGameConstants.ArknightsEN, cancellationToken);
+
+
+    public async Task<YostarOperationsResource> GetOperationsResourceAsync(YostarGameProfile profile, CancellationToken cancellationToken = default)
     {
-        JsonElement data = await GetDataAsync("/api/launcher/operations/resource", cancellationToken);
+        JsonElement data = await GetDataAsync(profile, "/api/launcher/operations/resource", cancellationToken);
         YostarOperationsResource resource = new()
         {
             BannerLoop = data.TryGetProperty("banner_loop", out JsonElement loop) && loop.ValueKind is JsonValueKind.True,
@@ -115,8 +123,8 @@ public sealed class YostarGameClient
             {
                 resource.Banners.Add(new YostarOperationsBanner
                 {
-                    BannerImage = item.TryGetProperty("banner_img", out JsonElement image) ? image.GetString() ?? "" : "",
-                    JumpUrl = item.TryGetProperty("jump_url", out JsonElement jump) ? jump.GetString() ?? "" : "",
+                    BannerImage = ReadString(item, "banner_img"),
+                    JumpUrl = ReadString(item, "jump_url"),
                 });
             }
         }
@@ -131,7 +139,7 @@ public sealed class YostarGameClient
             {
                 YostarNewsGroup group = new()
                 {
-                    TypeLabel = groupElement.TryGetProperty("typeLabel", out JsonElement label) ? label.GetString() ?? "" : "",
+                    TypeLabel = ReadString(groupElement, "typeLabel"),
                 };
                 if (groupElement.TryGetProperty("rows", out JsonElement rows) && rows.ValueKind is JsonValueKind.Array)
                 {
@@ -139,11 +147,11 @@ public sealed class YostarGameClient
                     {
                         group.Rows.Add(new YostarNewsItem
                         {
-                            Title = row.TryGetProperty("title", out JsonElement title) ? title.GetString() ?? "" : "",
-                            Link = row.TryGetProperty("link", out JsonElement link) ? link.GetString() ?? "" : "",
-                            Thumbnail = row.TryGetProperty("thumbnail", out JsonElement thumbnail) ? thumbnail.GetString() ?? "" : "",
+                            Title = ReadString(row, "title"),
+                            Link = ReadString(row, "link"),
+                            Thumbnail = ReadString(row, "thumbnail"),
                             PublishTime = row.TryGetProperty("publishTime", out JsonElement time) && time.TryGetInt64(out long publishTime) ? publishTime : 0,
-                            TypeLabel = row.TryGetProperty("typeLabel", out JsonElement rowLabel) ? rowLabel.GetString() ?? "" : "",
+                            TypeLabel = ReadString(row, "typeLabel"),
                         });
                     }
                 }
@@ -153,13 +161,40 @@ public sealed class YostarGameClient
         return resource;
     }
 
+    private static string ReadString(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out JsonElement value))
+        {
+            return "";
+        }
+        if (value.ValueKind is JsonValueKind.String)
+        {
+            return value.GetString() ?? "";
+        }
+        if (value.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement item in value.EnumerateArray())
+            {
+                if (item.ValueKind is JsonValueKind.String)
+                {
+                    return item.GetString() ?? "";
+                }
+            }
+        }
+        return "";
+    }
+
 
     /// <summary>
     /// 启动器背景图 URL。
     /// </summary>
-    public async Task<string?> GetLauncherBackgroundUrlAsync(CancellationToken cancellationToken = default)
+    public Task<string?> GetLauncherBackgroundUrlAsync(CancellationToken cancellationToken = default)
+        => GetLauncherBackgroundUrlAsync(YostarGameConstants.ArknightsEN, cancellationToken);
+
+
+    public async Task<string?> GetLauncherBackgroundUrlAsync(YostarGameProfile profile, CancellationToken cancellationToken = default)
     {
-        JsonElement data = await GetDataAsync("/api/launcher/base/config", cancellationToken);
+        JsonElement data = await GetDataAsync(profile, "/api/launcher/base/config", cancellationToken);
         return data.TryGetProperty("launcher_background_img", out JsonElement background) ? background.GetString() : null;
     }
 
@@ -167,9 +202,13 @@ public sealed class YostarGameClient
     /// <summary>
     /// 下载 CDN（主/备）。
     /// </summary>
-    public async Task<YostarCdnInfo> GetCdnAsync(CancellationToken cancellationToken = default)
+    public Task<YostarCdnInfo> GetCdnAsync(CancellationToken cancellationToken = default)
+        => GetCdnAsync(YostarGameConstants.ArknightsEN, cancellationToken);
+
+
+    public async Task<YostarCdnInfo> GetCdnAsync(YostarGameProfile profile, CancellationToken cancellationToken = default)
     {
-        JsonElement data = await GetDataAsync("/api/launcher/advanced/game/download/cdn", cancellationToken);
+        JsonElement data = await GetDataAsync(profile, "/api/launcher/advanced/game/download/cdn", cancellationToken);
         return new YostarCdnInfo
         {
             PrimaryCdn = data.TryGetProperty("primary_cdn", out JsonElement primary) ? primary.GetString() ?? "" : "",
@@ -181,10 +220,14 @@ public sealed class YostarGameClient
     /// <summary>
     /// 获取 manifest 的临时签名 URL。
     /// </summary>
-    public async Task<string> GetManifestUrlAsync(string version, string filePath, CancellationToken cancellationToken = default)
+    public Task<string> GetManifestUrlAsync(string version, string filePath, CancellationToken cancellationToken = default)
+        => GetManifestUrlAsync(YostarGameConstants.ArknightsEN, version, filePath, cancellationToken);
+
+
+    public async Task<string> GetManifestUrlAsync(YostarGameProfile profile, string version, string filePath, CancellationToken cancellationToken = default)
     {
         string url = $"/api/launcher/game/config/json?version={Uri.EscapeDataString(version)}&file_path={Uri.EscapeDataString(filePath)}";
-        JsonElement data = await GetDataAsync(url, cancellationToken);
+        JsonElement data = await GetDataAsync(profile, url, cancellationToken);
         return data.TryGetProperty("url", out JsonElement manifestUrl) ? manifestUrl.GetString() ?? "" : "";
     }
 
@@ -222,10 +265,14 @@ public sealed class YostarGameClient
     }
 
 
-    public async Task<YostarManifest> GetLatestManifestAsync(CancellationToken cancellationToken = default)
+    public Task<YostarManifest> GetLatestManifestAsync(CancellationToken cancellationToken = default)
+        => GetLatestManifestAsync(YostarGameConstants.ArknightsEN, cancellationToken);
+
+
+    public async Task<YostarManifest> GetLatestManifestAsync(YostarGameProfile profile, CancellationToken cancellationToken = default)
     {
-        YostarGameConfig config = await GetGameConfigAsync(cancellationToken);
-        string url = await GetManifestUrlAsync(config.LatestVersion, config.LatestFilePath, cancellationToken);
+        YostarGameConfig config = await GetGameConfigAsync(profile, cancellationToken);
+        string url = await GetManifestUrlAsync(profile, config.LatestVersion, config.LatestFilePath, cancellationToken);
         return await GetManifestAsync(url, cancellationToken);
     }
 

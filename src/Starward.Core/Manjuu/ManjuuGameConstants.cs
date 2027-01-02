@@ -1,7 +1,7 @@
 namespace Starward.Core.Manjuu;
 
 /// <summary>
-/// 蛮啾渠道下的单个游戏条目（占位实现，内置清单）。
+/// 蛮啾渠道下的单个游戏条目（内置清单）。
 /// </summary>
 public sealed record ManjuuGameProfile(
     string GameBiz,
@@ -12,13 +12,21 @@ public sealed record ManjuuGameProfile(
     string SecretKey,
     string ApiBaseUrl,
     string ApiBackupBaseUrl,
+    string CdnBaseUrl,
+    string CdnBackupBaseUrl,
+    string LauncherVersion,
+    string Language,
+    string GameId,
+    string GameFolderName,
+    string ExeName,
     string DisplayName);
 
 
 /// <summary>
-/// 蛮啾国服渠道与内置游戏清单（占位）。
-/// 说明：蛮啾接口为单游戏模型（launcherId 绑定游戏），不存在列表接口；
-/// 国际服由 JIMI / Yostar / Nexon 分别代理，接口尚未接入，暂以国服占位。
+/// 蛮啾渠道与内置游戏清单。
+/// 蓝色星原国服由蛮啾运营，国际服由不同发行商分地区运营：
+/// JIMI 负责台港澳/国际版（使用同一套 Manjuu/JIMI 启动器接口），Yostar 负责日服，
+/// Nexon 负责韩服。这里保留国服与 JIMI 渠道，日服走 Yostar 接口，韩服仅做本地识别。
 /// </summary>
 public static class ManjuuGameConstants
 {
@@ -32,13 +40,13 @@ public static class ManjuuGameConstants
     /// <summary>文件 CDN 备用域名。</summary>
     public const string CdnBackupBaseUrl = "https://l2-syncstation.manjuu.com/";
 
-    /// <summary>版本索引解密密钥（AES-192-CBC，24 字节 ASCII）。</summary>
+    /// <summary>版本索引解密密钥（AES-192-CBC，24 字节 ASCII），JIMI 渠道同样使用该组密钥。</summary>
     public const string IndexAesKey = "mJ9dH2bR7fT1zW4eQ6cY8a==";
 
-    /// <summary>版本索引解密 IV（16 字节 ASCII）。</summary>
+    /// <summary>版本索引解密 IV（16 字节 ASCII），JIMI 渠道同样使用该组密钥。</summary>
     public const string IndexAesIV = "aP3sD8fG0hJ6kL9z";
 
-    /// <summary>游戏 ID，注册表键与接口参数使用。</summary>
+    /// <summary>国服游戏 ID，注册表键与接口参数使用。</summary>
     public const string GameId = "35";
 
     public const string GameFolderName = "AzurPromilia_Game";
@@ -55,7 +63,7 @@ public static class ManjuuGameConstants
 
     public const string SubChannelCode = "SC000";
 
-    /// <summary>接口签名密钥，来自官方启动器配置。</summary>
+    /// <summary>国服接口签名密钥，来自官方启动器配置。</summary>
     public const string SecretKey = "20bccb31-fb57-4683-b6d8-6314d43811f2";
 
     /// <summary>请求头中展示用的启动器版本号。</summary>
@@ -76,21 +84,51 @@ public static class ManjuuGameConstants
         SecretKey,
         ApiBaseUrl,
         ApiBackupBaseUrl,
+        CdnBaseUrl,
+        CdnBackupBaseUrl,
+        LauncherVersion,
+        "zh-Hans",
+        GameId,
+        GameFolderName,
+        ExeName,
         "蓝色星原：旅谣");
+
+    /// <summary>
+    /// 蓝色星原台港澳/国际版（JIMI，appId 434 / C500）。渠道参数来自官方台服启动器安装包。
+    /// </summary>
+    public static ManjuuGameProfile GlobalAzurPromilia { get; } = new(
+        "azurpromilia_global",
+        "1a3ee4447516436a9ec4b5d1ec1635e2",
+        "434",
+        "C500",
+        "SC000",
+        "13236ff1-87c6-4331-9175-7b7bcaba7942",
+        "https://api-grp-rgn1.jimi-global.com",
+        "https://l2-api-grp-rgn1.jimi-global.com",
+        "https://syncstation-rgn1.jimi-global.com/",
+        "https://l2-syncstation-rgn1.jimi-global.com/",
+        "1.0.2.2",
+        "zht",
+        "43",
+        "AzurPromilia_TC_game",
+        "AzurPromilia.exe",
+        "Azur Promilia (Global)");
 
 
     public static IReadOnlyList<ManjuuGameProfile> GameProfiles { get; } =
     [
         ChinaAzurPromilia,
+        GlobalAzurPromilia,
     ];
 
 
-    public static bool IsManjuuGame(string gameBiz) => gameBiz is "azurpromilia_cn";
+    public static bool IsManjuuGame(string gameBiz) => gameBiz is "azurpromilia_cn" or "azurpromilia_global";
 
 
     public static ManjuuGameProfile GetGameProfile(string gameBiz) => gameBiz switch
     {
         "azurpromilia_cn" => ChinaAzurPromilia,
+        "azurpromilia_global" => GlobalAzurPromilia,
         _ => throw new ArgumentOutOfRangeException(nameof(gameBiz), gameBiz, "Unsupported Manjuu game."),
     };
 
@@ -98,7 +136,11 @@ public static class ManjuuGameConstants
     /// <summary>
     /// 本地元数据与官方启动器共用的注册表路径。
     /// </summary>
-    public static string GetRegistryPath(string gameBiz) => $@"HKEY_CURRENT_USER\SOFTWARE\AzurPromilia\{GameId}_{ChannelCode}";
+    public static string GetRegistryPath(string gameBiz)
+    {
+        ManjuuGameProfile profile = GetGameProfile(gameBiz);
+        return $@"HKEY_CURRENT_USER\SOFTWARE\AzurPromilia\{profile.GameId}_{profile.ChannelCode}";
+    }
 
 
     /// <summary>

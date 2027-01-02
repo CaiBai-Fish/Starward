@@ -9,6 +9,7 @@ using Starward.Core;
 using Starward.Core.HoYoPlay;
 using Starward.Features.Background;
 using Starward.Features.GameInstall;
+using Starward.Features.GamePlugin;
 using Starward.Features.GameSelector;
 using Starward.Features.GameSetting;
 using Starward.GameInstall;
@@ -41,6 +42,8 @@ public sealed partial class GameLauncherSettingDialog : ContentDialogBase
     private readonly BackgroundService _backgroundService = AppConfig.GetService<BackgroundService>();
 
     private readonly GenshinDispatchClient _genshinDispatchClient = AppConfig.GetService<GenshinDispatchClient>();
+
+    private readonly EndfieldDlssPluginService _endfieldDlssPluginService = new();
 
 
     public GameLauncherSettingDialog()
@@ -121,6 +124,7 @@ public sealed partial class GameLauncherSettingDialog : ContentDialogBase
         InitializeCustomBg();
         await InitializeGraphicsSettingAsync();
         await InitializeResourceManageAsync();
+        await InitializeEndfieldDlssAsync();
     }
 
 
@@ -1015,5 +1019,249 @@ public sealed partial class GameLauncherSettingDialog : ContentDialogBase
 
     #endregion
 
+
+
+    #region 终末地 DLSS 插件
+
+
+    private EndfieldDlssStatus? _endfieldDlssStatus;
+
+    private string? _endfieldDlssPendingAction;
+
+    public string? EndfieldDlssStatusText { get; set => SetProperty(ref field, value); }
+
+    public string? EndfieldDlssChecksText { get; set => SetProperty(ref field, value); }
+
+    public string? EndfieldDlssInstallButtonText { get; set => SetProperty(ref field, value); }
+
+    public string? EndfieldDlssMessage { get; set => SetProperty(ref field, value); }
+
+    public string? EndfieldDlssConfirmText { get; set => SetProperty(ref field, value); }
+
+    public string? EndfieldDlssConfirmButtonText { get; set => SetProperty(ref field, value); }
+
+    public bool CanInstallEndfieldDlss { get; set => SetProperty(ref field, value); }
+
+    public bool CanUninstallEndfieldDlss { get; set => SetProperty(ref field, value); }
+
+    public bool IsEndfieldDlssBusy { get; set => SetProperty(ref field, value); }
+
+    public double EndfieldDlssProgressValue { get; set => SetProperty(ref field, value); }
+
+
+    private static bool IsEndfieldGame(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global";
+
+
+    private async Task InitializeEndfieldDlssAsync()
+    {
+        try
+        {
+            if (!IsEndfieldGame(CurrentGameBiz))
+            {
+                return;
+            }
+            NavigationViewItem_EndfieldDlss.Visibility = Visibility.Visible;
+            await LoadEndfieldDlssStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Initialize Endfield DLSS plugin settings");
+        }
+    }
+
+
+    [RelayCommand]
+    private async Task RefreshEndfieldDlssAsync()
+    {
+        await LoadEndfieldDlssStatusAsync();
+    }
+
+
+    private async Task LoadEndfieldDlssStatusAsync()
+    {
+        if (!IsEndfieldGame(CurrentGameBiz))
+        {
+            return;
+        }
+        try
+        {
+            CanInstallEndfieldDlss = false;
+            CanUninstallEndfieldDlss = false;
+            _endfieldDlssStatus = null;
+            if (string.IsNullOrWhiteSpace(InstallPath) || !Directory.Exists(InstallPath))
+            {
+                EndfieldDlssStatusText = Lang.EndfieldDlss_NoInstallPath;
+                EndfieldDlssChecksText = "";
+                EndfieldDlssInstallButtonText = Lang.EndfieldDlss_Install;
+                return;
+            }
+            EndfieldDlssStatusText = "…";
+            EndfieldDlssStatus status = await _endfieldDlssPluginService.GetStatusAsync(InstallPath, CurrentGameId, cancellation: UnloadCancellationToken);
+            _endfieldDlssStatus = status;
+            string versionText = string.IsNullOrWhiteSpace(status.InstalledVersion) ? status.Release.Tag : status.InstalledVersion;
+            if (!status.PluginInstalled)
+            {
+                EndfieldDlssStatusText = Lang.EndfieldDlss_NotInstalled;
+                EndfieldDlssInstallButtonText = Lang.EndfieldDlss_Install;
+            }
+            else if (status.IsUpToDate)
+            {
+                EndfieldDlssStatusText = string.Format(Lang.EndfieldDlss_UpToDate, versionText);
+                EndfieldDlssInstallButtonText = Lang.EndfieldDlss_UpToDate;
+            }
+            else
+            {
+                EndfieldDlssStatusText = string.Format(Lang.EndfieldDlss_UpdateAvailable, versionText, status.Release.Tag);
+                EndfieldDlssInstallButtonText = Lang.EndfieldDlss_Update;
+            }
+            EndfieldDlssChecksText = string.Join("\n", status.Checks.Select(x => x.DisplayText));
+            CanInstallEndfieldDlss = !status.IsGameRunning && !IsEndfieldDlssBusy && (!status.PluginInstalled || !status.IsUpToDate);
+            CanUninstallEndfieldDlss = status.PluginInstalled && !status.IsGameRunning && !IsEndfieldDlssBusy;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Load Endfield DLSS plugin status failed");
+            EndfieldDlssMessage = string.Format(Lang.EndfieldDlss_OpFailed, ex.Message);
+        }
+    }
+
+
+    [RelayCommand]
+    private void InstallEndfieldDlssPlugin()
+    {
+        if (IsEndfieldDlssBusy || _endfieldDlssStatus is null)
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(InstallPath) || !Directory.Exists(InstallPath))
+        {
+            return;
+        }
+        _endfieldDlssPendingAction = "install";
+        EndfieldDlssConfirmText = Lang.EndfieldDlss_Risk;
+        EndfieldDlssConfirmButtonText = _endfieldDlssStatus.PluginInstalled && !_endfieldDlssStatus.IsUpToDate ? Lang.EndfieldDlss_ConfirmUpdate : Lang.EndfieldDlss_ConfirmInstall;
+        StackPanel_EndfieldDlssConfirm.Visibility = Visibility.Visible;
+    }
+
+
+    [RelayCommand]
+    private void UninstallEndfieldDlssPlugin()
+    {
+        if (IsEndfieldDlssBusy || _endfieldDlssStatus is null)
+        {
+            return;
+        }
+        _endfieldDlssPendingAction = "uninstall";
+        EndfieldDlssConfirmText = Lang.EndfieldDlss_ConfirmUninstallMessage;
+        EndfieldDlssConfirmButtonText = Lang.EndfieldDlss_ConfirmUninstall;
+        StackPanel_EndfieldDlssConfirm.Visibility = Visibility.Visible;
+    }
+
+
+    private void Button_EndfieldDlssConfirm_Click(object sender, RoutedEventArgs e)
+    {
+        StackPanel_EndfieldDlssConfirm.Visibility = Visibility.Collapsed;
+        _ = ExecuteEndfieldDlssActionAsync();
+    }
+
+
+    private void Button_EndfieldDlssCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _endfieldDlssPendingAction = null;
+        StackPanel_EndfieldDlssConfirm.Visibility = Visibility.Collapsed;
+    }
+
+
+    private async Task ExecuteEndfieldDlssActionAsync()
+    {
+        if (IsEndfieldDlssBusy || _endfieldDlssStatus is null || string.IsNullOrWhiteSpace(InstallPath))
+        {
+            return;
+        }
+        string? action = _endfieldDlssPendingAction;
+        _endfieldDlssPendingAction = null;
+        if (action is null)
+        {
+            return;
+        }
+        string installPath = InstallPath;
+        IsEndfieldDlssBusy = true;
+        CanInstallEndfieldDlss = false;
+        CanUninstallEndfieldDlss = false;
+        EndfieldDlssMessage = null;
+        EndfieldDlssProgressValue = 0;
+        ProgressBar_EndfieldDlss.Visibility = Visibility.Visible;
+        try
+        {
+            if (action is "install")
+            {
+                if (!_endfieldDlssStatus.ReShadeCompatible)
+                {
+                    EndfieldDlssMessage = Lang.EndfieldDlss_NeedReShade;
+                    return;
+                }
+                var progress = new Progress<EndfieldDlssProgress>(UpdateEndfieldDlssProgress);
+                await _endfieldDlssPluginService.InstallAsync(installPath, _endfieldDlssStatus.Release, progress, UnloadCancellationToken);
+                EndfieldDlssMessage = Lang.EndfieldDlss_InstalledOk;
+            }
+            else if (action is "uninstall")
+            {
+                EndfieldDlssMessage = Lang.EndfieldDlss_Uninstalling;
+                (int exitCode, string output) = await _endfieldDlssPluginService.UninstallAsync(installPath, UnloadCancellationToken);
+                if (exitCode == 0)
+                {
+                    EndfieldDlssMessage = Lang.EndfieldDlss_UninstalledOk;
+                }
+                else if (exitCode == 9)
+                {
+                    EndfieldDlssMessage = string.Format(Lang.EndfieldDlss_UninstallIncomplete, exitCode);
+                }
+                else
+                {
+                    string detail = output.Trim();
+                    if (detail.Length > 600)
+                    {
+                        detail = detail[^600..];
+                    }
+                    EndfieldDlssMessage = string.Format(Lang.EndfieldDlss_UninstallFailed, exitCode, detail);
+                }
+                _logger.LogInformation("Endfield DLSS plugin uninstall exit code {code}: {output}", exitCode, output);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Endfield DLSS plugin {action} failed", action);
+            EndfieldDlssMessage = string.Format(Lang.EndfieldDlss_OpFailed, ex.Message);
+        }
+        finally
+        {
+            IsEndfieldDlssBusy = false;
+            ProgressBar_EndfieldDlss.Visibility = Visibility.Collapsed;
+            await LoadEndfieldDlssStatusAsync();
+        }
+    }
+
+
+    private void UpdateEndfieldDlssProgress(EndfieldDlssProgress progress)
+    {
+        EndfieldDlssProgressValue = progress.Percent;
+        EndfieldDlssMessage = progress.Stage switch
+        {
+            EndfieldDlssStage.Downloading => string.Format(Lang.EndfieldDlss_Downloading, progress.Current / 1048576.0, progress.Total / 1048576.0),
+            EndfieldDlssStage.Verifying => Lang.EndfieldDlss_Verifying,
+            EndfieldDlssStage.Extracting => string.Format(Lang.EndfieldDlss_Extracting, progress.Percent),
+            EndfieldDlssStage.Installing => string.Format(Lang.EndfieldDlss_Installing, progress.Percent),
+            _ => null,
+        };
+    }
+
+
+    #endregion
 
 }

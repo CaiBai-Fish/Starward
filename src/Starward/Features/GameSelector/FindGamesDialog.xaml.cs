@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.Win32;
 using Starward.Core.HoYoPlay;
 using Starward.Core.Hypergryph;
+using Starward.Core.Manjuu;
 using Starward.GameInstall;
 using Starward.GameInstall.Model;
 using Starward.GameInstall.Service;
@@ -107,7 +108,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
             Grid_SelectFolder.Visibility = Visibility.Collapsed;
             StackPanel_Searching.Visibility = Visibility.Visible;
 
-            List<LauncherConfigModel> launchers = LauncherConfigModel.GetEnabled();
+            List<LauncherConfigModel> launchers = LauncherConfigModel.GetAll();
             List<FindGameModel> models = [];
             List<GameEntry> installedEntries = GameEntryService.GetInstalledEntries();
 
@@ -351,7 +352,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
 
     private async Task<List<FindGameModel>> GetFindGameModelsAsync(CancellationToken cancellation)
     {
-        List<LauncherConfigModel> launchers = LauncherConfigModel.GetEnabled();
+        List<LauncherConfigModel> launchers = LauncherConfigModel.GetAll();
         List<FindGameModel> models = [];
 
         foreach (LauncherConfigModel launcher in launchers)
@@ -426,8 +427,9 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     {
         string exeFileName = gameInfo.GameBiz.Value switch
         {
-            "azurpromilia_cn" => "AzurPromilia.exe",
-            "silverpalace_cn" => "SilverPalaceClient-Win64-Shipping.exe",
+            "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_kr" => "AzurPromilia.exe",
+            "azurpromilia_jp" => "AzurPromiliaJP.exe",
+            "silverpalace_cn" or "silverpalace_global" => "SilverPalaceClient-Win64-Shipping.exe",
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             _ => "",
@@ -448,10 +450,18 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     /// </summary>
     private static string? FindThirdPartyInstallPath(GameInfo gameInfo)
     {
-        if (gameInfo.GameBiz.Value is "azurpromilia_cn")
+        if (ManjuuGameConstants.IsManjuuGame(gameInfo.GameBiz.Value))
         {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\AzurPromilia\35_C000");
+            ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameInfo.GameBiz.Value);
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey($@"SOFTWARE\AzurPromilia\{profile.GameId}_{profile.ChannelCode}");
             return key?.GetValue("Path") as string;
+        }
+        if (gameInfo.GameBiz.Value is "azurpromilia_kr")
+        {
+            // Nexon 将游戏安装到系统盘的 Nexon\AzurPromilia；Starward 仅识别该渠道，不接管 Nexon 安装。
+            string systemRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+            string path = Path.Combine(systemRoot, "Nexon", "AzurPromilia");
+            return Directory.Exists(path) ? path : null;
         }
         return null;
     }
@@ -497,6 +507,21 @@ public sealed partial class FindGamesDialog : ContentDialogBase
         }
         try
         {
+            if (model.GameInfo.GameBiz.Value is "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_kr")
+            {
+                string fullPath = Path.GetFullPath(dir);
+                string folderName = new DirectoryInfo(fullPath).Name;
+                bool isTc = folderName.Equals("AzurPromilia_TC_game", StringComparison.OrdinalIgnoreCase);
+                bool isNexon = fullPath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    .Any(part => part.Equals("Nexon", StringComparison.OrdinalIgnoreCase));
+                return model.GameInfo.GameBiz.Value switch
+                {
+                    "azurpromilia_cn" => !isTc && !isNexon,
+                    "azurpromilia_global" => isTc,
+                    "azurpromilia_kr" => isNexon,
+                    _ => true,
+                };
+            }
             string metadata = Path.Combine(dir, ".starward", "hypergryph.json");
             if (!File.Exists(metadata))
             {
@@ -652,7 +677,7 @@ public sealed partial class FindGamesDialog : ContentDialogBase
     /// </summary>
     private static string NormalizeThirdPartyInstallPath(FindGameModel model, string dir)
     {
-        if (model.GameInfo.GameBiz.Value is "silverpalace_cn")
+        if (Starward.Core.SilverPalace.SilverPalaceGame.IsSilverPalace(model.GameInfo.GameBiz.Value))
         {
             DirectoryInfo info = new(dir);
             if (string.Equals(info.Name, "Win64", StringComparison.OrdinalIgnoreCase)
@@ -681,11 +706,32 @@ public sealed partial class FindGamesDialog : ContentDialogBase
                 return;
             }
 
+            List<string> enabledIds;
+            string? enabled = AppConfig.EnabledLauncherIds;
+            if (enabled is null)
+            {
+                enabledIds = LauncherConfigModel.GetDefault().Select(x => x.Id).ToList();
+            }
+            else
+            {
+                enabledIds = enabled.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            }
+            bool launcherEnabledChanged = false;
             foreach (FindGameModel? item in FindGames.Where(x => x.IsSelected))
             {
                 string path = item.Paths[item.SelectIndex].InstallPath;
                 GameEntryService.SetInstallPath(item.GameInfo, item.LauncherConfig.Id, path, false);
                 WeakReferenceMessenger.Default.Send(new PinGameIconMessage(item.GameInfo, item.LauncherConfig, true));
+                if (!enabledIds.Contains(item.LauncherConfig.Id, StringComparer.Ordinal))
+                {
+                    enabledIds.Add(item.LauncherConfig.Id);
+                    launcherEnabledChanged = true;
+                }
+            }
+            if (launcherEnabledChanged)
+            {
+                AppConfig.EnabledLauncherIds = string.Join(',', enabledIds);
+                WeakReferenceMessenger.Default.Send(new EnabledLauncherConfigChangedMessage());
             }
             GameInstallPathChanged = true;
             Close();

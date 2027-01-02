@@ -441,10 +441,11 @@
                                 <StackPanel.TranslationTransition>
                                     <Vector3Transition />
                                 </StackPanel.TranslationTransition>
-                                <sc:CachedImage Width="40"
-                                                Height="40"
+                                <sc:CachedImage Width="{x:Bind HoverLogoWidth}"
+                                                Height="{x:Bind HoverLogoHeight}"
                                                 CornerRadius="8"
-                                                Source="{x:Bind GameInfo.Display.Icon.Url}" />
+                                                Source="{x:Bind GameInfo.Display.Icon.Url}"
+                                                Stretch="Uniform" />
                                 <TextBlock HorizontalAlignment="Center"
                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
                                            IsTextScaleFactorEnabled="False"
@@ -521,7 +522,7 @@
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="0" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -534,13 +535,20 @@
 
             <ListView x:Name="ListView_LauncherConfig"
                       Grid.Column="1"
-                      Margin="8,0,0,12"
+                      MaxWidth="760"
+                      Margin="8,0,16,12"
+                      HorizontalAlignment="Left"
+                      MinWidth="0"
                       VerticalAlignment="Center"
                       AllowDrop="True"
                       Background="Transparent"
                       BorderThickness="0"
                       CanReorderItems="{x:Bind s:AppConfig.IsAdmin, Converter={StaticResource BoolReversedConverter}}"
                       ItemsSource="{x:Bind LauncherConfigs}"
+                      ScrollViewer.HorizontalScrollBarVisibility="Visible"
+                      ScrollViewer.HorizontalScrollMode="Enabled"
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                      ScrollViewer.VerticalScrollMode="Disabled"
                       SelectionChanged="ListView_LauncherConfig_SelectionChanged">
                 <ListView.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -580,7 +588,7 @@
             <!--  启动器渠道  -->
             <Button x:Name="Button_ChannelServer"
                     Grid.Column="3"
-                    Margin="12,0,0,12"
+                    Margin="12,0,12,12"
                     Padding="8"
                     VerticalAlignment="Center"
                     BorderThickness="0"

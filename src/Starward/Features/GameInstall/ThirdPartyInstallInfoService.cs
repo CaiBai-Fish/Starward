@@ -31,7 +31,11 @@ public class ThirdPartyInstallInfoService
     private readonly YostarGameClient _yostarGameClient = AppConfig.GetService<YostarGameClient>();
 
 
-    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "arknights_global" or "silverpalace_cn";
+    /// <summary>
+    /// 是否支持由 Starward 安装/更新。蓝原韩服（Nexon）依赖 Nexon 账号与 NGM，
+    /// 不提供匿名公开清单，因此仅支持本地识别与启动，不计入安装渠道。
+    /// </summary>
+    public static bool IsSupported(GameBiz gameBiz) => gameBiz.Value is "endfield_cn" or "endfield_global" or "arknights_cn" or "azurpromilia_cn" or "azurpromilia_global" or "azurpromilia_jp" or "arknights_global" or "silverpalace_cn" or "silverpalace_global";
 
 
     /// <summary>
@@ -44,8 +48,10 @@ public class ThirdPartyInstallInfoService
             "endfield_cn" or "arknights_cn" => new LauncherConfig("hypergryph-cn", 1, 1, ServerRegion.miHoYo),
             "endfield_global" => new LauncherConfig("hypergryph-global", 6, 6, ServerRegion.HoYoverse),
             "azurpromilia_cn" => new LauncherConfig("manjuu-cn", 1, 1, ServerRegion.miHoYo),
-            "arknights_global" => new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
+            "azurpromilia_global" => new LauncherConfig("jimi-global", 1, 0, ServerRegion.HoYoverse),
+            "arknights_global" or "azurpromilia_jp" => new LauncherConfig("yostar-en", 1, 1, ServerRegion.HoYoverse),
             "silverpalace_cn" => new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
+            "silverpalace_global" => new LauncherConfig("elementa-cn", 1, 1, ServerRegion.miHoYo),
             _ => null,
         };
     }
@@ -61,7 +67,10 @@ public class ThirdPartyInstallInfoService
             "endfield_cn" or "endfield_global" => "Endfield.exe",
             "arknights_cn" or "arknights_global" => "Arknights.exe",
             "azurpromilia_cn" => "AzurPromilia.exe",
+            "azurpromilia_global" => "AzurPromilia.exe",
+            "azurpromilia_jp" => "AzurPromiliaJP.exe",
             "silverpalace_cn" => "SilverPalaceClient.exe",
+            "silverpalace_global" => "SilverPalaceClient.exe",
             _ => null,
         };
         if (exeName is null)
@@ -73,7 +82,10 @@ public class ThirdPartyInstallInfoService
             "endfield_cn" or "endfield_global" => "Endfield Game",
             "arknights_cn" or "arknights_global" => "Arknights",
             "azurpromilia_cn" => "AzurPromilia_Game",
+            "azurpromilia_global" => "AzurPromilia_TC_game",
+            "azurpromilia_jp" => "AZUPRO_JP",
             "silverpalace_cn" => "Silver Palace",
+            "silverpalace_global" => "Silver Palace",
             _ => "Game",
         };
         return Task.FromResult<GameConfig?>(new GameConfig
@@ -89,13 +101,13 @@ public class ThirdPartyInstallInfoService
     /// <summary>
     /// 《白银之城》安装信息：最新版本与文件清单总大小（字节）。
     /// </summary>
-    public async Task<(string Version, long DownloadBytes)> GetSilverPalaceInstallInfoAsync(CancellationToken cancellation = default)
+    public async Task<(string Version, long DownloadBytes)> GetSilverPalaceInstallInfoAsync(GameBiz gameBiz, CancellationToken cancellation = default)
     {
         using HttpClient http = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All })
         {
             Timeout = TimeSpan.FromMinutes(2),
         };
-        var resources = new SilverPalaceResources(http);
+        var resources = new SilverPalaceResources(http, gameBiz.Value);
         SilverPalaceRelease release = await resources.GetReleaseAsync(cancellation);
         SilverPalaceManifest manifest = await resources.GetManifestAsync(release, cancellation);
         return (manifest.Version, manifest.Files.Sum(file => file.Size));
@@ -139,9 +151,10 @@ public class ThirdPartyInstallInfoService
                     },
                 };
             }
-            if (gameId.GameBiz.Value is "azurpromilia_cn")
+            if (ManjuuGameConstants.IsManjuuGame(gameId.GameBiz.Value))
             {
-                ManjuuGameVersion version = await _manjuuLauncherClient.GetLatestVersionAsync(ManjuuGameConstants.ChinaAzurPromilia, cancellation);
+                ManjuuGameProfile profile = ManjuuGameConstants.GetGameProfile(gameId.GameBiz.Value);
+                ManjuuGameVersion version = await _manjuuLauncherClient.GetLatestVersionAsync(profile, cancellation);
                 return new GamePackage
                 {
                     GameId = gameId,
@@ -160,11 +173,12 @@ public class ThirdPartyInstallInfoService
                     },
                 };
             }
-            if (gameId.GameBiz.Value is "arknights_global")
+            if (YostarGameConstants.IsYostarGame(gameId.GameBiz.Value))
             {
-                YostarGameConfig config = await _yostarGameClient.GetGameConfigAsync(cancellation);
-                YostarCdnInfo cdn = await _yostarGameClient.GetCdnAsync(cancellation);
-                string manifestUrl = await _yostarGameClient.GetManifestUrlAsync(config.LatestVersion, config.LatestFilePath, cancellation);
+                YostarGameProfile profile = YostarGameConstants.GetProfile(gameId.GameBiz.Value);
+                YostarGameConfig config = await _yostarGameClient.GetGameConfigAsync(profile, cancellation);
+                YostarCdnInfo cdn = await _yostarGameClient.GetCdnAsync(profile, cancellation);
+                string manifestUrl = await _yostarGameClient.GetManifestUrlAsync(profile, config.LatestVersion, config.LatestFilePath, cancellation);
                 YostarManifest manifest = await _yostarGameClient.GetManifestAsync(manifestUrl, cancellation);
                 return new GamePackage
                 {

@@ -12,4 +12,6 @@ public enum LauncherProvider
     ManjuuCN = 3,
     YostarEN = 4,
     ElementaCN = 5,
+    JimiGlobal = 6,
+    NexonKR = 7,
 }

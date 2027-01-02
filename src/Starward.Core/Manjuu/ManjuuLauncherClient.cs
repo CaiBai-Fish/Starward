@@ -94,8 +94,8 @@ public sealed class ManjuuLauncherClient
         }
         if (bases.Count == 0)
         {
-            bases.Add(ManjuuGameConstants.CdnBaseUrl);
-            bases.Add(ManjuuGameConstants.CdnBackupBaseUrl);
+            bases.Add(profile.CdnBaseUrl);
+            bases.Add(profile.CdnBackupBaseUrl);
         }
         Exception? lastError = null;
         foreach (string baseUrl in bases)
@@ -156,11 +156,11 @@ public sealed class ManjuuLauncherClient
                 request.Headers.TryAddWithoutValidation("grp-platform", "Launcher");
                 request.Headers.TryAddWithoutValidation("grp-channel-code", profile.ChannelCode);
                 request.Headers.TryAddWithoutValidation("grp-sub-channel-code", profile.SubChannelCode);
-                request.Headers.TryAddWithoutValidation("sdk-version", ManjuuGameConstants.LauncherVersion);
-                request.Headers.TryAddWithoutValidation("channel-sdk-version", ManjuuGameConstants.LauncherVersion);
-                request.Headers.TryAddWithoutValidation("grp-launcher-version-code", ManjuuGameConstants.LauncherVersion);
+                request.Headers.TryAddWithoutValidation("sdk-version", profile.LauncherVersion);
+                request.Headers.TryAddWithoutValidation("channel-sdk-version", profile.LauncherVersion);
+                request.Headers.TryAddWithoutValidation("grp-launcher-version-code", profile.LauncherVersion);
                 request.Headers.TryAddWithoutValidation("grp-trace-id", Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)));
-                request.Headers.TryAddWithoutValidation("lang", "zh-Hans");
+                request.Headers.TryAddWithoutValidation("lang", profile.Language);
 
                 using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
                 response.EnsureSuccessStatusCode();

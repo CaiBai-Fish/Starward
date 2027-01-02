@@ -11,7 +11,7 @@ Other software or websites can use the `starward://` URL protocol to call some f
 
 `game_biz` is the game region identifier. The accepted values are defined in [GameBiz.cs](https://github.com/CaiBai-Fish/Starward/blob/main/src/Starward.Core/GameBiz.cs).
 
-> The URL protocol currently supports the miHoYo PC games below only. Third-party games added in Starward-N (Arknights, Arknights: Endfield, Azur Promilia, and Yostar titles) are not available through `starward://startgame` or `starward://playtime` yet.
+The URL protocol supports both the miHoYo PC games and the third-party games added in Starward-N.
 
 | game_biz (string) | Description                             |
 | ----------------- | --------------------------------------- |
@@ -26,6 +26,16 @@ Other software or websites can use the `starward://` URL protocol to call some f
 | nap_cn            | Zenless Zone Zero (Mainland China)      |
 | nap_global        | Zenless Zone Zero (Global)              |
 | nap_bilibili      | Zenless Zone Zero (Bilibili)            |
+| arknights_cn      | Arknights (Mainland China)              |
+| arknights_global  | Arknights (Yostar, Global)              |
+| endfield_cn       | Arknights: Endfield (Mainland China)    |
+| endfield_global   | Arknights: Endfield (Global)            |
+| azurpromilia_cn   | Azur Promilia (Mainland China)          |
+| azurpromilia_jp   | Azur Promilia (Japan, Yostar)           |
+| azurpromilia_global | Azur Promilia (Global, JIMI)          |
+| azurpromilia_kr   | Azur Promilia (Korea, Nexon)            |
+| silverpalace_cn   | Silver Palace (Mainland China)          |
+| silverpalace_global | Silver Palace (Global, Elementa)      |
 
 
 ### Start game

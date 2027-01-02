@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -3424,5 +3424,161 @@ You are welcome to submit the exported data to the following repository:</value>
   </data>
   <data name="GameRecordPage_NoDataTip" xml:space="preserve">
     <value>No records for this mode on this account.</value>
+  </data>
+  <data name="EndfieldDlss_Title" xml:space="preserve">
+    <value>DLSS 5 Plugin</value>
+  </data>
+  <data name="EndfieldDlss_Description" xml:space="preserve">
+    <value>Third-party plugin: adds DLSS 5 Neural Rendering (NR) and MFG Unlock to Arknights: Endfield in Vulkan mode. Not an official Starward feature; no support is provided.</value>
+  </data>
+  <data name="EndfieldDlss_Risk" xml:space="preserve">
+    <value>This plugin is provided by a third-party author and injects into the game process. The game uses ACE anti-cheat and the author does not guarantee account safety. Continue only if you understand and accept the risk.</value>
+  </data>
+  <data name="EndfieldDlss_NotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="EndfieldDlss_UpdateAvailable" xml:space="preserve">
+    <value>Installed ({0}), update available: {1}</value>
+  </data>
+  <data name="EndfieldDlss_UpToDate" xml:space="preserve">
+    <value>Up to date ({0})</value>
+  </data>
+  <data name="EndfieldDlss_Install" xml:space="preserve">
+    <value>Install plugin</value>
+  </data>
+  <data name="EndfieldDlss_Update" xml:space="preserve">
+    <value>Update plugin</value>
+  </data>
+  <data name="EndfieldDlss_Uninstall" xml:space="preserve">
+    <value>Uninstall plugin</value>
+  </data>
+  <data name="EndfieldDlss_Refresh" xml:space="preserve">
+    <value>Refresh status</value>
+  </data>
+  <data name="EndfieldDlss_OpenReShade" xml:space="preserve">
+    <value>Download ReShade 6.8.0 Addon</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmInstall" xml:space="preserve">
+    <value>I understand the risk, install</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUpdate" xml:space="preserve">
+    <value>I understand the risk, update</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUninstall" xml:space="preserve">
+    <value>Confirm uninstall</value>
+  </data>
+  <data name="EndfieldDlss_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EndfieldDlss_ConfirmUninstallMessage" xml:space="preserve">
+    <value>The bundled uninstall script will move plugin files to DLSS5-Recovery-Backups next to the game folder and restore the driver and VRAM budget changes. Exit the game first.</value>
+  </data>
+  <data name="EndfieldDlss_GameRunning" xml:space="preserve">
+    <value>Exit the game before continuing.</value>
+  </data>
+  <data name="EndfieldDlss_NoInstallPath" xml:space="preserve">
+    <value>Game install path not found.</value>
+  </data>
+  <data name="EndfieldDlss_Downloading" xml:space="preserve">
+    <value>Downloading plugin package {0:F1} / {1:F1} MB</value>
+  </data>
+  <data name="EndfieldDlss_Verifying" xml:space="preserve">
+    <value>Verifying package...</value>
+  </data>
+  <data name="EndfieldDlss_Extracting" xml:space="preserve">
+    <value>Extracting package... {0:F0}%</value>
+  </data>
+  <data name="EndfieldDlss_Installing" xml:space="preserve">
+    <value>Installing files... {0:F0}%</value>
+  </data>
+  <data name="EndfieldDlss_InstalledOk" xml:space="preserve">
+    <value>Plugin installed. Restart the game to take effect.</value>
+  </data>
+  <data name="EndfieldDlss_Uninstalling" xml:space="preserve">
+    <value>Uninstalling plugin...</value>
+  </data>
+  <data name="EndfieldDlss_UninstalledOk" xml:space="preserve">
+    <value>Plugin uninstalled. Run verify/repair in the game launcher once.</value>
+  </data>
+  <data name="EndfieldDlss_UninstallIncomplete" xml:space="preserve">
+    <value>Plugin files were removed, but driver settings or the Windows VRAM budget were not fully restored (exit code {0}). Close other programs and retry the uninstall.</value>
+  </data>
+  <data name="EndfieldDlss_UninstallFailed" xml:space="preserve">
+    <value>Uninstall failed (exit code {0}): {1}</value>
+  </data>
+  <data name="EndfieldDlss_Check_LaunchMode" xml:space="preserve">
+    <value>Launch mode</value>
+  </data>
+  <data name="EndfieldDlss_Check_DX11On" xml:space="preserve">
+    <value>DirectX 11 launch is enabled; the plugin requires Vulkan mode</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanOk" xml:space="preserve">
+    <value>Will launch in Vulkan mode</value>
+  </data>
+  <data name="EndfieldDlss_Check_Hags" xml:space="preserve">
+    <value>Hardware-accelerated GPU scheduling (HAGS)</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsOn" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsOff" xml:space="preserve">
+    <value>Not enabled. Turn it on in Windows Settings &gt; System &gt; Display &gt; Graphics</value>
+  </data>
+  <data name="EndfieldDlss_Check_HagsUnknown" xml:space="preserve">
+    <value>Unable to detect; check it manually</value>
+  </data>
+  <data name="EndfieldDlss_Check_Gpu" xml:space="preserve">
+    <value>GPU and driver</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuOk" xml:space="preserve">
+    <value>{0}, driver {1}</value>
+  </data>
+  <data name="EndfieldDlss_Check_DriverOld" xml:space="preserve">
+    <value>{0}, driver {1} is lower than 615.00</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuUnsupported" xml:space="preserve">
+    <value>{0} is not an RTX 20/30/40/50 series GPU</value>
+  </data>
+  <data name="EndfieldDlss_Check_GpuUnknown" xml:space="preserve">
+    <value>Unable to detect an NVIDIA GPU and driver version</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShade" xml:space="preserve">
+    <value>ReShade loader</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeOk" xml:space="preserve">
+    <value>ReShade 6.8.0 installed</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeWrong" xml:space="preserve">
+    <value>Found version {0}; the plugin only works with ReShade 6.8.0 (newer versions do not work)</value>
+  </data>
+  <data name="EndfieldDlss_Check_ReShadeMissing" xml:space="preserve">
+    <value>ReShade 6.8.0 Addon not found. Run ReShade_Setup_6.8.0_Addon.exe and install it into the game folder</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayer" xml:space="preserve">
+    <value>ReShade Vulkan layer</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerOk" xml:space="preserve">
+    <value>Registered and enabled</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerDisabled" xml:space="preserve">
+    <value>Registration is disabled (value {0})</value>
+  </data>
+  <data name="EndfieldDlss_Check_VulkanLayerMissing" xml:space="preserve">
+    <value>No ReShade Vulkan implicit layer registered; reinstall ReShade with Vulkan selected</value>
+  </data>
+  <data name="EndfieldDlss_Check_Game" xml:space="preserve">
+    <value>Game process</value>
+  </data>
+  <data name="EndfieldDlss_Check_GameClosed" xml:space="preserve">
+    <value>Game is not running</value>
+  </data>
+  <data name="EndfieldDlss_Check_GameRunning" xml:space="preserve">
+    <value>Game is running; exit it before any operation</value>
+  </data>
+  <data name="EndfieldDlss_NeedReShade" xml:space="preserve">
+    <value>Install ReShade 6.8.0 Addon first, then refresh the status.</value>
+  </data>
+  <data name="EndfieldDlss_OpFailed" xml:space="preserve">
+    <value>Operation failed: {0}</value>
   </data>
 </root>

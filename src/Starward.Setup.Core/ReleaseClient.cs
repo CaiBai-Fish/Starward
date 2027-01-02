@@ -28,11 +28,11 @@ public class ReleaseClient
 
     private const string ChangelogBranch = "changelog";
 
-    private static readonly string[] ChangelogUrls =
-    [
-        $"https://raw.githubusercontent.com/{Repository}/{ChangelogBranch}/CHANGELOG.md",
-        $"https://cdn.jsdelivr.net/gh/{Repository}@{ChangelogBranch}/CHANGELOG.md",
-    ];
+    private const string ChangelogRawUrl = $"https://raw.githubusercontent.com/{Repository}/{ChangelogBranch}/CHANGELOG.md";
+
+    private const string ChangelogBranchApiUrl = $"https://api.github.com/repos/{Repository}/commits/{ChangelogBranch}";
+
+    private static string GetJsDelivrChangelogUrl(string reference) => $"https://cdn.jsdelivr.net/gh/{Repository}@{reference}/CHANGELOG.md";
 
     public static Uri DefaultBaseAddress { get; set; } = new("https://api.github.com");
 
@@ -112,20 +112,49 @@ public class ReleaseClient
     public async Task<string> GetChangelogAsync(CancellationToken cancellationToken = default)
     {
         Exception? lastError = null;
-        foreach (string url in ChangelogUrls)
+        try
         {
-            try
+            return await _httpClient.GetStringAsync(ChangelogRawUrl, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            lastError = ex;
+        }
+        // jsDelivr 的分支 URL 会缓存旧内容；先取 changelog 分支的最新 commit SHA，再用不可变 URL 请求。
+        try
+        {
+            string commitJson = await _httpClient.GetStringAsync(ChangelogBranchApiUrl, cancellationToken).ConfigureAwait(false);
+            using JsonDocument document = JsonDocument.Parse(commitJson);
+            if (document.RootElement.TryGetProperty("sha", out JsonElement shaElement) && shaElement.GetString() is { Length: 40 } sha)
             {
-                return await _httpClient.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
+                return await _httpClient.GetStringAsync(GetJsDelivrChangelogUrl(sha), cancellationToken).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                lastError = ex;
-            }
+            throw new InvalidOperationException("GitHub commit response did not contain a SHA.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            lastError = ex;
+        }
+        try
+        {
+            // 最后回退到分支 URL（可能命中 jsDelivr 旧缓存）。
+            return await _httpClient.GetStringAsync(GetJsDelivrChangelogUrl(ChangelogBranch), cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            lastError = ex;
         }
         throw new InvalidOperationException("Failed to load changelog.", lastError);
     }

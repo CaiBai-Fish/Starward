@@ -4,17 +4,26 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Starward.Core.SilverPalace;
 
 namespace Starward.GameInstall.SilverPalace;
 
-public sealed class SilverPalaceResources(HttpClient http)
+public sealed class SilverPalaceResources
 {
-    private const string LauncherVersion = "1.2.8.2351";
+    private readonly HttpClient _http;
+    private readonly SilverPalaceServer _server;
     private const string ServerPublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQ8VBykKJbU402qE1GM6+3Z7D4P+PDhuzi9ibuJzpNXCtsThy+I4c5DQhzA9OkjWq3QU+4TFoXU3f4lluzsACPg==";
     private const string RequestSignatureKey = "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo";
     private const string ManifestKey = "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo";
     private const string ManifestIv = "MWFPUkZnNXRDMkFUNU1CTQ==";
     private const string Service = "launch-server";
+    private const string DefaultUdid = "00b5ee286d80b849cbf5dac7276cca5df64a";
+
+    public SilverPalaceResources(HttpClient http, string gameBiz = SilverPalaceGame.ChinaGameBiz)
+    {
+        _http = http;
+        _server = SilverPalaceGame.GetServer(gameBiz);
+    }
 
     public async Task<SilverPalaceRelease> GetReleaseAsync(CancellationToken cancellation)
     {
@@ -32,7 +41,7 @@ public sealed class SilverPalaceResources(HttpClient http)
 
         string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         string nonce = Guid.NewGuid().ToString();
-        const string endpoint = "https://launch-server-ob.leyuansu.com/api/v2/launch/getGameDataV7";
+        string endpoint = _server.LaunchServerBaseUrl.TrimEnd('/') + "/api/v2/launch/getGameDataV7";
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
             Content = new StringContent(Convert.ToBase64String(body), Encoding.UTF8, "application/json"),
@@ -43,8 +52,11 @@ public sealed class SilverPalaceResources(HttpClient http)
         request.Headers.Add("Lys-Nonce", nonce);
         request.Headers.Add("Lys-Service", Service);
         request.Headers.Add("lys-request-base64encoded", "true");
-        request.Headers.Add("X-Launch-Version", LauncherVersion);
-        using var response = await http.SendAsync(request, cancellation);
+        request.Headers.Add("X-Launch-Version", _server.LauncherVersion);
+        request.Headers.Add("sdk-udid", DefaultUdid);
+        request.Headers.Add("sdk-launch-id", Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(DefaultUdid))));
+        request.Headers.Add("sdk-launch-lang", _server.Language);
+        using var response = await _http.SendAsync(request, cancellation);
         response.EnsureSuccessStatusCode();
         var envelope = await response.Content.ReadFromJsonAsync<LauncherEnvelope>(cancellationToken: cancellation);
         if (envelope is not { Code: 0, Data: not null })
@@ -86,7 +98,7 @@ public sealed class SilverPalaceResources(HttpClient http)
         {
             try
             {
-                byte[] bytes = await http.GetByteArrayAsync(GetCdnUri(node, release.FileListManifest.ManifestFileUrl), cancellation);
+                byte[] bytes = await _http.GetByteArrayAsync(GetCdnUri(node, release.FileListManifest.ManifestFileUrl), cancellation);
                 if (!string.Equals(Convert.ToHexString(MD5.HashData(bytes)), release.FileListManifest.ManifestFileMd5,
                     StringComparison.OrdinalIgnoreCase))
                 {

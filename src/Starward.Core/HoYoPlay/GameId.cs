@@ -51,6 +51,9 @@ public class GameId : IEquatable<GameId>
             GameBiz.nap_bilibili => new GameId { Id = "HXAFlmYa17", GameBiz = "nap_bilibili" },
             GameBiz.hyg_cn => new GameId { Id = hyg_cn, GameBiz = "hyg_cn" },
             GameBiz.hyg_global => new GameId { Id = hyg_global, GameBiz = "hyg_global" },
+            // 第三方游戏的 GameId.Id 即 GameBiz（见 LauncherConfigModel.CreateGameInfo）
+            GameBiz.arknights_cn or GameBiz.arknights_global or GameBiz.endfield_cn or GameBiz.endfield_global or GameBiz.azurpromilia_cn or GameBiz.azurpromilia_jp or GameBiz.azurpromilia_global or GameBiz.azurpromilia_kr or GameBiz.silverpalace_cn or GameBiz.silverpalace_global
+                => new GameId { Id = gameBiz.Value, GameBiz = gameBiz },
             _ => null,
         };
     }

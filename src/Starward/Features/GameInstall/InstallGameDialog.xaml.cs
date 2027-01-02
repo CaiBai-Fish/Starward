@@ -175,9 +175,9 @@ public sealed partial class InstallGameDialog : ContentDialogBase
 
     private async Task<bool> GetGameResourceAsync(CancellationToken cancellation)
     {
-        if (CurrentGameId.GameBiz.Value is "silverpalace_cn")
+        if (Starward.Core.SilverPalace.SilverPalaceGame.IsSilverPalace(CurrentGameId.GameBiz.Value))
         {
-            var (version, bytes) = await _thirdPartyInstallInfoService.GetSilverPalaceInstallInfoAsync(cancellation);
+            var (version, bytes) = await _thirdPartyInstallInfoService.GetSilverPalaceInstallInfoAsync(CurrentGameId.GameBiz, cancellation);
             LatestGameVersion = version;
             FullGameResourceSizeText = FullCompressedResourceSizeText = FullUncompressedResourceSizeText = SizeTextFormat.ToGB(bytes);
             FullUncompressedResourceSize = bytes;

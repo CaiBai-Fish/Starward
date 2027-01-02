@@ -61,6 +61,11 @@
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Tag="4"
                                     Visibility="Collapsed" />
+                <NavigationViewItem x:Name="NavigationViewItem_EndfieldDlss"
+                                    Content="{x:Bind lang:Lang.EndfieldDlss_Title}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Tag="5"
+                                    Visibility="Collapsed" />
             </NavigationView.MenuItems>
 
 
@@ -593,6 +598,75 @@
 
 
                     </StackPanel>
+                </FlipViewItem>
+
+                <!--  终末地 DLSS 5 插件  -->
+                <FlipViewItem>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Padding="0,0,12,0" Spacing="10">
+                            <TextBlock FontSize="18"
+                                       FontWeight="Bold"
+                                       IsTextScaleFactorEnabled="False"
+                                       Text="{x:Bind lang:Lang.EndfieldDlss_Title}" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="{x:Bind lang:Lang.EndfieldDlss_Description}" />
+                            <TextBlock FontWeight="Bold"
+                                       TextWrapping="Wrap"
+                                       Text="{x:Bind EndfieldDlssStatusText}" />
+                            <TextBlock FontSize="12"
+                                       IsTextSelectionEnabled="True"
+                                       TextWrapping="Wrap"
+                                       Text="{x:Bind EndfieldDlssChecksText}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="Button_EndfieldDlssInstall"
+                                        Command="{x:Bind InstallEndfieldDlssPluginCommand}"
+                                        Content="{x:Bind EndfieldDlssInstallButtonText}"
+                                        IsEnabled="{x:Bind CanInstallEndfieldDlss}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                <Button x:Name="Button_EndfieldDlssUninstall"
+                                        Command="{x:Bind UninstallEndfieldDlssPluginCommand}"
+                                        Content="{x:Bind lang:Lang.EndfieldDlss_Uninstall}"
+                                        IsEnabled="{x:Bind CanUninstallEndfieldDlss}" />
+                                <Button Command="{x:Bind RefreshEndfieldDlssCommand}"
+                                        Content="{x:Bind lang:Lang.EndfieldDlss_Refresh}" />
+                            </StackPanel>
+                            <StackPanel x:Name="StackPanel_EndfieldDlssConfirm"
+                                        Spacing="8"
+                                        Visibility="Collapsed">
+                                <InfoBar BorderThickness="0"
+                                         IsClosable="False"
+                                         IsOpen="True"
+                                         Message="{x:Bind EndfieldDlssConfirmText}"
+                                         Severity="Warning" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Click="Button_EndfieldDlssConfirm_Click"
+                                            Content="{x:Bind EndfieldDlssConfirmButtonText}"
+                                            Style="{ThemeResource AccentButtonStyle}" />
+                                    <Button Click="Button_EndfieldDlssCancel_Click"
+                                            Content="{x:Bind lang:Lang.EndfieldDlss_Cancel}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <ProgressBar x:Name="ProgressBar_EndfieldDlss"
+                                         Maximum="100"
+                                         Value="{x:Bind EndfieldDlssProgressValue}"
+                                         Visibility="Collapsed" />
+                            <TextBlock FontSize="12"
+                                       Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="{x:Bind EndfieldDlssMessage}"
+                                       Visibility="{x:Bind EndfieldDlssMessage, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <HyperlinkButton Padding="0"
+                                                 Content="{x:Bind lang:Lang.EndfieldDlss_OpenReShade}"
+                                                 NavigateUri="https://reshade.me/downloads/ReShade_Setup_6.8.0_Addon.exe" />
+                                <HyperlinkButton Padding="0"
+                                                 Content="GitHub"
+                                                 NavigateUri="https://github.com/Yukikaze20170315/endfield-dlss5-vulkan-plugin" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </FlipViewItem>
 
 

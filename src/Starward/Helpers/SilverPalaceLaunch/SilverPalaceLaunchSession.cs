@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Starward.Core.SilverPalace;
 
 namespace Starward.Helpers.SilverPalaceLaunch;
 
@@ -47,8 +48,9 @@ public sealed class SilverPalaceLaunchSession : IDisposable
     /// <summary>
     /// 根据游戏本体可执行文件路径创建启动会话，进程退出后自动释放。
     /// </summary>
-    public static SilverPalaceLaunchSession Create(string exePath)
+    public static SilverPalaceLaunchSession Create(string exePath, string gameBiz = SilverPalaceGame.ChinaGameBiz)
     {
+        SilverPalaceServer server = SilverPalaceGame.GetServer(gameBiz);
         string win64 = Path.GetDirectoryName(Path.GetFullPath(exePath)) ?? throw new ArgumentException("Invalid game exe path.", nameof(exePath));
         DirectoryInfo? dir = new DirectoryInfo(win64);
         // <root>\SilverPalace\Binaries\Win64 -> <root>
@@ -61,7 +63,7 @@ public sealed class SilverPalaceLaunchSession : IDisposable
         {
             InstallDir = gameRoot,
             Ticket = ticket,
-            env = "official_cn_release",
+            env = server.LaunchEnvironment,
             account = "",
             SubPlatform = "windows_release",
             TrackId = "",
