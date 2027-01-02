@@ -84,6 +84,16 @@ Hypergryph game support also references the following community projects:
 
 Silver Palace support also references the community project [SilverPalaceQuickLaunch](https://github.com/WGecy/SilverPalaceQuickLaunch) (MIT): the shared-memory launch ticket payload format and process launch parameters follow its reverse-engineering notes.
 
+Endfield DLSS 5 plugin integration:
+
+- [endfield-dlss5-vulkan-plugin](https://github.com/Yukikaze20170315/endfield-dlss5-vulkan-plugin): Starward-N provides status detection, package verification, install/update and uninstall for this community DLSS 5 Vulkan plugin. The plugin package is distributed through its GitHub Releases, and uninstall is delegated to the `DLSS5-Clean-Recovery.ps1` script bundled in the package.
+- [ReShade](https://reshade.me) ([crosire/reshade](https://github.com/crosire/reshade)): the DLSS 5 Vulkan plugin requires ReShade 6.8.0 Addon. Starward-N only checks the installed version and links to the official installer; it does not bundle or silently install ReShade.
+
+Other referenced projects:
+
+- [CollapseLauncher](https://github.com/CollapseLauncher/Collapse): the HDR luminance and UI gain gamma-correction formula in the Genshin game settings follows its Genshin game settings implementation.
+- Other open-source libraries used by this project are listed in [docs/ThirdParty.md](./docs/ThirdParty.md).
+
 
 ## Screenshot
 

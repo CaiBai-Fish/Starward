@@ -81,6 +81,16 @@ Starward-N 是基于上游的社区 fork。如果 Starward 对你有帮助，可
 
 《白银之城》相关支持还参考了社区项目 [SilverPalaceQuickLaunch](https://github.com/WGecy/SilverPalaceQuickLaunch)（MIT）：启动时写入共享内存的 Ticket 载荷格式与进程启动参数沿用其逆向整理的结果。
 
+终末地 DLSS 5 插件相关支持：
+
+- [endfield-dlss5-vulkan-plugin](https://github.com/Yukikaze20170315/endfield-dlss5-vulkan-plugin)：Starward-N 为该社区 DLSS 5 Vulkan 插件提供状态检测、安装包校验、安装/更新与卸载入口；插件包通过其 GitHub Releases 分发，卸载交由包内附带的 `DLSS5-Clean-Recovery.ps1` 脚本执行。
+- [ReShade](https://reshade.me)（[crosire/reshade](https://github.com/crosire/reshade)）：该 DLSS 5 Vulkan 插件依赖 ReShade 6.8.0 Addon；Starward-N 仅检测已安装版本并引导用户从官网下载安装，不内置也不静默安装 ReShade。
+
+其他参考项目：
+
+- [CollapseLauncher](https://github.com/CollapseLauncher/Collapse)：原神游戏设置中的 HDR 亮度与 UI 增益 gamma 校正公式参考了其 Genshin 游戏设置实现。
+- 其他开源依赖库见 [docs/ThirdParty.md](./ThirdParty.md)。
+
 
 ## 截图
 
